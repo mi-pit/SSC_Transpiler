@@ -71,7 +71,7 @@ public class SuperstructInterfaceConvertor extends AbstractConvertor<SSCParser.S
         // attributeSpecifierSequence? cDeclarationSpecifiers? declarator ';'
         ctx.functionHeader()
                 .stream()
-                .map(getHeaderVisitor(interfaceOf))
+                .map(getHeaderVisitorFunction(interfaceOf))
                 .forEach(joiner::add);
 
         dispatcher.state.popSuperstruct();
@@ -81,12 +81,18 @@ public class SuperstructInterfaceConvertor extends AbstractConvertor<SSCParser.S
         return joiner.toString();
     }
 
-    private Function<SSCParser.FunctionHeaderContext, String> getHeaderVisitor(
+    private Function<SSCParser.FunctionHeaderContext, String> getHeaderVisitorFunction(
             final SuperStruct interfaceOf
     ) {
         return fh -> {
             final TerminalNode identifier = SSCCUtil.getIdentifierFromDeclarator(fh.declarator());
             final String unqualifiedName = dispatcher.visit(identifier);
+
+            if ("get".equals(unqualifiedName) && "__ssc_tmpl_List_1charp".equals(interfaceOf.name())) {
+                System.out.print("");
+            } else if ("length".equals(unqualifiedName)) {
+                System.out.print("");
+            }
 
             dispatcher.pushFunction(
                     "<function interface (" + counter.getAndIncrement() + ")>: '" + unqualifiedName + "'",

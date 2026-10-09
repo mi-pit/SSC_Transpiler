@@ -13,16 +13,18 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
 
 import static java.lang.System.lineSeparator;
 
-record PossibleEnumType(String pre, String post) {
-    String toCType(int bitsNeeded) {
-        return pre + bitsNeeded + post;
-    }
-}
 
 public class FlagsConvertor extends AbstractConvertor<SSCParser.FlagsSpecifierContext> {
+    private record PossibleEnumType(String pre, String post) {
+        String toCType(int bitsNeeded) {
+            return pre + bitsNeeded + post;
+        }
+    }
+
     private static final int[] POSSIBLE_BIT_VALUES = {
             8, 16, 32, 64
     };
@@ -169,8 +171,10 @@ public class FlagsConvertor extends AbstractConvertor<SSCParser.FlagsSpecifierCo
         }
 
         throw dispatcher.getSSCLanguageException(
-                "Value of a flags initializer must be one of "
-                + Arrays.toString(POSSIBLE_INTEGER_INITIALIZERS),
+                "Value of a flags initializer must be one of: "
+                + Arrays.stream(POSSIBLE_INTEGER_INITIALIZERS)
+                        .map(s -> "'" + s + "'")
+                        .collect(Collectors.joining(", ")),
                 initializer
         );
     }

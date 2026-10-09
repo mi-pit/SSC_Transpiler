@@ -244,11 +244,22 @@ public class PostfixExpressionConvertor
         final boolean isAField = superStruct.fields()
                 .stream()
                 .anyMatch(decl -> decl.getName().equals(methodName));
-        if (isAField) {
+        final boolean isAMethod = superStruct
+                .methods()
+                .stream()
+                .anyMatch(method -> method.name().equals(methodName));
+
+        if (!isAField && !isAMethod) {
+            throw dispatcher.getSSCLanguageException(
+                    "Trying to access an undeclared superstruct member '" + methodName + "'", ctx
+            );
+        }
+
+        if (isAField && !isAMethod) {
             Main.logger.printDebug(() -> "\t\tSeems to be a field. No conversion");
             return dispatcher.visitSuper(ctx);
         }
-
+        assert isAMethod; // could still be a field, but methods take priority
 
         final Optional<SuperstructMethod> maybeMethod = superStruct.findMethod(methodName);
         checkMethodAvailability(ctx, maybeMethod, superStruct, methodName);

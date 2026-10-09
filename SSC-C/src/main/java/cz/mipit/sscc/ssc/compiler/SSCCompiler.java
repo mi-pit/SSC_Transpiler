@@ -64,17 +64,14 @@ public final class SSCCompiler implements Compiler {
     private static final List<String> CC_OPTIONS = List.of(
             "-Wall",
             "-Wextra",
-            "-pedantic",
 
-            /* stdlib contains platform specific code */
-            "-Wno-nullability-extension",
             /* and unused functions */
             "-Wno-unused-function",
 
             /* Things like `object Template<void *> var = {};`
              * turns into
-             * struct (Template__void*); // <- semicolon inserted; needed
-             * struct (Template__void*) var = {};
+             * struct ‹Template__void*›; // <- semicolon inserted; needed
+             * struct ‹Template__void*› var = {};
              *
              * while `object NotATemplate { ... };`
              * turns into
@@ -155,7 +152,7 @@ public final class SSCCompiler implements Compiler {
     /**
      * Input sets must support concurrency
      *
-     * @return number of files where processing failed
+     * @return exit value for each file
      */
     private Map<File, ExitValue> goThroughAllFiles(
             final Set<Path> filesToCompile,

@@ -206,7 +206,7 @@ genericAssociation
 postfixExpression
     : (
         primaryExpression
-         | '__extension__'? '(' typeName ')' '{' initializerList ','? '}'
+         | '__extension__'? '(' typeName ')' '{' (initializerList ','?)? '}'
     ) (
         '[' expression ']'
          | '(' argumentExpressionList? ')'                           /* function call / macro invocation */

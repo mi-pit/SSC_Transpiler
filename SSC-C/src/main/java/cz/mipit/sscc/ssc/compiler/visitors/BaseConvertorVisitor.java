@@ -71,48 +71,14 @@ public abstract class BaseConvertorVisitor extends SSCParserBaseVisitor<String> 
     }
 
 
-    private int level = 0;
-
     @Override
     public String visitChildren(RuleNode node) {
         final StringBuilder builder = new StringBuilder();
 
-        boolean isOffset = node instanceof SSCParser.CompoundStatementContext
-                           || node instanceof SSCParser.SuperStructSpecifierContext
-                           || node instanceof SSCParser.StructOrUnionContext
-                           || node instanceof SSCParser.EnumSpecifierContext
-                           || node instanceof SSCParser.IterationStatementContext
-                           || node instanceof SSCParser.SelectionStatementContext
-                           || nodeIsTerminal(node, SSCParser.LeftBrace);
-
-        if (isOffset) {
-            level++;
-        }
-
         for (int i = 0; i < node.getChildCount(); i++) {
             final ParseTree child = node.getChild(i);
 
-            final boolean shouldLinebreak = child instanceof SSCParser.DeclarationContext
-                                            || child instanceof SSCParser.ExternalDeclarationContext
-                                            || child instanceof SSCParser.StatementContext;
-            if (shouldLinebreak) {
-                if (!builder.isEmpty() && builder.charAt(builder.length() - 1) == ' ') {
-                    builder.deleteCharAt(builder.length() - 1);
-                }
-                builder
-                        .append(System.lineSeparator())
-                        .append(SSCCUtil.Text.INDENT.repeat(level));
-            }
-
-            final boolean isClosingBrace = nodeIsTerminal(child, SSCParser.RightBrace);
-            if (isClosingBrace) {
-                builder
-                        .append(System.lineSeparator())
-                        .append(SSCCUtil.Text.INDENT.repeat(Math.max(0, level - 1)));
-            }
-
             final String childText;
-
             try {
                 childText = visit(child);
             } catch (final SSCTranspilerException e) {
@@ -127,20 +93,9 @@ public abstract class BaseConvertorVisitor extends SSCParserBaseVisitor<String> 
             }
 
             builder.append(childText);
-
-            if (isClosingBrace || child instanceof SSCParser.TemplateHeaderContext) {
-                builder.append(System.lineSeparator());
-            }
-        }
-        if (isOffset) {
-            level--;
         }
 
         return builder.toString();
-    }
-
-    private boolean nodeIsTerminal(ParseTree ctx, int val) {
-        return ctx instanceof TerminalNode t && t.getSymbol().getType() == val;
     }
 
     /// Returns the literal input, including whitespace and SSC-only keywords. Only meant for debugging/exceptions
