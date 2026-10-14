@@ -275,12 +275,12 @@ public class FormattingConvertor extends BaseConvertorVisitor {
                         ssTerminal,
                         ident,
                         intfcTerminal,
-                        getNamespaceBlock(() -> convertFunctionHeaderContexts(ctx.functionHeader()))
+                        getNamespaceBlock(() -> convertFunctionHeaderContexts(ctx.simpleDeclaration()))
                 );
     }
 
     // attributeSpecifierSequence? declarationSpecifiers? declarator
-    private List<String> convertFunctionHeaderContexts(List<SSCParser.FunctionHeaderContext> functionHeaderContexts) {
+    private List<String> convertFunctionHeaderContexts(List<SSCParser.SimpleDeclarationContext> functionHeaderContexts) {
         enum SSCSpecifier {
             NONE,
             PURE, PRIVATE, STATIC,
@@ -306,7 +306,7 @@ public class FormattingConvertor extends BaseConvertorVisitor {
                 return NONE;
             }
 
-            static SSCSpecifier from(SSCParser.FunctionHeaderContext functionHeaderContext) {
+            static SSCSpecifier from(SSCParser.SimpleDeclarationContext functionHeaderContext) {
                 if (functionHeaderContext.declarationSpecifiers() == null) {
                     return NONE;
                 }
@@ -328,7 +328,7 @@ public class FormattingConvertor extends BaseConvertorVisitor {
 
         SSCSpecifier prevSpecifier = null;
         final List<String> res = new ArrayList<>();
-        for (final SSCParser.FunctionHeaderContext fnHeader : functionHeaderContexts) {
+        for (final SSCParser.SimpleDeclarationContext fnHeader : functionHeaderContexts) {
 
             final SSCSpecifier curr = SSCSpecifier.from(fnHeader);
             if (prevSpecifier != null && curr != prevSpecifier) {

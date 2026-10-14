@@ -890,17 +890,19 @@ templateTypes
 
 // SSC: superstruct interface
 superStructInterface
-    : Superstruct Identifier Interface '{' (functionHeader ';')+ '}'
+    : Superstruct Identifier Interface '{'
+          (simpleDeclaration ';')+
+      '}'
     ;
 
-// ISO C: function-definition (6.9.2) -- header part
-functionHeader
+// declaration specifiers followed by a single declarator
+simpleDeclaration
     : attributeSpecifierSequence? declarationSpecifiers? declarator
     ;
 
 // ISO C: function-definition (6.9.2) -- complete
 functionDefinition
-    : functionHeader functionBody
+    : simpleDeclaration functionBody
     ;
 
 // K&R C: declarationList

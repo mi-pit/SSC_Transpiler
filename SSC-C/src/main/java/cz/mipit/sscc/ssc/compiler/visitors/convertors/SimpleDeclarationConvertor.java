@@ -6,19 +6,26 @@ import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.util.SSCCUtil;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
-public class FunctionHeaderConvertor extends AbstractConvertor<SSCParser.FunctionHeaderContext> {
-    public FunctionHeaderConvertor(VisitorDispatcher dispatcher) {
-        super(dispatcher, SSCParser.FunctionHeaderContext.class);
+import static cz.mipit.sscc.util.SSCCUtil.simpleDeclarationIsFunction;
+
+public class SimpleDeclarationConvertor extends AbstractConvertor<SSCParser.SimpleDeclarationContext> {
+    public SimpleDeclarationConvertor(VisitorDispatcher dispatcher) {
+        super(dispatcher, SSCParser.SimpleDeclarationContext.class);
     }
 
     // attributeSpecifierSequence? declarationSpecifiers? declarator
     @Override
-    public String convert(SSCParser.FunctionHeaderContext ctx) {
+    public String convert(SSCParser.SimpleDeclarationContext ctx) {
+        if (!simpleDeclarationIsFunction(ctx)) {
+            // only convert functions
+            return dispatcher.visitSuper(ctx);
+        }
+
         return (dispatcher.state.isInATemplate() ? "static " : "")
-               + helper(ctx);
+               + _convert(ctx);
     }
 
-    private String helper(SSCParser.FunctionHeaderContext ctx) {
+    private String _convert(SSCParser.SimpleDeclarationContext ctx) {
         final SSCParser.DeclarationSpecifiersContext declSpecsCtx = ctx.declarationSpecifiers();
         if (declSpecsCtx == null) {
             throw dispatcher.getSSCLanguageException(

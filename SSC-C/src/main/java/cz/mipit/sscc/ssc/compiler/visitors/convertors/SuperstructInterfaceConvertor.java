@@ -3,6 +3,7 @@ package cz.mipit.sscc.ssc.compiler.visitors.convertors;
 import antlr.ssc.SSCParser;
 import cz.mipit.sscc.Main;
 import cz.mipit.sscc.ssc.compiler.data.FunctionSSCData;
+import cz.mipit.sscc.ssc.compiler.data.ss.Field;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperstructMethod;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
@@ -13,7 +14,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.StringJoiner;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Function;
 
 public class SuperstructInterfaceConvertor extends AbstractConvertor<SSCParser.SuperStructInterfaceContext> {
     private static final AtomicInteger counter = new AtomicInteger();
@@ -39,11 +39,9 @@ public class SuperstructInterfaceConvertor extends AbstractConvertor<SSCParser.S
     public String convert(SSCParser.SuperStructInterfaceContext ctx) {
         Main.logger.printDebug("Entering Superstruct Interface");
 
-        dispatcher.state.inAnInterface = true;
-
         final String ssName = dispatcher.visit(ctx.Identifier());
 
-        final StringJoiner joiner = new StringJoiner(
+        final StringJoiner externalDeclarationsJoiner = new StringJoiner(
                 ";\n",
                 "/* Superstruct Interface `" + ssName + "`; START */\n",
                 ";\n/* Superstruct Interface `" + ssName + "`; END */\n"
@@ -59,62 +57,95 @@ public class SuperstructInterfaceConvertor extends AbstractConvertor<SSCParser.S
 
         final SuperStruct interfaceOf = getOrDefineSuperstruct(ssName, ctx);
 
-        joiner.add(
+        externalDeclarationsJoiner.add(
                 /* declare the struct to be able to use it in the function declarations */
-                interfaceOf.emitStructDeclaration()
+                interfaceOf.emitStructSpecifier() + "/* struct declaration */"
         );
 
         Main.logger.printDebug("Added a new superstruct from interface: " + ssName);
 
+        dispatcher.state.inAnInterface = true;
         dispatcher.state.pushSuperstruct(interfaceOf, ctx);
 
-        // attributeSpecifierSequence? cDeclarationSpecifiers? declarator ';'
-        ctx.functionHeader()
+        if (ctx.simpleDeclaration()
                 .stream()
-                .map(getHeaderVisitorFunction(interfaceOf))
-                .forEach(joiner::add);
+                .map(SSCCUtil::simpleDeclarationIsFunction)
+                .anyMatch(SSCCUtil::not)) {
+            if (interfaceOf.isComplete()) {
+                throw dispatcher.getSSCLanguageException(
+                        "Layout of superstruct '" + interfaceOf.name() + "' is already defined", ctx
+                );
+            }
+            if (!interfaceOf.setDefinedInInterface())
+                throw new AssertionError("struct is already defined");
+        }
 
-        dispatcher.state.popSuperstruct();
+        for (final SSCParser.SimpleDeclarationContext simpleDecl : ctx.simpleDeclaration()) {
+            if (SSCCUtil.simpleDeclarationIsFunction(simpleDecl)) {
+                //System.out.println(">> " + dispatcher.getLiteral(simpleDecl));
 
-        dispatcher.state.inAnInterface = false;
-
-        return joiner.toString();
-    }
-
-    private Function<SSCParser.FunctionHeaderContext, String> getHeaderVisitorFunction(
-            final SuperStruct interfaceOf
-    ) {
-        return fh -> {
-            final TerminalNode identifier = SSCCUtil.getIdentifierFromDeclarator(fh.declarator());
-            final String unqualifiedName = dispatcher.visit(identifier);
-
-            if ("get".equals(unqualifiedName) && "__ssc_tmpl_List_1charp".equals(interfaceOf.name())) {
-                System.out.print("");
-            } else if ("length".equals(unqualifiedName)) {
-                System.out.print("");
+                final String fnHeader = visitHeader(interfaceOf, simpleDecl);
+                externalDeclarationsJoiner.add(
+                        fnHeader + "/* function header */"
+                );
+                continue;
             }
 
-            dispatcher.pushFunction(
-                    "<function interface (" + counter.getAndIncrement() + ")>: '" + unqualifiedName + "'",
-                    null
-            );
-            final String s = dispatcher.visit(fh);
-            dispatcher.popFunction();
-
-            final SuperstructMethod fn = SuperstructMethod.header(
-                    FunctionSSCData.fromDeclarationSpecifiers(
-                            fh.declarationSpecifiers().declarationSpecifier()
-                    ),
-                    unqualifiedName,
-                    s,
-                    dispatcher,
-                    fh
+            final boolean isPrivate = SSCCUtil.declarationSpecifiersContain(
+                    simpleDecl.declarationSpecifiers().declarationSpecifier(),
+                    SSCParser.SuperstructMemberDeclarationSpecifierContext::Private
             );
 
-            interfaceOf.declareMethod(fn);
+            final String declSpecs = dispatcher.visit(simpleDecl.declarationSpecifiers());
 
-            return s;
-        };
+            final SSCParser.DeclaratorContext declaratorCtx = simpleDecl.declarator();
+            final String declarator = dispatcher.visit(declaratorCtx);
+            final String identifier = dispatcher.visit(SSCCUtil.getIdentifierFromDeclarator(declaratorCtx));
+
+            interfaceOf.addField(
+                    new Field(isPrivate, declSpecs, declarator, identifier)
+            );
+        }
+
+        if (interfaceOf.isComplete()) {
+            externalDeclarationsJoiner.add(
+                    interfaceOf.emitStructDefinition() + "/* struct definition */"
+            );
+        }
+
+        dispatcher.state.popSuperstruct();
+        dispatcher.state.inAnInterface = false;
+
+        return externalDeclarationsJoiner.toString();
+    }
+
+    private String visitHeader(
+            final SuperStruct interfaceOf,
+            SSCParser.SimpleDeclarationContext declCtx
+    ) {
+        final TerminalNode identifier = SSCCUtil.getIdentifierFromDeclarator(declCtx.declarator());
+        final String unqualifiedName = dispatcher.visit(identifier);
+
+        dispatcher.pushFunction(
+                "<function interface (" + counter.getAndIncrement() + ")>: '" + unqualifiedName + "'",
+                null
+        );
+        final String s = dispatcher.visit(declCtx);
+        dispatcher.popFunction();
+
+        final SuperstructMethod fn = SuperstructMethod.header(
+                FunctionSSCData.fromDeclarationSpecifiers(
+                        declCtx.declarationSpecifiers().declarationSpecifier()
+                ),
+                unqualifiedName,
+                s,
+                dispatcher,
+                declCtx
+        );
+
+        interfaceOf.declareMethod(fn);
+
+        return s;
     }
 
     private SuperStruct getOrDefineSuperstruct(String ssName, SSCParser.SuperStructInterfaceContext ctx) {

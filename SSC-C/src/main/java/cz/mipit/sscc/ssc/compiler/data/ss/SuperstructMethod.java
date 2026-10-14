@@ -57,7 +57,7 @@ public class SuperstructMethod {
             String name,
             String header,
             VisitorDispatcher dispatcher,
-            SSCParser.FunctionHeaderContext headerCtx
+            SSCParser.SimpleDeclarationContext headerCtx
     ) {
         return new SuperstructMethod(
                 metadata,
@@ -89,8 +89,8 @@ public class SuperstructMethod {
                 definition,
                 getSuperstructReturnType(
                         dispatcher,
-                        context.functionHeader().declarationSpecifiers(),
-                        Pointer.fromDeclarator(dispatcher::visit, context.functionHeader().declarator())
+                        context.simpleDeclaration().declarationSpecifiers(),
+                        Pointer.fromDeclarator(dispatcher::visit, context.simpleDeclaration().declarator())
                 ),
                 context);
     }

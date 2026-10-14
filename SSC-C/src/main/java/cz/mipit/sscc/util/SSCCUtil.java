@@ -13,13 +13,40 @@ import org.antlr.v4.runtime.tree.TerminalNode;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.StringJoiner;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 import static cz.mipit.sscc.util.SSCCUtil.Maths.digitsOf;
 
 public final class SSCCUtil {
+    public static boolean not(boolean b) {
+        return !b;
+    }
+
+    public static boolean simpleDeclarationIsFunction(SSCParser.SimpleDeclarationContext simpleDecl) {
+        if (simpleDecl.declarator().directDeclarator().parameterTypeList().isEmpty()) {
+            return false;
+        }
+
+        // todo
+        return true;
+    }
+
+    public static boolean declarationSpecifiersContain(
+            final List<SSCParser.DeclarationSpecifierContext> declSpecs,
+            final Function<SSCParser.SuperstructMemberDeclarationSpecifierContext, TerminalNode> declSpecGetter
+    ) {
+        return declSpecs
+                .stream()
+                .map(SSCParser.DeclarationSpecifierContext::superstructMemberDeclarationSpecifier)
+                .filter(Objects::nonNull)
+                .map(declSpecGetter)
+                .anyMatch(Objects::nonNull);
+    }
+
     public static TerminalNode getIdentifierFromDeclarator(SSCParser.DeclaratorContext declarator) {
         // declarator: (pointer declarationSpecifiers?)* directDeclarator
         while (declarator.directDeclarator().declarator() != null) {

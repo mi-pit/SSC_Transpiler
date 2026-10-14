@@ -101,7 +101,7 @@ public abstract class SSCParserBase extends Parser {
 
         final Symbol resolved = resolveWithOutput(lt1);
         final boolean result = resolved != null
-                && resolved.getClassification().contains(TypeClassification.AtomicTypeSpecifier_);
+                               && resolved.getClassification().contains(TypeClassification.AtomicTypeSpecifier_);
 
         debugPrintln(" " + result);
         return result;
@@ -136,9 +136,9 @@ public abstract class SSCParserBase extends Parser {
         debugPrintln("IsDeclaration");
 
         final boolean result = IsDeclarationSpecifiers()
-                || IsAttributeSpecifierSequence()
-                || IsStaticAssertDeclaration()
-                || IsAttributeDeclaration();
+                               || IsAttributeSpecifierSequence()
+                               || IsStaticAssertDeclaration()
+                               || IsAttributeDeclaration();
         debugPrintln("IsDeclaration " + result);
         return result;
     }
@@ -150,9 +150,9 @@ public abstract class SSCParserBase extends Parser {
         debugPrintln("IsDeclarationSpecifier " + lt1);
 
         final boolean result = IsStorageClassSpecifier()
-                || IsTypeSpecifierQualifier()
-                || IsFunctionSpecifier()
-                || IsAlignmentSpecifier();
+                               || IsTypeSpecifierQualifier()
+                               || IsFunctionSpecifier()
+                               || IsAlignmentSpecifier();
         debugPrintln("IsDeclarationSpecifier " + result + " for " + lt1);
         return result;
     }
@@ -163,9 +163,9 @@ public abstract class SSCParserBase extends Parser {
         debugPrintln("IsDeclarationSpecifier");
 
         final boolean result = IsTypeSpecifier()
-                || IsTypeQualifier()
-                || IsAlignmentSpecifier()
-                || IsTemplateTypeSpecifier() // SSC
+                               || IsTypeQualifier()
+                               || IsAlignmentSpecifier()
+                               || IsTemplateTypeSpecifier() // SSC
                 ;
 
         debugPrintln("IsDeclarationSpecifier " + result);
@@ -254,7 +254,7 @@ public abstract class SSCParserBase extends Parser {
         Token token = this.getInputStream().LT(1);
         debugPrint("IsStructOrUnionSpecifier " + token);
         boolean result = token.getType() == SSCLexer.Struct ||
-                token.getType() == SSCLexer.Union;
+                         token.getType() == SSCLexer.Union;
         debugPrintln(" " + result);
         return result;
     }
@@ -268,9 +268,9 @@ public abstract class SSCParserBase extends Parser {
 
         // Assume typedef if symbol is not classified as these
         boolean result = resolved != null
-                && !resolved.getClassification().contains(TypeClassification.Variable_)
-                && !resolved.getClassification().contains(TypeClassification.Function_)
-                && !resolved.getClassification().contains(TypeClassification.TemplateTypeSpecifier_) // treat these differently
+                         && !resolved.getClassification().contains(TypeClassification.Variable_)
+                         && !resolved.getClassification().contains(TypeClassification.Function_)
+                         && !resolved.getClassification().contains(TypeClassification.TemplateTypeSpecifier_) // treat these differently
                 ;
 
         debugPrintln(" " + result);
@@ -283,7 +283,7 @@ public abstract class SSCParserBase extends Parser {
         Token token = this.getInputStream().LT(1);
         debugPrint("IsTypeofSpecifier " + token);
         final boolean result = token.getType() == SSCLexer.Typeof ||
-                token.getType() == SSCLexer.Typeof_unqual;
+                               token.getType() == SSCLexer.Typeof_unqual;
         debugPrintln(" " + result);
         return result;
     }
@@ -316,11 +316,11 @@ public abstract class SSCParserBase extends Parser {
 
         debugPrintln(" not explicitly... maybe one of these:");
         final boolean result = IsAtomicTypeSpecifier()
-                || IsStructOrUnionSpecifier()
-                || IsEnumSpecifier()
-                || IsTypedefName()
-                || IsTypeofSpecifier()
-                || IsTemplateTypeSpecifier();
+                               || IsStructOrUnionSpecifier()
+                               || IsEnumSpecifier()
+                               || IsTypedefName()
+                               || IsTypeofSpecifier()
+                               || IsTemplateTypeSpecifier();
 
         debugPrintln("> IsTypeSpecifier = " + result);
 
@@ -460,7 +460,7 @@ public abstract class SSCParserBase extends Parser {
                 }
             }
             if (context instanceof SSCParser.FunctionDefinitionContext funcdefCtx) {
-                SSCParser.DeclaratorContext de = funcdefCtx.functionHeader().declarator();
+                SSCParser.DeclaratorContext de = funcdefCtx.simpleDeclaration().declarator();
                 SSCParser.DirectDeclaratorContext dd = de != null ? de.directDeclarator() : null;
                 if (dd != null && dd.Identifier() != null) {
                     Token idToken = dd.Identifier().getSymbol();
@@ -542,7 +542,7 @@ public abstract class SSCParserBase extends Parser {
         if (outputAppliedOccurrences && resolved != null) {
             SourceLocation appliedLoc = getSourceLocation(token);
             System.err.println("Applied occurrence: " + text + " at " + appliedLoc.file + ":" + appliedLoc.line + ":" + appliedLoc.column +
-                    " -> Defined at " + resolved.getDefinedFile() + ":" + resolved.getDefinedLine() + ":" + resolved.getDefinedColumn());
+                               " -> Defined at " + resolved.getDefinedFile() + ":" + resolved.getDefinedLine() + ":" + resolved.getDefinedColumn());
         }
     }
 
@@ -560,7 +560,7 @@ public abstract class SSCParserBase extends Parser {
         if (outputAppliedOccurrences && resolved != null) {
             SourceLocation appliedLoc = getSourceLocation(token);
             System.err.println("Applied occurrence: " + text + " at " + appliedLoc.file + ":" + appliedLoc.line + ":" + appliedLoc.column +
-                    " -> Defined at " + resolved.getDefinedFile() + ":" + resolved.getDefinedLine() + ":" + resolved.getDefinedColumn());
+                               " -> Defined at " + resolved.getDefinedFile() + ":" + resolved.getDefinedLine() + ":" + resolved.getDefinedColumn());
         }
         return resolved;
     }

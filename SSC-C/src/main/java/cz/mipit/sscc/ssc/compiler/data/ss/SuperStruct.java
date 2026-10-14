@@ -13,12 +13,18 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 public class SuperStruct {
+    private enum WhereDefined {
+        NOT_YET_DEFINED,
+        INTERFACE,
+        DEFINITION,
+    }
+
     private final String name;
 
     private final ArrayList<Field> fields;
     private final ArrayList<SuperstructMethod> methods;
 
-    private boolean isDefined;
+    private WhereDefined def;
 
     public SuperStruct(@NotNull final String name) {
         this.name = Objects.requireNonNull(name);
@@ -26,31 +32,53 @@ public class SuperStruct {
         this.fields = new ArrayList<>();
         this.methods = new ArrayList<>();
 
-        this.isDefined = false;
+        def = WhereDefined.NOT_YET_DEFINED;
+    }
+
+    public boolean isComplete() {
+        return isDefined() && !fields.isEmpty();
     }
 
     public boolean isDefined() {
-        return isDefined;
+        return def != WhereDefined.NOT_YET_DEFINED;
     }
 
-    public void setDefined() {
-        isDefined = true;
+
+    public boolean setDefinedInInterface() {
+        if (def != WhereDefined.NOT_YET_DEFINED) {
+            return false;
+        }
+
+        def = WhereDefined.INTERFACE;
+        return true;
     }
+
+    public boolean setDefinedInDefinition() {
+        if (def != WhereDefined.NOT_YET_DEFINED) {
+            return false;
+        }
+
+        def = WhereDefined.DEFINITION;
+        return true;
+    }
+
 
     public String qualifyName(String unqualifiedName) {
         return "__ssc_ss_" + this.name + "__" + unqualifiedName;
     }
 
 
-    public String emitStructDeclaration() {
-        return String.format("struct %s;%n", name);
+    public String emitStructSpecifier() {
+        return String.format("struct %s", name);
     }
 
     public String emitStructDefinition() {
+        assert isComplete();
+
         final StringBuilder resultBuilder = new StringBuilder();
 
-        resultBuilder.append(String.format("struct %s {%n", name));
-        for (Field field : fields) {
+        resultBuilder.append(String.format("struct %s {%n", name()));
+        for (Field field : fields()) {
             resultBuilder
                     /* do a little bit of formatting for mid-compilation error messages */
                     .append(SSCCUtil.Text.INDENT)

@@ -15,14 +15,14 @@ public class FunctionDefinitionConvertor extends AbstractConvertor<SSCParser.Fun
 
     @Override
     public String convert(SSCParser.FunctionDefinitionContext ctx) {
-        final SSCParser.DeclarationSpecifiersContext declSpecsCtx = ctx.functionHeader().declarationSpecifiers();
+        final SSCParser.DeclarationSpecifiersContext declSpecsCtx = ctx.simpleDeclaration().declarationSpecifiers();
         if (declSpecsCtx == null) {
             throw dispatcher.getSSCLanguageException(
                     "Function has no declaration specifiers", ctx
             );
         }
 
-        final TerminalNode identifier = SSCCUtil.getIdentifierFromDeclarator(ctx.functionHeader().declarator());
+        final TerminalNode identifier = SSCCUtil.getIdentifierFromDeclarator(ctx.simpleDeclaration().declarator());
         assert identifier != null;
 
         final Optional<SuperStruct> currentSuperstruct = dispatcher.state.currentSuperstruct();

@@ -27,32 +27,45 @@ public class SuperstructConvertor extends AbstractConvertor<SSCParser.SuperStruc
         }
         Main.logger.printDebug("Entering Superstruct Body");
 
-        final SuperStruct superStruct = Objects.requireNonNull(dispatcher.state.getSuperstruct(thisSSName));
-
-        if (superStruct.isDefined()) {
-            throw dispatcher.getSSCCallbackException(
-                    "Superstruct with name '" + thisSSName + "' already exists",
-                    ctx.Identifier(), superstructContexts.get(superStruct).Identifier()
-            );
-        }
+        final SuperStruct superStruct = Objects.requireNonNull(
+                dispatcher.state.getSuperstruct(thisSSName)
+        );
 
         superstructContexts.put(superStruct, ctx);
 
         dispatcher.state.pushSuperstruct(superStruct, ctx);
 
         for (SSCParser.SuperStructMemberContext memberCtx : ctx.superStructBody().superStructMember()) {
+            if (memberCtx.declaration() != null && superStruct.isDefined()) {
+                throw_isAlreadyDefined(ctx, superStruct, thisSSName);
+            }
+
             dispatcher.visit(memberCtx);
         }
-        superStruct.setDefined();
+        if (superStruct.fields().isEmpty()) {
+            throw dispatcher.getSSCLanguageException(
+                    "Superstruct has no member fields", ctx
+            );
+        }
 
         dispatcher.state.popSuperstruct();
 
-        final String structDeclaration = superStruct.emitStructDeclaration();
-        final String structDefinition = superStruct.emitStructDefinition();
+        final String structDeclaration = superStruct.emitStructSpecifier() + ";\n";
+
+        final String structDefinition;
+        if (superStruct.isDefined()) {
+            structDefinition = "";
+        } else {
+            if (!superStruct.setDefinedInDefinition())
+                throw new AssertionError();
+            structDefinition = superStruct.emitStructDefinition();
+        }
+
         final String methodDeclarations = superStruct.emitMethodDeclarations();
         final String methodDefinitions = superStruct.emitMethodDefinitions(
                 fnDef -> dispatcher.getSSCLanguageException(
-                        "Method '" + fnDef.name() + "' in superstruct '" + thisSSName + "' is not defined.", fnDef.context()
+                        "Method '" + fnDef.name() + "' in superstruct '" + thisSSName + "' is not defined.",
+                        fnDef.context()
                 )
         );
 
@@ -77,6 +90,23 @@ public class SuperstructConvertor extends AbstractConvertor<SSCParser.SuperStruc
                         """.formatted(methodDefinitions)
         );
 
+        assert superStruct.isComplete();
+
         return structDeclaration;
+    }
+
+    private void throw_isAlreadyDefined(SSCParser.SuperStructSpecifierContext ctx, SuperStruct superStruct, String thisSSName) {
+        final SSCParser.SuperStructSpecifierContext prevSpec = superstructContexts.get(superStruct);
+
+        // fixme: let this reference other contexts (probably through dispatcher)
+        if (prevSpec != null)
+            throw dispatcher.getSSCCallbackException(
+                    "Superstruct with name '" + thisSSName + "' already exists",
+                    ctx.Identifier(), prevSpec.Identifier()
+            );
+        throw dispatcher.getSSCLanguageException(
+                "Superstruct with name '" + thisSSName + "' already exists (defined in interface)",
+                ctx.Identifier()
+        );
     }
 }

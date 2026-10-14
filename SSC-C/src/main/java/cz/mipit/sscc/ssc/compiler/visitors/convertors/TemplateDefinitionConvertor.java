@@ -102,7 +102,7 @@ public class TemplateDefinitionConvertor extends AbstractConvertor<SSCParser.Tem
             return dispatcher.visit(
                     templateDefinitionContext
                             .functionDefinition()
-                            .functionHeader()
+                            .simpleDeclaration()
                             .declarator()
                             .directDeclarator()
                             .Identifier()

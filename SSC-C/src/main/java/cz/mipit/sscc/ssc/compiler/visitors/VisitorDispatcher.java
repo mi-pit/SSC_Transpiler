@@ -7,11 +7,11 @@ import cz.mipit.sscc.ssc.compiler.visitors.convertors.Convertor;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.CustomDeclSpecConvertor;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.FlagsConvertor;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.FunctionDefinitionConvertor;
-import cz.mipit.sscc.ssc.compiler.visitors.convertors.FunctionHeaderConvertor;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.LambdaConvertor;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.ParameterTypeListConvertor;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.PostfixExpressionConvertor;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.PrimaryExpressionConvertor;
+import cz.mipit.sscc.ssc.compiler.visitors.convertors.SimpleDeclarationConvertor;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.SuperstructConvertor;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.SuperstructInterfaceConvertor;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.SuperstructMemberConvertor;
@@ -71,7 +71,7 @@ public class VisitorDispatcher extends FormattingConvertor {
                         new LambdaConvertor(this),
                         new SwitchExpressionConvertor(this),
 
-                        new FunctionHeaderConvertor(this),
+                        new SimpleDeclarationConvertor(this),
                         new FunctionDefinitionConvertor(this),
                         new CustomDeclSpecConvertor(this),
                         new SuperstructMemberConvertor(this),

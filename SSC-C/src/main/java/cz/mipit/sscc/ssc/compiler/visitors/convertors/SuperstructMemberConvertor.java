@@ -36,7 +36,7 @@ public class SuperstructMemberConvertor extends AbstractConvertor<SSCParser.Supe
 
     private void processFunction(SSCParser.FunctionDefinitionContext functionCtx,
                                  SuperStruct superstruct) {
-        if (functionCtx.functionHeader().declarationSpecifiers() == null) {
+        if (functionCtx.simpleDeclaration().declarationSpecifiers() == null) {
             throw dispatcher.getSSCLanguageException(
                     "Function definition has no declaration specifiers",
                     functionCtx
@@ -44,7 +44,7 @@ public class SuperstructMemberConvertor extends AbstractConvertor<SSCParser.Supe
         }
 
         assert functionCtx != null;
-        final TerminalNode identifier = SSCCUtil.getIdentifierFromDeclarator(functionCtx.functionHeader().declarator());
+        final TerminalNode identifier = SSCCUtil.getIdentifierFromDeclarator(functionCtx.simpleDeclaration().declarator());
         assert identifier != null;
 
         final String name = dispatcher.visit(identifier);
@@ -52,7 +52,7 @@ public class SuperstructMemberConvertor extends AbstractConvertor<SSCParser.Supe
         final SuperstructMethod fn = SuperstructMethod.definition(
                 dispatcher,
                 FunctionSSCData.fromDeclarationSpecifiers(
-                        functionCtx.functionHeader().declarationSpecifiers().declarationSpecifier()
+                        functionCtx.simpleDeclaration().declarationSpecifiers().declarationSpecifier()
                 ),
                 name,
                 functionCtx
@@ -77,12 +77,10 @@ public class SuperstructMemberConvertor extends AbstractConvertor<SSCParser.Supe
         }
 
         // declarationSpecifiers initDeclaratorList? ';'
-        final boolean isPrivate = declarationCtx
-                .declarationSpecifiers()
-                .declarationSpecifier()
-                .stream()
-                .anyMatch(declSpec -> declSpec.superstructMemberDeclarationSpecifier() != null
-                                      && declSpec.superstructMemberDeclarationSpecifier().Private() != null);
+        final boolean isPrivate = SSCCUtil.declarationSpecifiersContain(
+                declarationCtx.declarationSpecifiers().declarationSpecifier(),
+                SSCParser.SuperstructMemberDeclarationSpecifierContext::Private
+        );
 
         if (declarationCtx.initDeclaratorList() == null) {
             throw dispatcher.getSSCLanguageException(
