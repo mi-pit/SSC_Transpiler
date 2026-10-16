@@ -12,7 +12,7 @@ public abstract class Variable {
     protected final List<Pointer> pointers;
 
     protected Variable(String identifier, List<Pointer> pointers) {
-        this.identifier = Objects.requireNonNull(identifier);
+        this.identifier = identifier;
         this.pointers = pointers;
     }
 

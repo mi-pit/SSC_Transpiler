@@ -37,7 +37,10 @@ public class SuperstructConvertor extends AbstractConvertor<SSCParser.SuperStruc
 
         for (SSCParser.SuperStructMemberContext memberCtx : ctx.superStructBody().superStructMember()) {
             if (memberCtx.declaration() != null && superStruct.isDefined()) {
-                throw_isAlreadyDefined(ctx, superStruct, thisSSName);
+                throw dispatcher.getSSCLanguageException(
+                        "Expected function definition",
+                        memberCtx
+                );
             }
 
             dispatcher.visit(memberCtx);
@@ -93,20 +96,5 @@ public class SuperstructConvertor extends AbstractConvertor<SSCParser.SuperStruc
         assert superStruct.isComplete();
 
         return structDeclaration;
-    }
-
-    private void throw_isAlreadyDefined(SSCParser.SuperStructSpecifierContext ctx, SuperStruct superStruct, String thisSSName) {
-        final SSCParser.SuperStructSpecifierContext prevSpec = superstructContexts.get(superStruct);
-
-        // fixme: let this reference other contexts (probably through dispatcher)
-        if (prevSpec != null)
-            throw dispatcher.getSSCCallbackException(
-                    "Superstruct with name '" + thisSSName + "' already exists",
-                    ctx.Identifier(), prevSpec.Identifier()
-            );
-        throw dispatcher.getSSCLanguageException(
-                "Superstruct with name '" + thisSSName + "' already exists (defined in interface)",
-                ctx.Identifier()
-        );
     }
 }

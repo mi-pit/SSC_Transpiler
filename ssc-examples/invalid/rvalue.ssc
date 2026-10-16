@@ -1,0 +1,10 @@
+#include <ssclib/structs/dynstr.ssch>
+#include <assert.h>
+
+int main()
+{
+    String str = String::from( " " );
+    assert( str.is_valid() );
+
+    true && String::from( nullptr ).is_invalid(); // cannot call method on imm value
+}

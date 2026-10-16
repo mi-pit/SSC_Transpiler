@@ -12,6 +12,7 @@ import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.StringJoiner;
 
@@ -30,12 +31,17 @@ public class PostfixExpressionConvertor
             return dispatcher.visitSuper(ctx);
         }
 
-        if (ctx.children.size() >= 3
-            && ctx.children.get(1) instanceof TerminalNode arrowOrDotNode
-            && (arrowOrDotNode.getSymbol().getType() == SSCParser.Arrow
-                || arrowOrDotNode.getSymbol().getType() == SSCParser.Dot)
-        ) {
-            return convertMethodCall(ctx, arrowOrDotNode);
+        final List<TerminalNode> nodes = ctx.children
+                .stream()
+                .filter(child ->
+                        child instanceof TerminalNode arrowOrDotNode
+                        && (arrowOrDotNode.getSymbol().getType() == SSCParser.Arrow
+                            || arrowOrDotNode.getSymbol().getType() == SSCParser.Dot))
+                .map(TerminalNode.class::cast)
+                .toList();
+
+        if (!nodes.isEmpty()) {
+            return convertMethodCall(ctx, ArrowOrDot.fromCtx(nodes.getFirst()));
         }
 
         return dispatcher.visitSuper(ctx);
@@ -53,6 +59,38 @@ public class PostfixExpressionConvertor
     private Optional<SuperstructVariable> getSuperstructPrimaryExpression(SSCParser.PostfixExpressionContext ctx) {
         assert ctx.primaryExpression() != null;
         final SSCParser.PrimaryExpressionContext primaryExpression = ctx.primaryExpression();
+
+        if (primaryExpression.DoubleColon() != null) {
+            final String ssName = dispatcher.visit(primaryExpression.children.getFirst());
+            final SuperStruct ss = dispatcher.state.getSuperstruct(ssName);
+            if (ss == null) {
+                return Optional.empty();
+            }
+
+            final String methodName = dispatcher.visit(primaryExpression.Identifier().getLast());
+            final Optional<SuperstructMethod> mMethod = ss.findMethod(methodName);
+            if (mMethod.isEmpty()) {
+                throw dispatcher.getSSCLanguageException(
+                        "Superstruct '" + ssName + "' has no method called '" + methodName + "'",
+                        primaryExpression
+                );
+            }
+            final SuperstructMethod method = mMethod.get();
+            final Optional<SuperstructVariable> ret = method.returnType();
+            ret.ifPresent(superstructVariable -> {
+                if (superstructVariable.getPointers().isEmpty()) {
+                    throw dispatcher.getSSCLanguageException(
+                            // from clang: "cannot take the address of an rvalue of type 'struct …'"
+                            "Cannot call method on (cannot take the address of) an rvalue returned from `"
+                            + dispatcher.getLiteral(primaryExpression)
+                            + "`; consider introducing a variable",
+                            primaryExpression
+                    );
+                }
+            });
+            return ret;
+        }
+
         if (!primaryExpression.Identifier().isEmpty()) {
             final String varName = dispatcher.visit(
                     primaryExpression.Identifier().getFirst()
@@ -93,7 +131,7 @@ public class PostfixExpressionConvertor
     //         | '++'
     //         | '--'
     //    )*
-    public String _convertMethodCall(
+    private String convertMethodCall_rec(
             final SuperstructVariable ssVar,
             final String prevExpression,
             final List<ParseTree> children,
@@ -102,7 +140,7 @@ public class PostfixExpressionConvertor
         Main.logger.printDebug("ssVar: " + ssVar + " for expr: " + prevExpression);
         if (children.isEmpty()
             || ssVar == null
-            || !(children.getFirst() instanceof TerminalNode t
+            || !(children.get(0) instanceof TerminalNode t
                  && (t.getSymbol().getType() == SSCParser.Arrow
                      || t.getSymbol().getType() == SSCParser.Dot))) {
             return prevExpression + SSCCUtil.getRestOfChildren(dispatcher, children);
@@ -123,7 +161,7 @@ public class PostfixExpressionConvertor
         final String qualifiedName = ss.qualifyName(methodName);
 
         final SuperstructVariable typeOfExpression = maybeMethod
-                .map(SuperstructMethod::returnType)
+                .flatMap(SuperstructMethod::returnType)
                 .orElse(null);
 
         final Box<Integer> currentChildIndex = new Box<>(2);
@@ -135,12 +173,189 @@ public class PostfixExpressionConvertor
                 children, prevExpression, currentChildIndex, qualifiedName
         );
 
-        return _convertMethodCall(
+        return convertMethodCall_rec(
                 typeOfExpression,
                 finalExpression,
                 children.subList(currentChildIndex.item, children.size()),
                 ctx
         );
+    }
+
+    private String convertMethodCall(
+            final SSCParser.PostfixExpressionContext ctx,
+            final ArrowOrDot arrowOrDot
+    ) {
+        final Box<Integer> currentChildIndex = new Box<>(0);
+        final Box<Integer> primaryExpressionStopIndex = new Box<>(0);
+        assertions(
+                ctx, currentChildIndex, primaryExpressionStopIndex
+        );
+
+        Main.logger.printDebug(() -> arrowOrDot + " in '" + dispatcher.getLiteral(ctx) + "'");
+
+        final SSCParser.PrimaryExpressionContext primaryExprCtx = ctx.primaryExpression();
+        if (primaryExprCtx.Identifier() == null
+            && primaryExprCtx.templateDispatch() == null) {
+            throw dispatcher.getSSCLanguageException(
+                    "Invalid left-side operand of a " + arrowOrDot + " expression",
+                    primaryExprCtx
+            );
+        }
+        final String currentFn = dispatcher.getCurrentFunctionName();
+
+        final Optional<SuperstructVariable> maybeSSVar = getSuperstructPrimaryExpression(ctx);
+        if (maybeSSVar.isEmpty()) {
+            Main.logger.printDebug(() -> "\tExpression \"" + dispatcher.getLiteral(ctx.primaryExpression())
+                                         + "\" is not superstruct; vars (" + currentFn + "): "
+                                         + dispatcher.state.currentVariables());
+            return dispatcher.visitSuper(ctx);
+        }
+        final SuperstructVariable ssVar = maybeSSVar.get();
+        final SuperStruct superStruct = ssVar.superstruct();
+
+        final ParseTree nextChild = ctx.children.get(currentChildIndex.item++);
+        if (!(nextChild instanceof TerminalNode methodNameIdentifierNode) || methodNameIdentifierNode.getSymbol().getType() != SSCParser.Identifier) {
+            throw dispatcher.getSSCLanguageException(
+                    "Invalid right-side operand of a "
+                    + arrowOrDot.name().toLowerCase()
+                    + " expression: expected method name identifier, got '" + dispatcher.getLiteral(nextChild) + "'",
+                    ctx
+            );
+        }
+        final String methodName = dispatcher.visit(methodNameIdentifierNode);
+
+        final boolean isAField = superStruct.fields()
+                .stream()
+                .anyMatch(decl -> decl.getName().equals(methodName));
+        final boolean isAMethod = superStruct
+                .methods()
+                .stream()
+                .anyMatch(method -> method.name().equals(methodName));
+
+        if (!isAField && !isAMethod) {
+            throw dispatcher.getSSCLanguageException(
+                    "Trying to access an undeclared superstruct member '" + methodName + "'", ctx
+            );
+        }
+
+        if (isAField && !isAMethod) {
+            Main.logger.printDebug(() -> "\t\tSeems to be a field. No conversion");
+            return dispatcher.visitSuper(ctx);
+        }
+        assert isAMethod; // could still be a field, but methods take priority
+
+        final Optional<SuperstructMethod> maybeMethod = superStruct.findMethod(methodName);
+        checkMethodAvailability(ctx, maybeMethod, superStruct, methodName);
+
+        final String qualifiedName = superStruct.qualifyName(methodName);
+
+        {
+            if (ctx.children.size() <= currentChildIndex.item
+                || !(ctx.children.get(currentChildIndex.item) instanceof TerminalNode t)
+                || t.getSymbol().getType() != SSCParser.LeftParen) {
+                Main.logger.printDebug(() -> "\tNo parentheses");
+                return dispatcher.visitSuper(ctx);
+            }
+        }
+        ++currentChildIndex.item;
+
+        ensureExpressionPointerLevel(ssVar, ctx.primaryExpression(), arrowOrDot);
+
+        final StringBuilder selfRef = new StringBuilder();
+
+        if (arrowOrDot == ArrowOrDot.Dot) {
+            selfRef.append('&');
+        }
+        selfRef.append(
+                Objects.requireNonNullElseGet(
+                        ssVar.getIdentifier(),
+                        () -> _getChildrenUntil(ctx.children, primaryExpressionStopIndex.item)
+                )
+        );
+
+        final String finalExpression = getFinalExpression(
+                ctx.children,
+                selfRef.toString(),
+                currentChildIndex,
+                qualifiedName
+        );
+
+        Main.logger.printDebug(() -> "Final expression: " + finalExpression);
+
+        final SuperstructVariable typeOfExpression = maybeMethod
+                .flatMap(SuperstructMethod::returnType)
+                .orElse(null);
+
+        return convertMethodCall_rec(
+                typeOfExpression,
+                finalExpression,
+                ctx.children.subList(currentChildIndex.item, ctx.children.size()),
+                methodNameIdentifierNode
+        );
+    }
+
+    private String _getChildrenUntil(List<ParseTree> children, int stopIdx) {
+        assert stopIdx >= 0 && stopIdx < children.size();
+
+        final StringBuilder s = new StringBuilder();
+        for (int i = 0; i <= stopIdx; ++i) {
+            s.append(
+                    dispatcher.visit(children.get(i))
+            );
+        }
+        return s + "";
+    }
+
+    private String getFinalExpression(
+            List<ParseTree> children,
+            String selfRef,
+            Box<Integer> currentChildIndex,
+            String qualifiedName
+    ) {
+        final StringJoiner argsJoiner = new StringJoiner(", ");
+        argsJoiner.add(selfRef);
+        {
+            final ParseTree nextChild = children.get(currentChildIndex.item);
+            if (nextChild instanceof SSCParser.ArgumentExpressionListContext) {
+                currentChildIndex.item++;
+                argsJoiner.add(
+                        dispatcher.visit(nextChild)
+                );
+            }
+        }
+        {
+            final ParseTree nextChild = children.get(currentChildIndex.item++);
+            assert nextChild instanceof TerminalNode rp && rp.getSymbol().getType() == SSCParser.RightParen;
+        }
+
+        return qualifiedName + "( " + argsJoiner + " )";
+    }
+
+    private static void assertions(
+            SSCParser.PostfixExpressionContext ctx,
+            Box<Integer> idx,
+            Box<Integer> primaryExprIdx
+    ) {
+        if (ctx.typeName() != null)
+            throw new AssertionError("type name must not be null");
+        if (ctx.Arrow().isEmpty() && ctx.Dot().isEmpty())
+            throw new AssertionError("there must be an arrow or a dot");
+
+        if (ctx.children.isEmpty())
+            throw new AssertionError("no children");
+        if (!(ctx.children.get(idx.item++) instanceof SSCParser.PrimaryExpressionContext))
+            throw new AssertionError("missing primary expression");
+
+        for (; idx.item < ctx.children.size(); ++idx.item, ++primaryExprIdx.item) {
+            if (ctx.children.get(idx.item) instanceof TerminalNode t
+                && (t.getSymbol().getType() == SSCParser.Arrow || t.getSymbol().getType() == SSCParser.Dot)
+            ) {
+                ++idx.item;
+                return; // ok
+            }
+        }
+
+        throw new AssertionError("no arrow or dot");
     }
 
     @SuppressWarnings("OptionalUsedAsFieldOrParameterType")
@@ -194,139 +409,5 @@ public class PostfixExpressionConvertor
                     ctx
             );
         }
-    }
-
-    public String convertMethodCall(
-            final SSCParser.PostfixExpressionContext ctx,
-            final TerminalNode arrowOrDotNode
-    ) {
-        assert ctx.typeName() == null;
-        assert !ctx.Arrow().isEmpty() || !ctx.Dot().isEmpty();
-
-        assert !ctx.children.isEmpty();
-        assert ctx.children.getFirst() instanceof SSCParser.PrimaryExpressionContext;
-        assert ctx.children.get(1) instanceof TerminalNode t
-               && (t.getSymbol().getType() == SSCParser.Arrow || t.getSymbol().getType() == SSCParser.Dot);
-
-        final ArrowOrDot arrowOrDot = ArrowOrDot.fromCtx(arrowOrDotNode);
-
-        Main.logger.printDebug(() -> arrowOrDot + " in '" + dispatcher.getLiteral(ctx) + "'");
-
-        final SSCParser.PrimaryExpressionContext primaryExprCtx = ctx.primaryExpression();
-        if (primaryExprCtx.Identifier() == null
-            && primaryExprCtx.templateDispatch() == null) {
-            throw dispatcher.getSSCLanguageException(
-                    "Invalid left-side operand of a " + arrowOrDot + " expression",
-                    primaryExprCtx
-            );
-        }
-        final String currentFn = dispatcher.getCurrentFunctionName();
-
-        final Optional<SuperstructVariable> maybeSSVar = getSuperstructPrimaryExpression(ctx);
-        if (maybeSSVar.isEmpty()) {
-            Main.logger.printDebug(() -> "\tExpression \"" + dispatcher.getLiteral(ctx.primaryExpression())
-                                         + "\" is not superstruct; vars (" + currentFn + "): "
-                                         + dispatcher.state.currentVariables());
-            return dispatcher.visitSuper(ctx);
-        }
-        final SuperstructVariable ssVar = maybeSSVar.get();
-        final SuperStruct superStruct = ssVar.superstruct();
-
-        final ParseTree thirdChild = ctx.children.get(2);
-        if (!(thirdChild instanceof TerminalNode methodNameIdentifierNode) || methodNameIdentifierNode.getSymbol().getType() != SSCParser.Identifier) {
-            throw dispatcher.getSSCLanguageException(
-                    "Invalid right-side operand of a " + arrowOrDot + " expression: expected method name identifier",
-                    ctx
-            );
-        }
-        final String methodName = dispatcher.visit(methodNameIdentifierNode);
-
-        final boolean isAField = superStruct.fields()
-                .stream()
-                .anyMatch(decl -> decl.getName().equals(methodName));
-        final boolean isAMethod = superStruct
-                .methods()
-                .stream()
-                .anyMatch(method -> method.name().equals(methodName));
-
-        if (!isAField && !isAMethod) {
-            throw dispatcher.getSSCLanguageException(
-                    "Trying to access an undeclared superstruct member '" + methodName + "'", ctx
-            );
-        }
-
-        if (isAField && !isAMethod) {
-            Main.logger.printDebug(() -> "\t\tSeems to be a field. No conversion");
-            return dispatcher.visitSuper(ctx);
-        }
-        assert isAMethod; // could still be a field, but methods take priority
-
-        final Optional<SuperstructMethod> maybeMethod = superStruct.findMethod(methodName);
-        checkMethodAvailability(ctx, maybeMethod, superStruct, methodName);
-
-        final String qualifiedName = superStruct.qualifyName(methodName);
-
-        {
-            if (ctx.children.size() <= 3
-                || !(ctx.children.get(3) instanceof TerminalNode t)
-                || t.getSymbol().getType() != SSCParser.LeftParen) {
-                Main.logger.printDebug(() -> "\tNo parentheses");
-                return dispatcher.visitSuper(ctx);
-            }
-        }
-
-        ensureExpressionPointerLevel(ssVar, ctx.primaryExpression(), arrowOrDot);
-
-        final StringBuilder selfRef = new StringBuilder();
-
-        if (arrowOrDot == ArrowOrDot.Dot) {
-            selfRef.append('&');
-        }
-        selfRef.append(ssVar.getIdentifier());
-
-        final Box<Integer> currentChildIndex = new Box<>(4);
-
-        final String finalExpression = getFinalExpression(
-                ctx.children,
-                selfRef.toString(),
-                currentChildIndex,
-                qualifiedName
-        );
-
-        Main.logger.printDebug(() -> "Final expression: " + finalExpression);
-
-        final SuperstructVariable typeOfExpression = maybeMethod.map(SuperstructMethod::returnType).orElse(null);
-
-        return _convertMethodCall(
-                typeOfExpression,
-                finalExpression,
-                ctx.children.subList(currentChildIndex.item, ctx.children.size()),
-                methodNameIdentifierNode
-        );
-    }
-
-    private String getFinalExpression(
-            List<ParseTree> children,
-            String selfRef,
-            Box<Integer> currentChildIndex,
-            String qualifiedName
-    ) {
-        final StringJoiner argsJoiner = new StringJoiner(", ");
-        argsJoiner.add(selfRef);
-        {
-            final ParseTree nextChild = children.get(currentChildIndex.item);
-            if (nextChild instanceof SSCParser.ArgumentExpressionListContext) {
-                currentChildIndex.item++;
-                argsJoiner.add(
-                        dispatcher.visit(nextChild)
-                );
-            }
-        }
-        {
-            final ParseTree nextChild = children.get(currentChildIndex.item++);
-            assert nextChild instanceof TerminalNode rp && rp.getSymbol().getType() == SSCParser.RightParen;
-        }
-
-        return qualifiedName + "( " + argsJoiner + " )";
     }
 }

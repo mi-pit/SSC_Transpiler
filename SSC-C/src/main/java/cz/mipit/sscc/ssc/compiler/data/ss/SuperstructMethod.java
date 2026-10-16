@@ -112,7 +112,7 @@ public class SuperstructMethod {
                 .map(dispatcher::visit)
                 .map(dispatcher.state::getSuperstruct)
                 .filter(Objects::nonNull)
-                .map(ss -> new SuperstructVariable(ss, pointers, "<return type>"))
+                .map(ss -> new SuperstructVariable(ss, pointers, null))
                 .findFirst()
                 .orElse(null);
     }
@@ -137,8 +137,8 @@ public class SuperstructMethod {
         return context;
     }
 
-    public SuperstructVariable returnType() {
-        return returnType;
+    public Optional<SuperstructVariable> returnType() {
+        return Optional.ofNullable(returnType);
     }
 
     @Override
