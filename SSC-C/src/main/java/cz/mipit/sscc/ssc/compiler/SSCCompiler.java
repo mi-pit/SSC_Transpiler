@@ -65,7 +65,6 @@ public final class SSCCompiler implements Compiler {
             "-Wall",
             "-Wextra",
 
-            /* and unused functions */
             "-Wno-unused-function",
 
             /* Things like `object Template<void *> var = {};`
@@ -89,6 +88,7 @@ public final class SSCCompiler implements Compiler {
 
         final ListBuilder<String> cc = ListBuilder
                 .with("cc")
+                .plusMany(options.getCCOptions()) // from argv
                 .plus("-I" + SSCLIB_HOME + "/include/")
                 .plusMany(CC_OPTIONS)
                 .plus("--std=c2x");

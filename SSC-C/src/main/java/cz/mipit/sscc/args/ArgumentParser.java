@@ -2,26 +2,34 @@ package cz.mipit.sscc.args;
 
 import cz.mipit.sscc.Logger;
 import cz.mipit.sscc.file.DirectoryTreeParser;
-import cz.mipit.sscc.file.FileType;
 import cz.mipit.sscc.file.File;
+import cz.mipit.sscc.file.FileType;
 import cz.mipit.sscc.util.ExitValue;
 import cz.mipit.sscc.util.UnreachableCodeException;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Set;
 
 import static cz.mipit.sscc.Logger.warn;
 import static cz.mipit.sscc.args.SSCCOptions.OPTION_HELP;
+import static cz.mipit.sscc.util.color.ConsoleColorFactory.COLOR_DEFAULT;
 
 public final class ArgumentParser {
     private final SSCCOptions options;
 
     private static final String HELP_STRING = """
-            Usage: sscc [options|files]
-            Options:    // output of options marked as "unstable" is subject to change
-            """;
+            Usage: %ssscc [options|files]%s
+            Options: %s// output of options marked as "unstable" is not guaranteed to stay consistent%s
+            """
+            .formatted(
+                    Colors.GREEN,
+                    COLOR_DEFAULT,
+                    Colors.GRAY,
+                    COLOR_DEFAULT
+            );
 
     private static void printHelpAndExit() {
         System.out.print(HELP_STRING);
@@ -108,6 +116,13 @@ public final class ArgumentParser {
                     if (OPTION_HELP.matches(arg)) {
                         printHelpAndExit();
                     }
+                    if (arg.startsWith("--cc=")) {
+                        final String sub = arg.substring("--cc=".length());
+                        final String[] spl = sub.split(",");
+                        options.addCCOption(List.of(spl));
+                        yield NextOperation.None;
+                    }
+
                     for (final Option<?> opt : options) {
                         if (opt.matches(arg)) {
                             if (opt.defaultValue() instanceof Boolean def) {
@@ -118,7 +133,7 @@ public final class ArgumentParser {
                         }
                     }
                     Logger.errExit(ExitValue.INVALID_ARGUMENTS, "Unknown option: " + arg);
-                    throw new AssertionError("Unreachable");
+                    throw new UnreachableCodeException();
                 }
 
                 case OutputFile -> {

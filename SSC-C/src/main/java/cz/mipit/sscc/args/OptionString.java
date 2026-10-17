@@ -1,5 +1,7 @@
 package cz.mipit.sscc.args;
 
+import cz.mipit.sscc.util.color.ConsoleColorFactory;
+
 import java.util.Arrays;
 import java.util.Objects;
 import java.util.SequencedSet;
@@ -19,9 +21,12 @@ class OptionString {
     }
 
     public String formatted(final boolean hasArgument) {
-        final String argString = (hasArgument ? " ‹arg›" : "");
+        final String argString = hasArgument
+                ? (" " + Colors.ARGUMENT + "‹arg›" + ConsoleColorFactory.COLOR_DEFAULT)
+                : "";
         final StringJoiner joiner = new StringJoiner(", ");
-        for (final String value : values) {
+        for (String value : values) {
+            value = Colors.OPTION + value + ConsoleColorFactory.COLOR_DEFAULT;
             joiner.add(value + argString);
         }
 

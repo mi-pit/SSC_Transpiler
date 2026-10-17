@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Objects;
 
 import static cz.mipit.sscc.util.SSCCUtil.Text.INDENT;
+import static cz.mipit.sscc.util.color.ConsoleColorFactory.COLOR_DEFAULT;
 
 final class Option<T> {
     private final OptionString strings;
@@ -18,6 +19,8 @@ final class Option<T> {
 
     private final NextOperation nextOperation;
 
+    private final boolean isUnstable;
+
     public Option(
             final OptionString optstr,
             final String name,
@@ -25,7 +28,8 @@ final class Option<T> {
             final List<String> arguments,
             final Class<T> type,
             final @Nullable T defaultValue,
-            final NextOperation nextOperation
+            final NextOperation nextOperation,
+            final boolean isUnstable
     ) {
         this.strings = Objects.requireNonNull(optstr, "option string");
         this.name = Objects.requireNonNull(name, "name");
@@ -33,19 +37,31 @@ final class Option<T> {
         this.argumentDescription = String.join(" ", arguments);
 
         this.type = Objects.requireNonNull(type, "type class");
-        this.defaultValue = defaultValue;
-        value = defaultValue;
+        this.defaultValue = value = defaultValue;
 
         this.nextOperation = nextOperation;
+
+        this.isUnstable = isUnstable;
     }
 
+
     public String formatted() {
-        boolean hasArgument = !argumentDescription.isEmpty();
+        final boolean hasArgument = !argumentDescription.isEmpty();
 
         final StringBuilder sBuilder = new StringBuilder()
                 .append(INDENT)
+                .append(Colors.NAME)
                 .append(name)
-                .append(System.lineSeparator())
+                .append(COLOR_DEFAULT);
+
+        if (isUnstable) {
+            sBuilder
+                    .append(" ")
+                    .append(Colors.GRAY)
+                    .append("(unstable)")
+                    .append(COLOR_DEFAULT);
+        }
+        sBuilder.append(System.lineSeparator())
 
                 .append(INDENT)
                 .append(strings.formatted(hasArgument))
@@ -61,7 +77,11 @@ final class Option<T> {
             sBuilder
                     .append(INDENT)
                     .append(INDENT)
-                    .append("> arg: ")
+                    .append("> ")
+                    //.append(Colors.ARGUMENT)
+                    .append("argument")
+                    //.append(COLOR_DEFAULT)
+                    .append(" description: ")
                     .append(argumentDescription)
                     .append(System.lineSeparator());
         }
