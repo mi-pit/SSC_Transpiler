@@ -162,6 +162,12 @@ public class SuperStruct {
         return Optional.empty();
     }
 
+    public boolean hasField(final String fieldName) {
+        Objects.requireNonNull(fieldName);
+
+        return fields.stream().anyMatch(f -> fieldName.equals(f.getName()));
+    }
+
 
     @Override
     public String toString() {

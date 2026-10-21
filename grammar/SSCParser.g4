@@ -129,6 +129,7 @@ predefinedConstant
 primaryExpression
     : templateDispatch // SSC: template dispatch as primary expression
     | (Identifier | templateDispatch) '::' Identifier // SSC primary expression: superstruct static function reference
+    | selfReferenceMemberAccess // SSC primary expression: `this` omission
     | Identifier {this.LookupSymbol();}
     | constant
     | StringLiteral+
@@ -148,6 +149,10 @@ primaryExpression
     | '__builtin_types_compatible_p' '(' typeName ',' typeName ')' //GNU
     | '__builtin_tgmath' '(' exprList ')'
     | '__builtin_complex' '(' assignmentExpression ',' assignmentExpression ')'
+    ;
+
+selfReferenceMemberAccess
+    : '.' Identifier ('(' argumentExpressionList? ')')?
     ;
 
 // SSC: Lambda function definition

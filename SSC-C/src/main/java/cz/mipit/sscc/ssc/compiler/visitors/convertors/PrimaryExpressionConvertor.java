@@ -5,23 +5,92 @@ import cz.mipit.sscc.Main;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperstructMethod;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
+import cz.mipit.sscc.util.SSCCUtil;
 import org.antlr.v4.runtime.ParserRuleContext;
 import org.antlr.v4.runtime.tree.ParseTree;
+import org.antlr.v4.runtime.tree.TerminalNode;
 
 import java.util.Optional;
 import java.util.stream.Collectors;
 
-public class PrimaryExpressionConvertor
-        extends AbstractConvertor<SSCParser.PrimaryExpressionContext> {
+public class PrimaryExpressionConvertor extends AbstractConvertor<SSCParser.PrimaryExpressionContext> {
     public PrimaryExpressionConvertor(VisitorDispatcher dispatcher) {
         super(dispatcher, SSCParser.PrimaryExpressionContext.class);
     }
 
     @Override
     public String convert(SSCParser.PrimaryExpressionContext ctx) {
-        if (ctx.DoubleColon() == null) {
-            return dispatcher.visitSuper(ctx);
+        if (ctx.DoubleColon() != null) {
+            return convertDoubleColon(ctx);
         }
+        if (ctx.selfReferenceMemberAccess() != null) {
+            return convertDot(ctx);
+        }
+        return dispatcher.visitSuper(ctx);
+    }
+
+    private String convertDot(SSCParser.PrimaryExpressionContext ctx) {
+        final SSCParser.SelfReferenceMemberAccessContext designator = ctx.selfReferenceMemberAccess();
+        assert (designator.LeftParen() == null) == (designator.RightParen() == null);
+
+        final Optional<SuperStruct> optCurrentSS = dispatcher.state.currentSuperstruct();
+        if (optCurrentSS.isEmpty()) {
+            throw dispatcher.getSSCLanguageException(
+                    "Cannot access superstruct member outside of superstruct methods", ctx
+            );
+        }
+        final SuperStruct superstruct = optCurrentSS.get();
+
+        final String qualifiedName = getQualifiedName(designator, superstruct);
+        final String params = getCallParameters(designator);
+
+        final String wholeExpression = qualifiedName + params;
+
+        return wholeExpression;
+    }
+
+    private String getQualifiedName(
+            final SSCParser.SelfReferenceMemberAccessContext designator,
+            final SuperStruct superstruct
+    ) {
+        final TerminalNode ident = designator.Identifier();
+        final String identText = dispatcher.visit(ident);
+        assert SSCCUtil.Text.stringMayBeIdentifier(identText);
+
+        if (designator.LeftParen() != null) {
+            final Optional<SuperstructMethod> optMethod = superstruct.findMethod(identText);
+            if (optMethod.isPresent()) {
+                final SuperstructMethod method = optMethod.get();
+                final String unqualifiedName = method.name();
+
+                return superstruct.qualifyName(unqualifiedName);
+            }
+            // if not method, could still be field
+        }
+        if (!superstruct.hasField(identText)) {
+            throw dispatcher.getSSCLanguageException(
+                    "Superstruct '" + superstruct.name() + "' has no field called \"" + identText + "\"", designator
+            );
+        }
+
+        return "this->" + identText;
+    }
+
+    private String getCallParameters(SSCParser.SelfReferenceMemberAccessContext designator) {
+        final String callParams;
+        if (designator.LeftParen() != null) {
+            final SSCParser.ArgumentExpressionListContext argsCtx = designator.argumentExpressionList();
+            final String _args = argsCtx != null
+                    ? " this, " + dispatcher.visit(argsCtx) + " "
+                    : " this ";
+            callParams = "(" + _args + ")";
+        } else {
+            callParams = "";
+        }
+        return callParams;
+    }
+
+    private String convertDoubleColon(SSCParser.PrimaryExpressionContext ctx) {
         Main.logger.printDebug(() -> "Double colon in '" + dispatcher.getLiteral(ctx) + "'");
 
         if (ctx.Identifier().isEmpty() || ctx.Identifier().size() > 2) {
@@ -84,9 +153,12 @@ public class PrimaryExpressionConvertor
 
         final Optional<SuperstructMethod> maybeMethod = superstruct.findMethod(methodName);
         if (maybeMethod.isEmpty()) {
-            throw dispatcher.getSSCLanguageException("Superstruct '" + className
-                                                     + "' has no meta method called '" + methodName
-                                                     + "'", ctx);
+            throw dispatcher.getSSCLanguageException(
+                    "Superstruct '" + className
+                    + "' has no meta method called '" + methodName
+                    + "'",
+                    ctx
+            );
         }
         final SuperstructMethod method = maybeMethod.get();
 
@@ -95,7 +167,7 @@ public class PrimaryExpressionConvertor
             if (maybeCurrentSS.isEmpty()
                 || !maybeCurrentSS.get().name().equals(className)) {
                 throw dispatcher.getSSCLanguageException(
-                        "Cannot access private static method `" + methodName + "` from outside the superstruct",
+                        "Cannot access private static method '" + methodName + "' from outside the superstruct",
                         ctx
                 );
             }

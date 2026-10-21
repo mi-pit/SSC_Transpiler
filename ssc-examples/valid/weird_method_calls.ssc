@@ -1,0 +1,54 @@
+void exit(int);
+
+object Sup interface
+{
+    private int num;
+    private bool is;
+
+    meta object Sup *singleton();
+    meta object Sup new();
+
+    pure int get_num();
+    pure bool is();
+    pure bool isnt();
+}
+
+
+static object Sup _singleton = {
+    .num = 0,
+    .is  = true,
+};
+
+object Sup
+{
+    meta object Sup *singleton() {
+        return &_singleton;
+    }
+
+    meta object Sup new() {
+        return (object Sup) {
+            .num = 0,
+            .is  = false,
+        };
+    }
+
+    pure int get_num() {
+        if ( .isnt() ) {
+            exit( 1 );
+        }
+        return .num;
+    }
+    pure bool is()   { return .is; }
+    pure bool isnt() { return !.is(); }
+};
+
+
+int main()
+{
+    if (!Sup::singleton()->is()) {
+        return 1;
+    }
+
+    object Sup s = Sup::new();
+    return s.get_num();
+}

@@ -371,6 +371,18 @@ public final class SSCCUtil {
     public static class Text {
         public static final String INDENT = "    ";
 
+        public static boolean stringMayBeIdentifier(String s) {
+            if (s.isEmpty()) {
+                return false;
+            }
+
+            for (char c : s.toCharArray()) {
+                if (!charMayBePartOfIdentifier(c))
+                    return false;
+            }
+            return true;
+        }
+
         public static boolean charMayBePartOfIdentifier(char c) {
             return charMayBePartOfIdentifier(0, c);
         }
