@@ -139,23 +139,20 @@ public class PrimaryExpressionConvertor extends AbstractConvertor<SSCParser.Prim
         return superstruct.qualifyName(superstructMethodName);
     }
 
-    private void verifyStaticCall(final ParserRuleContext ctx,
-                                  final SuperStruct superstruct,
-                                  final String className,
-                                  final String methodName) {
+    private void verifyStaticCall(
+            final ParserRuleContext ctx,
+            final SuperStruct superstruct,
+            final String className,
+            final String methodName
+    ) {
         if (!className.equals(superstruct.name()))
             throw new AssertionError();
-
-        final Optional<SuperStruct> maybeCurrentSS = dispatcher.state.currentSuperstruct();
-        if (maybeCurrentSS.isPresent() && maybeCurrentSS.get().name().equals(className)) {
-            return;
-        }
 
         final Optional<SuperstructMethod> maybeMethod = superstruct.findMethod(methodName);
         if (maybeMethod.isEmpty()) {
             throw dispatcher.getSSCLanguageException(
                     "Superstruct '" + className
-                    + "' has no meta method called '" + methodName
+                    + "' has no method called '" + methodName
                     + "'",
                     ctx
             );
@@ -164,8 +161,11 @@ public class PrimaryExpressionConvertor extends AbstractConvertor<SSCParser.Prim
 
         if (method.metadata().isPrivate()) {
             Main.logger.printDebug(() -> "Method '" + methodName + "' is private. Going to check if it may be used here...");
-            if (maybeCurrentSS.isEmpty()
-                || !maybeCurrentSS.get().name().equals(className)) {
+
+            final Optional<SuperStruct> maybeCurrentSS = dispatcher.state.currentSuperstruct();
+            final boolean isntInsideThatSS = maybeCurrentSS.isEmpty() || !maybeCurrentSS.get().name().equals(className);
+
+            if (isntInsideThatSS) {
                 throw dispatcher.getSSCLanguageException(
                         "Cannot access private static method '" + methodName + "' from outside the superstruct",
                         ctx
