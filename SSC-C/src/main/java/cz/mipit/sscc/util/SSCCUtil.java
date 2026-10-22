@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.OptionalInt;
 import java.util.StringJoiner;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Function;
@@ -371,23 +372,29 @@ public final class SSCCUtil {
     public static class Text {
         public static final String INDENT = "    ";
 
-        public static boolean stringMayBeIdentifier(String s) {
+        /// returns index where the first invalid character is
+        public static OptionalInt verifyStringCanBeIdentifier(String s) {
             if (s.isEmpty()) {
+                return OptionalInt.of(0);
+            }
+
+            for (int c, i = 0; i < s.length(); i++) {
+                c = s.codePointAt(i);
+                if (!charMayBePartOfCIdentifier(i, c))
+                    return OptionalInt.of(i);
+            }
+            return OptionalInt.empty();
+        }
+
+        public static boolean charMayBePartOfCIdentifier(int index, int c) {
+            if (c > 0b0111_1111) {
                 return false;
             }
-
-            for (char c : s.toCharArray()) {
-                if (!charMayBePartOfIdentifier(c))
-                    return false;
-            }
-            return true;
+            assert ((char) c) == c;
+            return charMayBePartOfCIdentifier(index, (char) c);
         }
 
-        public static boolean charMayBePartOfIdentifier(char c) {
-            return charMayBePartOfIdentifier(0, c);
-        }
-
-        public static boolean charMayBePartOfIdentifier(int indexWithinIdentifier, char c) {
+        public static boolean charMayBePartOfCIdentifier(int indexWithinIdentifier, char c) {
             return (c >= 'a' && c <= 'z') ||
                    (c >= 'A' && c <= 'Z') ||
                    (indexWithinIdentifier > 0 && (c >= '0' && c <= '9')) ||

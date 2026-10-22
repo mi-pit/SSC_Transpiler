@@ -136,13 +136,14 @@ public class TemplateDispatchConvertor extends AbstractConvertor<SSCParser.Templ
         for (Enumerated<String> s : Enumerator.offset(typeArgumentsConverted, 1)) {
             sBuilder.append("_")
                     .append(s.index())
-                    .append(s.item());
+                    .append(s.item())
+                    .append(s.index());
         }
 
         return sBuilder.toString();
     }
 
-    public static String convertTypeArgumentToShorthand(
+    private static String convertTypeArgumentToShorthand(
             VisitorDispatcher dispatcher,
             SSCParser.TypeArgumentContext ctx
     ) {
@@ -172,6 +173,10 @@ public class TemplateDispatchConvertor extends AbstractConvertor<SSCParser.Templ
      *     <td>'p'</td>
      *   </tr>
      *   <tr>
+     *     <td>char is whitespace</td>
+     *     <td>char is discarded</td>
+     *   </tr>
+     *   <tr>
      *     <td>any other char (invalid identifier part, not a pointer)</td>
      *     <td>'0'</td>
      *   </tr>
@@ -180,15 +185,15 @@ public class TemplateDispatchConvertor extends AbstractConvertor<SSCParser.Templ
      * @param type String representation of the type. Preferably should be only a single keyword (like `int` or `size_t`),
      *             but this function is made to
      */
-    private static String convertTypeToIdentifierPart(
-            String type
+    public static String convertTypeToIdentifierPart(
+            final String type
     ) {
         final StringBuilder builder = new StringBuilder();
 
         final char[] charArray = type.toCharArray();
         for (int i = 0; i < charArray.length; i++) {
             final char ch = charArray[i];
-            if (SSCCUtil.Text.charMayBePartOfIdentifier(i, ch)) {
+            if (SSCCUtil.Text.charMayBePartOfCIdentifier(i, ch)) {
                 builder.append(ch);
             } else if (ch == '*') {
                 builder.append('p');
@@ -202,7 +207,7 @@ public class TemplateDispatchConvertor extends AbstractConvertor<SSCParser.Templ
         for (int i = 0; i < builder.length(); i++) {
             final char c = builder.charAt(i);
 
-            if (SSCCUtil.Text.charMayBePartOfIdentifier(i, c))
+            if (SSCCUtil.Text.charMayBePartOfCIdentifier(i, c))
                 continue;
 
             throw new IllegalStateException(

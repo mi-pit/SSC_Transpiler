@@ -101,7 +101,7 @@ public final class CompilerState {
     private Stack<SuperStruct> superstructStack;
     private final Deque<String> functionCallStack;
 
-    private FunctionSSCData currentFunctionSSCData;
+    private final Deque<Disableable<FunctionSSCData>> functionSSCData;
 
     private final VisitorDispatcher dispatcher;
 
@@ -117,6 +117,8 @@ public final class CompilerState {
 
         superstructStack = new Stack<>();
         functionCallStack = new ArrayDeque<>();
+
+        functionSSCData = new ArrayDeque<>();
 
         templateStack = 0;
     }
@@ -154,12 +156,35 @@ public final class CompilerState {
     }
 
 
-    public FunctionSSCData getCurrentFunctionSSCData() {
-        return currentFunctionSSCData;
+    public Optional<Disableable<FunctionSSCData>> getCurrentFunctionSSCData() {
+        if (functionSSCData.isEmpty()) {
+            return Optional.empty();
+        }
+        final Disableable<FunctionSSCData> f = functionSSCData.peekFirst();
+        return Optional.of(f);
     }
 
-    public void setCurrentFunctionSSCData(FunctionSSCData currentFunctionSSCData) {
-        this.currentFunctionSSCData = currentFunctionSSCData;
+    public void pushCurrentFunctionSSCData(FunctionSSCData currentFunctionSSCData) {
+        Objects.requireNonNull(currentFunctionSSCData);
+        functionSSCData.push(
+                new Disableable<>(currentFunctionSSCData)
+        );
+    }
+
+    public void popCurrentFunctionSSCData() {
+        if (functionSSCData.isEmpty()) {
+            // may be empty if method returns a function pointer
+            return;
+        }
+
+        functionSSCData.pop();
+    }
+
+    public void disableCurrentFunctionSSCData() {
+        if (functionSSCData.isEmpty()) {
+            return;
+        }
+        functionSSCData.peek().disable();
     }
 
 

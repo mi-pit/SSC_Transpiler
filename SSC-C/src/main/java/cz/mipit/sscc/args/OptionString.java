@@ -20,9 +20,9 @@ class OptionString {
         this.values = new TreeSet<>(Arrays.asList(values));
     }
 
-    public String formatted(final boolean hasArgument) {
-        final String argString = hasArgument
-                ? (" " + Colors.ARGUMENT + "‹arg›" + ConsoleColorFactory.COLOR_DEFAULT)
+    public String formatted(final int nArgs) {
+        final String argString = nArgs > 0
+                ? (" " + Colors.ARGUMENT + "‹arg›" + ConsoleColorFactory.COLOR_DEFAULT).repeat(nArgs)
                 : "";
         final StringJoiner joiner = new StringJoiner(", ");
         for (String value : values) {

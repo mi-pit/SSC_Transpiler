@@ -1,10 +1,12 @@
 package cz.mipit.sscc.ssc.compiler.visitors.convertors;
 
 import antlr.ssc.SSCParser;
+import cz.mipit.sscc.ssc.compiler.data.FunctionSSCData;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.data.var.LambdaVariable;
 import cz.mipit.sscc.ssc.compiler.data.var.Pointer;
 import cz.mipit.sscc.ssc.compiler.data.var.SuperstructVariable;
+import cz.mipit.sscc.ssc.compiler.visitors.Disableable;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.util.collection.Enumerated;
 import cz.mipit.sscc.util.collection.Enumerator;
@@ -24,38 +26,44 @@ public class ParameterTypeListConvertor extends AbstractConvertor<SSCParser.Para
     //    | '...'
     @Override
     public String convert(SSCParser.ParameterTypeListContext ctx) {
-        if (dispatcher.getCurrentFunctionName() == null || dispatcher.state.getCurrentFunctionSSCData() == null
-        ) {
+        final Optional<Disableable<FunctionSSCData>> optSSCFuncData = dispatcher.state.getCurrentFunctionSSCData();
+        if (dispatcher.getCurrentFunctionName() == null || optSSCFuncData.isEmpty()) {
             return dispatcher.visitSuper(ctx);
         }
+        final Disableable<FunctionSSCData> currentFunctionSSCData = optSSCFuncData.get();
 
         final Optional<SuperStruct> maybeCurrentSuperstruct = dispatcher.state.currentSuperstruct();
         if (maybeCurrentSuperstruct.isEmpty()) {
             return dispatcher.visitSuper(ctx);
         }
-
         final SuperStruct superstruct = maybeCurrentSuperstruct.get();
 
-        if (dispatcher.state.getCurrentFunctionSSCData().isMeta()) {
+        if (currentFunctionSSCData.item().isMeta()) {
             return dispatcher.visitSuper(ctx);
         }
 
         final List<String> parameterListList = new ArrayList<>();
 
-        registerSelfReferenceVariable(superstruct, ctx);
+        if (currentFunctionSSCData.isEnabled()) {
+            final boolean isPure = currentFunctionSSCData.item().isPure();
+            registerSelfReferenceVariable(superstruct, ctx, isPure);
 
-        final StringBuilder selfReference = new StringBuilder();
-        if (dispatcher.state.getCurrentFunctionSSCData().isPure()) {
-            selfReference.append("const ");
+            final StringBuilder selfReference = new StringBuilder();
+            if (isPure) {
+                selfReference.append("const ");
+            }
+            selfReference
+                    .append("struct ")
+                    .append(superstruct.name())
+                    .append(" *const this");
+
+            parameterListList.add(selfReference.toString());
+
+            /* ensures that in cases where declaration has nested parameter-type-lists,
+             * only the first one gets the self-reference variable injected
+             */
+            dispatcher.state.disableCurrentFunctionSSCData();
         }
-        selfReference
-                .append("struct ")
-                .append(superstruct.name())
-                .append(" *const this");
-
-        parameterListList.add(selfReference.toString());
-
-        dispatcher.state.setCurrentFunctionSSCData(null);
 
 
         // parameterDeclaration (',' parameterDeclaration)*
@@ -101,12 +109,13 @@ public class ParameterTypeListConvertor extends AbstractConvertor<SSCParser.Para
 
     private void registerSelfReferenceVariable(
             final SuperStruct superstruct,
-            final ParseTree ctx
+            final ParseTree ctx,
+            final boolean isPure
     ) {
         final SuperstructVariable selfReferenceVariable =
                 new SuperstructVariable(superstruct, Pointer.oneConst(), "this");
 
-        final boolean isConst = dispatcher.state.getCurrentFunctionSSCData().isPure();
+        final boolean isConst = isPure;
 
         final LambdaVariable selfReferenceLiteral = new LambdaVariable("this", Pointer.oneConst()) {
             @Override

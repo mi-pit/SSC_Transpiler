@@ -11,7 +11,7 @@ import static cz.mipit.sscc.util.color.ConsoleColorFactory.COLOR_DEFAULT;
 final class Option<T> {
     private final OptionString strings;
     private final String name, description;
-    private final @Nullable String argumentDescription;
+    private final List<String> argumentDescription;
 
     private final Class<T> type;
     private final T defaultValue;
@@ -34,7 +34,7 @@ final class Option<T> {
         this.strings = Objects.requireNonNull(optstr, "option string");
         this.name = Objects.requireNonNull(name, "name");
         this.description = Objects.requireNonNull(description, "description");
-        this.argumentDescription = String.join(" ", arguments);
+        this.argumentDescription = Objects.requireNonNull(arguments, "arguments");
 
         this.type = Objects.requireNonNull(type, "type class");
         this.defaultValue = value = defaultValue;
@@ -46,8 +46,6 @@ final class Option<T> {
 
 
     public String formatted() {
-        final boolean hasArgument = !argumentDescription.isEmpty();
-
         final StringBuilder sBuilder = new StringBuilder()
                 .append(INDENT)
                 .append(Colors.NAME)
@@ -64,7 +62,7 @@ final class Option<T> {
         sBuilder.append(System.lineSeparator())
 
                 .append(INDENT)
-                .append(strings.formatted(hasArgument))
+                .append( strings.formatted( argumentDescription.size() ) )
                 .append(System.lineSeparator())
 
                 .append(INDENT)
@@ -73,7 +71,7 @@ final class Option<T> {
                 .append(description)
                 .append(System.lineSeparator());
 
-        if (hasArgument) {
+        if (!argumentDescription.isEmpty()) {
             sBuilder
                     .append(INDENT)
                     .append(INDENT)
@@ -82,7 +80,7 @@ final class Option<T> {
                     .append("argument")
                     //.append(COLOR_DEFAULT)
                     .append(" description: ")
-                    .append(argumentDescription)
+                    .append(String.join(", ", argumentDescription))
                     .append(System.lineSeparator());
         }
 

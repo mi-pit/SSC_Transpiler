@@ -21,8 +21,10 @@ public class SimpleDeclarationConvertor extends AbstractConvertor<SSCParser.Simp
             return dispatcher.visitSuper(ctx);
         }
 
-        return (dispatcher.state.isInATemplate() ? "static " : "")
-               + _convert(ctx);
+        final String tmplStatic = dispatcher.state.isInATemplate() ? "static " : "";
+        final String converted = _convert(ctx);
+
+        return tmplStatic + converted;
     }
 
     private String _convert(SSCParser.SimpleDeclarationContext ctx) {
@@ -43,14 +45,13 @@ public class SimpleDeclarationConvertor extends AbstractConvertor<SSCParser.Simp
 
         dispatcher.addTerminalReplacement(identifier, qualifiedName);
 
-        dispatcher.state.setCurrentFunctionSSCData(
-                FunctionSSCData.fromDeclarationSpecifiers(declSpecsCtx.declarationSpecifier())
-        );
+        final FunctionSSCData currentFunctionSSCData = FunctionSSCData.fromDeclarationSpecifiers(declSpecsCtx.declarationSpecifier());
+        dispatcher.state.pushCurrentFunctionSSCData(currentFunctionSSCData);
 
         final String ret = dispatcher.visitChildren(ctx);
 
         dispatcher.removeTerminalReplacement(identifier);
-        dispatcher.state.setCurrentFunctionSSCData(null);
+        dispatcher.state.popCurrentFunctionSSCData();
 
         return ret;
     }

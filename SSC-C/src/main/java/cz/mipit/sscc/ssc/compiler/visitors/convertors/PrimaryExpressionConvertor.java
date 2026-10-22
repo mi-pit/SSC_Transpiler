@@ -55,7 +55,7 @@ public class PrimaryExpressionConvertor extends AbstractConvertor<SSCParser.Prim
     ) {
         final TerminalNode ident = designator.Identifier();
         final String identText = dispatcher.visit(ident);
-        assert SSCCUtil.Text.stringMayBeIdentifier(identText);
+        assert SSCCUtil.Text.verifyStringCanBeIdentifier(identText).isEmpty();
 
         if (designator.LeftParen() != null) {
             final Optional<SuperstructMethod> optMethod = superstruct.findMethod(identText);
