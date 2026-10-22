@@ -20,8 +20,10 @@ public record VisitorInput(
         File file,
         SymbolTable symbolTable
 ) {
-    public static VisitorInput fromFile(final File file,
-                                        final SequencedCollection<AntlrException> errors)
+    public static VisitorInput fromFile(
+            final File file,
+            final SequencedCollection<AntlrException> errors
+    )
             throws IOException {
         final SSCLexer lexer = new SSCLexer(CharStreams.fromString(Files.readString(file.toPath())));
         final CommonTokenStream tokens = new CommonTokenStream(lexer);
@@ -34,9 +36,9 @@ public record VisitorInput(
 
         final ParseTree root = parser.compilationUnit();
 
-        // TODO
+        // TODO: option
         //if (options.antlrDebug())
-        //    SSCCUtil.ASTPrint(root, parser);
+        //  SSCCUtil.ASTPrint(root, parser);
 
         return new VisitorInput(tokens, root, file, parser.getSymbolTable());
     }

@@ -2,6 +2,7 @@ package cz.mipit.sscc.ssc.compiler.visitors;
 
 import antlr.ssc.SSCLexer;
 import antlr.ssc.SSCParser;
+import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.data.tmpl.Template;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.Convertor;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.CustomDeclSpecConvertor;
@@ -19,6 +20,7 @@ import cz.mipit.sscc.ssc.compiler.visitors.convertors.SwitchExpressionConvertor;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.TemplateDefinitionConvertor;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.TemplateDispatchConvertor;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.TernaryOperatorConvertor;
+import cz.mipit.sscc.ssc.compiler.visitors.convertors.TypeSpecifierConvertor;
 import cz.mipit.sscc.ssc.compiler.visitors.fmt.FormattingConvertor;
 import cz.mipit.sscc.util.VisitorInput;
 import cz.mipit.sscc.util.collection.builder.ListBuilder;
@@ -63,6 +65,8 @@ public class VisitorDispatcher extends FormattingConvertor {
         final List<Convertor<? extends ParserRuleContext>> convertorsList = ListBuilder
                 .from(VariableCollector.collectors(this))
                 .plusMany(
+                        new TypeSpecifierConvertor(this),
+
                         new PostfixExpressionConvertor(this),
                         new PrimaryExpressionConvertor(this),
                         new TernaryOperatorConvertor(this),
@@ -278,11 +282,11 @@ public class VisitorDispatcher extends FormattingConvertor {
         logger.printDebug("");
         logger.printDebug("Dumping debug info...");
 
-        logger.printDebug("Superstructs:");
+        logger.printDebug("Global superstructs:");
         // TODO
-//        for (final SuperStruct ss : state.superStructs.values()) {
-//            logger.printDebug("\t" + ss);
-//        }
+        for (final SuperStruct ss : state.visibleSuperstructs()) {
+            logger.printDebug("\t" + ss);
+        }
 
         logger.printDebug("Templates:");
         for (final Map.Entry<String, Template> entry : state.templates().entrySet()) {

@@ -95,7 +95,8 @@ public class PrimaryExpressionConvertor extends AbstractConvertor<SSCParser.Prim
 
         if (ctx.Identifier().isEmpty() || ctx.Identifier().size() > 2) {
             throw dispatcher.getSSCLanguageException(
-                    "Invalid number of identifiers", ctx
+                    "Invalid number of identifiers; expected one, got " + ctx.Identifier().size(),
+                    ctx.Identifier().isEmpty() ? ctx : ctx.Identifier().getLast()
             );
         }
 
@@ -114,7 +115,8 @@ public class PrimaryExpressionConvertor extends AbstractConvertor<SSCParser.Prim
 
         if (ctx.Identifier().size() != identIdx + 1) {
             throw dispatcher.getSSCLanguageException(
-                    "Invalid number of identifiers", ctx
+                    "Invalid number of identifiers; expected " + (identIdx + 1) + ", got " + ctx.Identifier().size(),
+                    ctx.Identifier().isEmpty() ? ctx : ctx.Identifier().getLast()
             );
         }
         final String superstructMethodName = dispatcher.visit(ctx.Identifier().getLast());

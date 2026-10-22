@@ -351,28 +351,38 @@ public abstract class SSCParserBase extends Parser {
         }
         debugPrintln("Entering template function definition");
 
-        symbolTable.pushBlockScope();
-
         for (final TerminalNode identifier : tmplDefCtx.templateHeader().templateTypes().Identifier()) {
             final String identifierText = identifier.getText();
 
-            final HashSet<TypeClassification> classSet = new HashSet<>(Arrays.asList(
-                    TypeClassification.TemplateTypeSpecifier_,
-                    TypeClassification.TypeSpecifier_
-            ));
-
             final Symbol symbol = new Symbol();
             symbol.setName(identifierText);
-            symbol.setClassification(classSet);
+            symbol.setClassification(new HashSet<>(List.of(
+                    TypeClassification.TemplateTypeSpecifier_,
+                    TypeClassification.TypeSpecifier_
+            )));
 
             symbolTable.define(symbol);
             debugPrintln("New template type specifier defined: '" + identifierText + "'\t// " + symbol);
         }
     }
 
-    // SSC
-    public void ExitTemplate() {
-        symbolTable.popBlockScope();
+    public void RegisterSuperstructAsType() {
+        if (!(this.getContext() instanceof SSCParser.SuperStructSpecifierContext ssSpecCtx)) {
+            return;
+        }
+
+        debugPrintln("Registering superstruct");
+
+        final TerminalNode ident = ssSpecCtx.Identifier();
+        final String identifierText = ident.getText();
+
+        final Symbol symbol = new Symbol();
+        symbol.setName(identifierText);
+        symbol.setClassification(new HashSet<>(List.of(
+                TypeClassification.TypeSpecifier_
+        )));
+
+        symbolTable.define(symbol);
     }
 
     public void EnterDeclaration() {
@@ -537,13 +547,7 @@ public abstract class SSCParserBase extends Parser {
         Token token = this.getInputStream().LT(-1);
         if (token == null)
             return;
-        String text = token.getText();
-        Symbol resolved = symbolTable.resolve(text);
-        if (outputAppliedOccurrences && resolved != null) {
-            SourceLocation appliedLoc = getSourceLocation(token);
-            System.err.println("Applied occurrence: " + text + " at " + appliedLoc.file + ":" + appliedLoc.line + ":" + appliedLoc.column +
-                               " -> Defined at " + resolved.getDefinedFile() + ":" + resolved.getDefinedLine() + ":" + resolved.getDefinedColumn());
-        }
+        resolveWithOutput(token);
     }
 
     public void OutputSymbolTable() {

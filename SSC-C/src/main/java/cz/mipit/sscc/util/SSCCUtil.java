@@ -2,6 +2,8 @@ package cz.mipit.sscc.util;
 
 import antlr.ssc.SSCParser;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
+import cz.mipit.sscc.util.color.ConsoleColor;
+import cz.mipit.sscc.util.color.ConsoleColorFactory;
 import org.antlr.v4.runtime.CommonTokenStream;
 import org.antlr.v4.runtime.Parser;
 import org.antlr.v4.runtime.ParserRuleContext;
@@ -21,8 +23,14 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 
 import static cz.mipit.sscc.util.SSCCUtil.Maths.digitsOf;
+import static cz.mipit.sscc.util.color.ConsoleColorFactory.COLOR_DEFAULT;
 
 public final class SSCCUtil {
+    private static final ConsoleColor COLOR_GREEN = ConsoleColorFactory.create(
+            ConsoleColorFactory.Ground.FORE,
+            ConsoleColorFactory.Color.GREEN
+    );
+
     public static boolean not(boolean b) {
         return !b;
     }
@@ -358,7 +366,7 @@ public final class SSCCUtil {
             nodeName = parser.getRuleNames()[ruleIndex];
         } else {
             assert node instanceof TerminalNode;
-            nodeName = '"' + node.getText() + '"';
+            nodeName = "" + COLOR_GREEN + '"' + node.getText() + '"' + COLOR_DEFAULT;
         }
 
         System.out.println(indent + nodeName);

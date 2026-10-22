@@ -65,7 +65,6 @@ public class ParameterTypeListConvertor extends AbstractConvertor<SSCParser.Para
             dispatcher.state.disableCurrentFunctionSSCData();
         }
 
-
         // parameterDeclaration (',' parameterDeclaration)*
         final List<SSCParser.ParameterDeclarationContext> parameterDeclaration = ctx.parameterList().parameterDeclaration();
         for (final Enumerated<SSCParser.ParameterDeclarationContext> iParam : Enumerator.of(parameterDeclaration)) {
