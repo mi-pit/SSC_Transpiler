@@ -143,6 +143,6 @@ public class SuperstructMethod {
 
     @Override
     public String toString() {
-        return "SuperstructMethod{" + metadata() + " | " + name + "}";
+        return "SS-Method {" + metadata() + " '" + name + "'}";
     }
 }

@@ -45,7 +45,6 @@ public class SSCTranspilerException extends RuntimeException {
             List<ErrorMessage> errorMessages
     ) {
         this.type = requireNonNull(type);
-
         this.errorMessages = requireNonNull(errorMessages);
     }
 

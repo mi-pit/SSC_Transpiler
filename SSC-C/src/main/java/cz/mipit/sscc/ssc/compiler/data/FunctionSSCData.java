@@ -13,7 +13,9 @@ public record FunctionSSCData(boolean isMeta, boolean isPure, boolean isPrivate)
                         .filter(Objects::nonNull)
                         .toList();
 
-        boolean isMeta, isPure, isPrivate = isMeta = isPure = false;
+        boolean isMeta,
+                isPure,
+                isPrivate = isMeta = isPure = false;
         for (SSCParser.SuperstructMemberDeclarationSpecifierContext declSpec : declSpecs) {
             if (declSpec.StaticFunction() != null) {
                 isMeta = true;
@@ -25,5 +27,16 @@ public record FunctionSSCData(boolean isMeta, boolean isPure, boolean isPrivate)
         }
 
         return new FunctionSSCData(isMeta, isPure, isPrivate);
+    }
+
+    @Override
+    public String toString() {
+        String sb = (isMeta() ? "" : "NOT ") +
+                    "meta; " +
+                    (isPure() ? "" : "NOT ") +
+                    "pure; " +
+                    (isPrivate() ? "" : "NOT ") +
+                    "private";
+        return sb;
     }
 }

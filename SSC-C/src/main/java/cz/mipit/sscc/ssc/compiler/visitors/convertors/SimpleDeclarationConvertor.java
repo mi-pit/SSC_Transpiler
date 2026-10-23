@@ -22,12 +22,12 @@ public class SimpleDeclarationConvertor extends AbstractConvertor<SSCParser.Simp
         }
 
         final String tmplStatic = dispatcher.state.isInATemplate() ? "static " : "";
-        final String converted = _convert(ctx);
+        final String converted = convertFunction(ctx);
 
         return tmplStatic + converted;
     }
 
-    private String _convert(SSCParser.SimpleDeclarationContext ctx) {
+    private String convertFunction(SSCParser.SimpleDeclarationContext ctx) {
         final SSCParser.DeclarationSpecifiersContext declSpecsCtx = ctx.declarationSpecifiers();
         if (declSpecsCtx == null) {
             throw dispatcher.getSSCLanguageException(

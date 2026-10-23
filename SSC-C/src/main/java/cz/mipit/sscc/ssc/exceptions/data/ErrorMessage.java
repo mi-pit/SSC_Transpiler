@@ -3,12 +3,11 @@ package cz.mipit.sscc.ssc.exceptions.data;
 import cz.mipit.sscc.util.annotations.NotNull;
 import cz.mipit.sscc.util.annotations.Nullable;
 import cz.mipit.sscc.util.color.ConsoleColor;
-import cz.mipit.sscc.util.color.ConsoleColorFactory;
 
 import java.util.Objects;
 
 import static cz.mipit.sscc.util.SSCCUtil.Text.INDENT;
-import static java.lang.System.lineSeparator;
+import static cz.mipit.sscc.util.color.ConsoleColorFactory.COLOR_DEFAULT;
 
 public final class ErrorMessage {
     private final String message;
@@ -17,7 +16,9 @@ public final class ErrorMessage {
 
     private final ConsoleColor messageColor;
 
-    private static final ConsoleColor FILENAME_COLOR = ConsoleColorFactory.COLOR_DEFAULT;
+    private static final ConsoleColor FILENAME_COLOR = COLOR_DEFAULT;
+
+    private static final String SEP = System.lineSeparator();
 
 
     private ErrorMessage(
@@ -35,17 +36,10 @@ public final class ErrorMessage {
     @Override
     public String toString() {
         return messageColor
-               + INDENT
-               + "in file '" + FILENAME_COLOR + context.filename() + messageColor + "'"
-               + lineSeparator()
-               + INDENT
-               + message
-               + ConsoleColorFactory.COLOR_DEFAULT
-               + lineSeparator()
-               + context
-               + lineSeparator()
-               + locator
-               + lineSeparator();
+               + INDENT + message + COLOR_DEFAULT + SEP
+               + INDENT + "in file '" + FILENAME_COLOR + context.filename() + messageColor + "'" + SEP
+               + context + SEP
+               + locator + SEP;
     }
 
     public static ErrorMessage fromErrorContext(
