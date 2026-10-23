@@ -202,6 +202,7 @@ Long
 
 Nulptr
     : 'nullptr'
+    | 'null'
     ;
 
 // SSC

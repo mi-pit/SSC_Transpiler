@@ -136,7 +136,8 @@ public class VisitorDispatcher extends FormattingConvertor {
             case SSCParser.Superstruct -> "struct";
             case SSCParser.FlagsSet -> "enum";
 
-            case SSCParser.Then -> "?";
+            //case SSCParser.Then -> "?";
+            case SSCParser.Nulptr -> "nullptr";
 
             default -> node.getText();
         };

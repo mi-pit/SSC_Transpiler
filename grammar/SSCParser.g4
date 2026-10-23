@@ -111,7 +111,7 @@ enumerationConstant
 predefinedConstant
     : 'false'
     | 'true'
-    | 'nullptr'
+    | Nulptr
     ;
 
 // ISO C: string-literal (6.4.6) - Lexer rule: StringLiteral
