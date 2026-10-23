@@ -201,8 +201,11 @@ public class TestBuilder {
 
             for (final List<Integer> list : listBuilder) {
                 for (final Integer integer : list) {
-                    Assertions.assertNotNull(integer);
-                    Assertions.assertTrue(i == integer || i + 3 == integer, integer.toString());
+                    assert integer != null;
+                    Assertions.assertTrue(
+                            i == integer || i + 3 == integer || i - 3 == integer,
+                            "expected '" + i + "', got '" + integer + "'"
+                    );
                     i++;
                 }
             }

@@ -328,8 +328,9 @@ logicalOrExpression
 
 // ISO C: conditional-expression (6.5.16)
 conditionalExpression
-    : logicalOrExpression (Question expression Colon conditionalExpression)?
+    : logicalOrExpression ('?' expression ':' conditionalExpression)?
     | 'if' logicalOrExpression 'then' expression 'else' conditionalExpression // SSC
+    | logicalOrExpression 'else' conditionalExpression // SSC
     ;
 
 // ISO C: assignment-expression (6.5.17.1)
