@@ -367,13 +367,22 @@ public abstract class SSCParserBase extends Parser {
     }
 
     public void RegisterSuperstructAsType() {
-        if (!(this.getContext() instanceof SSCParser.SuperStructSpecifierContext ssSpecCtx)) {
+        debugPrintln("Registering superstruct");
+        final ParserRuleContext context = this.getContext();
+        final TerminalNode identifier;
+        if (context instanceof SSCParser.SuperStructSpecifierContext ssSpecCtx) {
+            identifier = ssSpecCtx.Identifier();
+        } else if (context instanceof SSCParser.SuperStructInterfaceContext ssItfcCtx) {
+            identifier = ssItfcCtx.Identifier();
+        } else {
             return;
         }
 
-        debugPrintln("Registering superstruct");
+        registerIdentifierAsType(identifier);
+    }
 
-        final TerminalNode ident = ssSpecCtx.Identifier();
+    private void registerIdentifierAsType(TerminalNode identifier) {
+        final TerminalNode ident = identifier;
         final String identifierText = ident.getText();
 
         final Symbol symbol = new Symbol();
@@ -381,6 +390,10 @@ public abstract class SSCParserBase extends Parser {
         symbol.setClassification(new HashSet<>(List.of(
                 TypeClassification.TypeSpecifier_
         )));
+        SourceLocation loc = getSourceLocation(identifier.getSymbol());
+        symbol.setDefinedLine(loc.line);
+        symbol.setDefinedColumn(loc.column);
+        symbol.setDefinedFile(loc.file);
 
         symbolTable.define(symbol);
     }

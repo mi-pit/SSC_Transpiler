@@ -895,7 +895,7 @@ templateTypes
 
 // SSC: superstruct interface
 superStructInterface
-    : Superstruct Identifier Interface '{'
+    : Superstruct Identifier {this.RegisterSuperstructAsType();} Interface '{'
           (simpleDeclaration ';')+
       '}'
     ;

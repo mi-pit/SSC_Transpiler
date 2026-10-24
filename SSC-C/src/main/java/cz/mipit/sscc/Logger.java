@@ -119,14 +119,14 @@ public final class Logger {
             System.err.print("Unexpected exception caught: ");
         }
 
-        if (isUnexpected && (options.debug() || options.verbose())) {
+        if ((isUnexpected && options.verbose()) || options.debug()) {
             e.printStackTrace(System.err);
             return;
         }
 
         System.err.print(e.getMessage());
 
-        if (isUnexpected && !options.verbose()) {
+        if (!options.verbose()) {
             System.err.print("\n    (for stack trace, run with verbose or debug option)");
         }
 

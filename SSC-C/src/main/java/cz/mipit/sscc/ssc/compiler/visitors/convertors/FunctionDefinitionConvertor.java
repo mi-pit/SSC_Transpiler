@@ -32,7 +32,13 @@ public class FunctionDefinitionConvertor extends AbstractConvertor<SSCParser.Fun
                 .map(ss -> ss.qualifyName(unqualifiedName))
                 .orElse(unqualifiedName);
 
-        dispatcher.pushFunction(qualifiedName, ctx);
+        final String namespacedName = currentSuperstruct
+                .map(ss -> ss.name() + "::" + unqualifiedName)
+                .orElse(unqualifiedName);
+
+        dispatcher.pushFunction(
+                namespacedName, qualifiedName, ctx
+        );
 
         final String functionDefinitionString = dispatcher.visitSuper(ctx);
 

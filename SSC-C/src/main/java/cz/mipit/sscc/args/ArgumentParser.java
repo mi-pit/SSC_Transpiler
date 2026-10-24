@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Set;
 
 import static cz.mipit.sscc.Logger.warn;
+import static cz.mipit.sscc.Main.logger;
 import static cz.mipit.sscc.args.SSCCOptions.OPTION_HELP;
 import static cz.mipit.sscc.util.color.ConsoleColorFactory.COLOR_DEFAULT;
 
@@ -82,6 +83,7 @@ public final class ArgumentParser {
                     try {
                         files = DirectoryTreeParser.getFilesInDirectory(Path.of(arg), Set.of("ssc", "c"));
                     } catch (final IOException io) {
+                        logger.printException(io);
                         Logger.errExit(ExitValue.IO_EXCEPTION, io.getMessage());
                         throw new UnreachableCodeException();
                     }

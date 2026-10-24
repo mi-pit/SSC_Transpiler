@@ -99,7 +99,11 @@ public final class CompilerState {
     private int templateStack;
 
     private Stack<SuperStruct> superstructStack;
-    private final Deque<String> functionCallStack;
+
+    public record FunctionName(String pretty, String canonical) {
+    }
+
+    private final Deque<FunctionName> functionCallStack;
 
     private final Deque<Disableable<FunctionSSCData>> functionSSCData;
 
@@ -405,7 +409,7 @@ public final class CompilerState {
     private Scope getGlobalScope() {
         final Scope global = scopes.getLast();
 
-        if (global.name.isEmpty() || !global.name.get().equals(GLOBAL_SCOPE_NAME))
+        if (global.name.isEmpty() || !GLOBAL_SCOPE_NAME.equals(global.name.get()))
             throw new AssertionError();
 
         return global;
@@ -446,7 +450,7 @@ public final class CompilerState {
         return templates;
     }
 
-    public Deque<String> functionStack() {
+    public Deque<FunctionName> functionStack() {
         return functionCallStack;
     }
 

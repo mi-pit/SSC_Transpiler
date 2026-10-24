@@ -20,6 +20,10 @@ public class PrimaryExpressionConvertor extends AbstractConvertor<SSCParser.Prim
 
     @Override
     public String convert(SSCParser.PrimaryExpressionContext ctx) {
+        if ("__func__".equals(dispatcher.getLiteral(ctx))) {
+            return "\"" + dispatcher.getCurrentFunctionName().pretty() + "\"";
+        }
+
         if (ctx.DoubleColon() != null) {
             return convertDoubleColon(ctx);
         }

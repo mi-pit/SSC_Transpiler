@@ -21,10 +21,14 @@ public class LambdaConvertor extends AbstractConvertor<SSCParser.LambdaFunctionC
 
     @Override
     public String convert(SSCParser.LambdaFunctionContext ctx) {
-        final String surroundingFunctionName = dispatcher.getCurrentFunctionName();
+        final String surroundingFunctionName = dispatcher.getCurrentFunctionName().canonical();
         final String lambdaName = SSCCUtil.createNameWithID("__ssc_lambda", surroundingFunctionName);
 
-        dispatcher.pushFunction(lambdaName, null);
+        dispatcher.pushFunction(
+                "lambda \"" + lambdaName + ", defined in " + surroundingFunctionName + "\"",
+                lambdaName,
+                null
+        );
 
         //final List<LiteralVariable> captures = dispatcher.state.nonGlobalVariables();
         final List<TerminalNode> captureIdentifiers = Optional.ofNullable(ctx.identifierList())

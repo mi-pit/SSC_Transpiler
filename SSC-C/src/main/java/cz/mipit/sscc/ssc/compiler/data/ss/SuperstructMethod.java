@@ -46,7 +46,9 @@ public class SuperstructMethod {
 
         this.returnType = returnType;
         if (returnType != null) {
-            Main.logger.printDebug(() -> "Return type of '" + name + "' is 'object " + returnType.superstruct().name() + "'");
+            Main.logger.printDebug(
+                    () -> "Return type of '" + name + "' is 'object " + returnType.superstruct().name() + "'"
+            );
         }
 
         this.context = context;

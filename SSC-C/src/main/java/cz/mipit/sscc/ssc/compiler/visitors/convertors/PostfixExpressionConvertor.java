@@ -201,12 +201,11 @@ public class PostfixExpressionConvertor
                     primaryExprCtx
             );
         }
-        final String currentFn = dispatcher.getCurrentFunctionName();
 
         final Optional<SuperstructVariable> maybeSSVar = getSuperstructPrimaryExpression(ctx);
         if (maybeSSVar.isEmpty()) {
             Main.logger.printDebug(() -> "\tExpression \"" + dispatcher.getLiteral(ctx.primaryExpression())
-                                         + "\" is not superstruct; vars (" + currentFn + "): "
+                                         + "\" is not superstruct; vars (" + dispatcher.getCurrentFunctionName().pretty() + "): "
                                          + dispatcher.state.currentVariables());
             return dispatcher.visitSuper(ctx);
         }

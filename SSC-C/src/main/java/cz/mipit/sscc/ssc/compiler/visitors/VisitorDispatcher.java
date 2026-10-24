@@ -23,6 +23,7 @@ import cz.mipit.sscc.ssc.compiler.visitors.convertors.TernaryOperatorConvertor;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.TypeSpecifierConvertor;
 import cz.mipit.sscc.ssc.compiler.visitors.fmt.FormattingConvertor;
 import cz.mipit.sscc.util.VisitorInput;
+import cz.mipit.sscc.util.annotations.Nullable;
 import cz.mipit.sscc.util.collection.builder.ListBuilder;
 import org.antlr.v4.runtime.ParserRuleContext;
 import org.antlr.v4.runtime.Token;
@@ -33,7 +34,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Stack;
 import java.util.StringJoiner;
 
@@ -244,29 +244,34 @@ public class VisitorDispatcher extends FormattingConvertor {
     }
 
 
-    /// Used only in {@link VisitorDispatcher#pushFunction(String, ParserRuleContext)}
+    /// Used only in {@link VisitorDispatcher#pushFunction(String, String, ParserRuleContext)}
     private final Map<String, ParserRuleContext> _functionDefinitions = new HashMap<>();
 
     /**
      * Pushes a new function stack
      *
-     * @param name        Function name
-     * @param functionCtx Context of the function used in error messages -- thrown if name is duplicate.
-     *                    Context may be null if it is certain that function name is not duplicate (e.g. lambda functions)
+     * @param prettyName    Pretty function name (for debug printing and `__func__` replacement)
+     * @param canonicalName Canonical function name (the name that gets emitted)
+     * @param functionCtx   Context of the function used in error messages -- thrown if name is duplicate.
+     *                      Context may be null if it is certain that function name is not duplicate (e.g. lambda functions)
      */
-    public void pushFunction(String name, ParserRuleContext functionCtx) {
-        Objects.requireNonNull(name, "Function name cannot be null");
-
-        if (_functionDefinitions.containsKey(name)) {
+    public void pushFunction(
+            @Nullable String prettyName,
+            String canonicalName,
+            @Nullable ParserRuleContext functionCtx
+    ) {
+        if (canonicalName != null && _functionDefinitions.containsKey(canonicalName)) {
             throw getSSCCallbackException(
-                    "Duplicate function name: '" + name + "'",
-                    functionCtx, _functionDefinitions.get(name)
+                    "Duplicate function name: '" + canonicalName + "'",
+                    functionCtx, _functionDefinitions.get(canonicalName)
             );
         }
 
-        state.functionStack().push(name);
-        state.pushScope(name);
-        _functionDefinitions.put(name, functionCtx);
+        state.functionStack().push(
+                new CompilerState.FunctionName(prettyName, canonicalName)
+        );
+        state.pushScope(canonicalName);
+        _functionDefinitions.put(canonicalName, functionCtx);
     }
 
     public void popFunction() {
@@ -274,7 +279,7 @@ public class VisitorDispatcher extends FormattingConvertor {
         state.functionStack().poll();
     }
 
-    public String getCurrentFunctionName() {
+    public CompilerState.FunctionName getCurrentFunctionName() {
         return state.functionStack().peek();
     }
 

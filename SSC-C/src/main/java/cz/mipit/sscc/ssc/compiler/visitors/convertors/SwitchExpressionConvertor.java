@@ -40,7 +40,7 @@ public class SwitchExpressionConvertor extends AbstractConvertor<SSCParser.Switc
 
         final SSCParser.TypeNameContext typeName = ctx.typeName();
 
-        final String surroundingFunctionName = dispatcher.getCurrentFunctionName();
+        final String surroundingFunctionName = dispatcher.getCurrentFunctionName().canonical();
         final String swexFunctionName = SSCCUtil.createNameWithID("__ssc_swex_fn", surroundingFunctionName);
 
         final String returnTypeIdentifier = SSCCUtil.createTypedef(
@@ -140,11 +140,11 @@ public class SwitchExpressionConvertor extends AbstractConvertor<SSCParser.Switc
         final String unreachable = dispatcher.hasSymbol(un) ? un : "(void) 0";
         final String returnStmt = "void".equals(returnType) ? "return" : "return 0";
         body.add("""
-                    }
+                \s   }
                 
                     {
                         %s;
-                \s       %s;"""
+                        %s;"""
                 .formatted(unreachable, returnStmt));
 
         return new Pair<>(switchedType.item, body.toString());

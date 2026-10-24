@@ -128,6 +128,7 @@ public class SuperstructInterfaceConvertor extends AbstractConvertor<SSCParser.S
 
         dispatcher.pushFunction(
                 "<function interface (" + counter.getAndIncrement() + ")>: '" + unqualifiedName + "'",
+                null,
                 null
         );
         final String s = dispatcher.visit(declCtx);
