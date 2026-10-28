@@ -1,0 +1,199 @@
+#include <printf.h>
+#include <assert.h>
+
+
+object FnPtrReturnTest
+{
+    private long value;
+
+    long get_value() {
+        return this->value;
+    }
+
+    // returns: void (*)(long)
+    void (*get_printer())(long)
+    {
+        (void) this;
+        return |[ long x ]| -> void {
+            printf("printer: %li\n", x);
+        };
+    }
+
+    // returns: long (*)(long, long)
+    long (*get_adder())(long, long)
+    {
+        (void) this;
+        return |[ long a, long b ]| -> long {
+            return a + b;
+        };
+    }
+
+    // returns: object pointer function
+    object FnPtrReturnTest *(*get_get_self())(object FnPtrReturnTest *)
+    {
+        (void) this;
+        return |[ object FnPtrReturnTest *o ]| -> object FnPtrReturnTest * {
+            return o;
+        };
+    }
+
+    // returns: function returning function pointer directly
+    // type: void (*(*get_nested())())(long)
+    void (*(*get_nested_printer())())(long)
+    {
+        (void) this;
+        return |[ void ]| -> void (*)(long) {
+            return |[ long x ]| -> void {
+                printf("nested: %li\n", x);
+            };
+        };
+    }
+
+    // returns array of raw function pointers
+    void (*(*get_printer_array())[4])(long)
+    {
+        (void) this;
+        static void (*arr[4])(long);
+
+        arr[0] = |[ long x ]| -> void {
+            printf("array[0]: %li\n", x);
+        };
+
+        arr[1] = |[ long x ]| -> void {
+            printf("array[1]: %li\n", x);
+        };
+
+        arr[2] = |[ long x ]| -> void {
+            printf("array[2]: %li\n", x);
+        };
+
+        arr[3] = |[ long x ]| -> void {
+            printf("array[3]: %li\n", x);
+        };
+
+        return &arr;
+    }
+
+
+    void set_value(long v) {
+        this->value = v;
+    }
+};
+
+
+void static_test_complex_lambdas( void )
+{
+    {
+        int v = |[ void ]| -> int { return (int) 0; }();
+        (void) v;
+    }
+
+    {
+        int * v = |[ void ]| -> int * { return (int *)0; }();
+        (void) v;
+    }
+
+    {
+        int (* v)() = |[ void ]| -> int (* )() { return (int (*)())0; }();
+        (void) v;
+    }
+
+    {
+        int (* v)(int) = |[ void ]| -> int (*)(int) { return (int (*)(int))0; }();
+        (void) v;
+    }
+
+    {
+        int (*v)(int, int) = |[ void ]| -> int (*)(int, int)
+        {
+            return (int (*)(int, int))0;
+        }();
+        (void) v;
+    }
+
+    {
+        int (*(* v)(int))() = |[ void ]| -> int (*(*)(int))()
+        {
+            return (int (*(*)(int))())0;
+        }();
+        (void) v;
+    }
+
+    {
+        void (* v)(int) = |[ void ]| -> void (*)(int)
+        {
+            return (void (*)(int))0;
+        }();
+        (void) v;
+    }
+
+    {
+        void (*(* v)(void))(int) = |[ void ]| -> void (*(*)(void))(int)
+        {
+            return (void (*(*)(void))(int))0;
+        }();
+        (void) v;
+    }
+
+    {
+        int (*(*(* v)(int))(char))[7] = |[ void ]| -> int (*(*(*)(int))(char))[7]
+        {
+            return (int (*(*(*)(int))(char))[7])0;
+        }();
+        (void) v;
+    }
+
+    {
+        int (*const * volatile v)(int) = |[ void ]| -> int (*const * volatile)(int)
+        {
+            return (int (*const * volatile)(int))0;
+        }();
+        (void) v;
+    }
+
+    {
+        int (* (* v)(int))[10] = |[ void ]| -> int (* (*)(int))[10]
+        {
+            return (int (* (*)(int))[10])0;
+        }();
+        (void) v;
+    }
+
+    {
+        int (*(* v)(int (* )()))() = |[ void ]| -> int (*(*)(int (*)()))()
+        {
+            return (int (*(*)(int (*)()))())0;
+        }();
+        (void) v;
+    }
+}
+
+
+int main(void)
+{
+    object FnPtrReturnTest obj = {
+        .value = 42,
+    };
+
+    obj.set_value(100);
+
+    obj.get_printer()(10);
+
+    long sum = obj.get_adder()(3, 7);
+    assert(sum == 10);
+
+    object FnPtrReturnTest *self = obj.get_get_self()(&obj);
+
+    assert(self == &obj);
+
+    obj.get_nested_printer()()(1234);
+
+    void (*(*arr)[4])(long) = obj.get_printer_array();
+
+    (*arr)[0](1);
+    (*arr)[1](2);
+    (*arr)[2](3);
+    (*arr)[3](4);
+
+    return 0;
+}

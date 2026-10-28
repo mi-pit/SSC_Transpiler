@@ -10,7 +10,7 @@ import java.util.stream.Stream;
 public final class DirectoryTreeParser {
     public static Set<File> getFilesInDirectory(final Path root, Set<String> extensions) throws IOException {
         final Set<File> files = new HashSet<>();
-        try (Stream<Path> entries = Files.walk(root)) {
+        try (final Stream<Path> entries = Files.walk(root)) {
             entries.forEach(path -> {
                 if (!Files.isRegularFile(path)) {
                     return;
@@ -30,5 +30,4 @@ public final class DirectoryTreeParser {
         }
         return files;
     }
-
 }

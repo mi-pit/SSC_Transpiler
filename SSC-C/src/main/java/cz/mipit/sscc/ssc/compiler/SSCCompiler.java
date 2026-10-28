@@ -36,7 +36,7 @@ public final class SSCCompiler implements Compiler {
     // TODO? define this to be the date value of the last commit
     private static final String SSC_DEF_MACRO_STRING_NAME = "__SSC_SOURCE__";
 
-    private static final Path SSCLIB_HOME;
+    public static final Path SSCLIB_HOME;
 
     static {
         final String sscLibHomeEnv = System.getenv("SSCLIB_HOME");
@@ -56,7 +56,7 @@ public final class SSCCompiler implements Compiler {
         }
 
         assert asPath != null;
-        SSCLIB_HOME = asPath;
+        SSCLIB_HOME = asPath.toAbsolutePath();
     }
 
     private final SSCCOptions options;
