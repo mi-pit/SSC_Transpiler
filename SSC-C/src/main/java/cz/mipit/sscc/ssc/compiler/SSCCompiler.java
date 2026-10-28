@@ -33,8 +33,8 @@ import static cz.mipit.sscc.Logger.errReturn;
 import static cz.mipit.sscc.Main.logger;
 
 public final class SSCCompiler implements Compiler {
-    // TODO? define this to be the date value of the last commit
     private static final String SSC_DEF_MACRO_STRING_NAME = "__SSC_SOURCE__";
+    private static final String SSC_DEF_MACRO_STRING_VALUE = "202609L";
 
     public static final Path SSCLIB_HOME;
 
@@ -270,7 +270,7 @@ public final class SSCCompiler implements Compiler {
                 .from(ccProcessArgBase)
                 .plusMany(
                         "-E",
-                        "-D" + SSC_DEF_MACRO_STRING_NAME,
+                        "-D" + SSC_DEF_MACRO_STRING_NAME + "=" + SSC_DEF_MACRO_STRING_VALUE,
                         "-x", "c", inFile.absolutePathString(),
                         "-o", outputFile.toString()
                 )
