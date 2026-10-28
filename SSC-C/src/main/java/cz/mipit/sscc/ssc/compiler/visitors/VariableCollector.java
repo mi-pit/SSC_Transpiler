@@ -12,22 +12,19 @@ import cz.mipit.sscc.ssc.compiler.visitors.convertors.Convertor;
 import cz.mipit.sscc.util.Either;
 import cz.mipit.sscc.util.SSCCUtil;
 import org.antlr.v4.runtime.ParserRuleContext;
-import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
 public final class VariableCollector {
-    private VariableCollector() {
-    }
+    private VariableCollector() { /* utility class */ }
 
-    public static List<Convertor<? extends ParserRuleContext>> collectors(final VisitorDispatcher dispatcher) {
+    public static List<Convertor<? extends ParserRuleContext>> collectors(final VisitorDispatcher dis) {
         return List.of(
-                new DeclarationCollector(dispatcher),
-                new VariableCollector.ParameterCollector(dispatcher)
+                new DeclarationCollector(dis),
+                new ParameterCollector(dis)
         );
     }
 
@@ -36,6 +33,7 @@ public final class VariableCollector {
             super(dispatcher, SSCParser.ParameterDeclarationContext.class);
         }
 
+        @Override
         public String convert(SSCParser.ParameterDeclarationContext ctx) {
             final String s = dispatcher.visitSuper(ctx);
             if (!dispatcher.state.inAnInterface)
@@ -118,7 +116,6 @@ public final class VariableCollector {
             //      : assignmentExpression
             //      | '{' initializerList ','? '}'
             //      | '{' '}'
-
             final List<SSCParser.DeclaratorContext> declarators = ctx
                     .initDeclaratorList()
                     .initDeclarator()
@@ -127,19 +124,6 @@ public final class VariableCollector {
                     .toList();
 
             collectVariables(dispatcher, declSpecs, declarators);
-        }
-
-        private static List<SSCParser.PrimaryExpressionContext> getPrimaryExpression(
-                final ParseTree node
-        ) {
-            if (node instanceof SSCParser.PrimaryExpressionContext p) {
-                return List.of(p);
-            }
-            final List<SSCParser.PrimaryExpressionContext> primaryExpressions = new ArrayList<>();
-            for (int i = 0; i < node.getChildCount(); i++) {
-                primaryExpressions.addAll(getPrimaryExpression(node.getChild(i)));
-            }
-            return primaryExpressions;
         }
     }
 
@@ -370,7 +354,7 @@ public final class VariableCollector {
                 return Optional.of(Either.left(ssName));
             }
 
-            if (typeSpec.Superstruct() != null && typeSpec.templateDispatch() != null) {
+            if (typeSpec.templateDispatch() != null) {
                 final String ssName = dispatcher.visit(typeSpec.templateDispatch());
                 return Optional.of(Either.left(ssName));
             }
