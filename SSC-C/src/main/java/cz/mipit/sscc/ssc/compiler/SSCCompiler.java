@@ -42,9 +42,9 @@ public final class SSCCompiler implements Compiler {
         final String sscLibHomeEnv = System.getenv("SSCLIB_HOME");
         if (sscLibHomeEnv == null) {
             Logger.errExit(ExitValue.LIBRARY_NOT_FOUND, "SSCLIB_HOME not set");
-            throw new AssertionError("unreachable");
         }
 
+        assert sscLibHomeEnv != null;
         final Path asPath = Path.of(sscLibHomeEnv);
 
         if (!Files.exists(asPath)) {
@@ -86,14 +86,14 @@ public final class SSCCompiler implements Compiler {
     public SSCCompiler(final SSCCOptions options) {
         this.options = options;
 
-        final ListBuilder<String> cc = ListBuilder
+
+        ccProcessArgBase = ListBuilder
                 .with("cc")
-                .plusMany(options.getCCOptions()) // from argv
                 .plus("-I" + SSCLIB_HOME + "/include/")
                 .plusMany(CC_OPTIONS)
-                .plus("--std=c2x");
-
-        ccProcessArgBase = cc.build();
+                .plus("--std=c2x")
+                .plusMany(options.getCCOptions()) // from argv
+                .build();
     }
 
     private static Stream<File> getSimpleFileStream(Set<File> files) {
