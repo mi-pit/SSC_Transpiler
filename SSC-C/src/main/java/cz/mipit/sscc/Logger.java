@@ -126,7 +126,7 @@ public final class Logger {
 
         System.err.print(e.getMessage());
 
-        if (!options.verbose()) {
+        if (options.verbose()) {
             System.err.print("\n    (for stack trace, run with verbose or debug option)");
         }
 

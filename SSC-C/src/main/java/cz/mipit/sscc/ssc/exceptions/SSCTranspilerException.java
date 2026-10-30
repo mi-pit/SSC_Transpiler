@@ -153,7 +153,7 @@ public class SSCTranspilerException extends RuntimeException {
         for (final Enumerated<ParseTree> offender : Enumerator.of(offenders)) {
             final int linesBefore = offender.index() == 0 ? LINES_BEFORE : LINES_BEFORE_PREV;
             final int linesAfter = offender.index() == 0 ? LINES_AFTER : LINES_AFTER_PREV;
-            final String actualMessage = offender.index() == 0 ? message : "Previous definition here:";
+            final String actualMessage = offender.index() == 0 ? message : "Calling back to:";
 
             final ErrorContext ctx = getApparentContext(
                     offender.item(),

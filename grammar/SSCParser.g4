@@ -522,7 +522,7 @@ enumSpecifier
 
 // SSC: Flag set specifier
 flagsSpecifier // TODO: allow type specifier
-    : FlagsSet attributeSpecifierSequence? gnuAttributes? Identifier? '{' flagsInitializerList ','? '}'
+    : FlagsSet attributeSpecifierSequence? gnuAttributes? Identifier? (':' typeName)? '{' flagsInitializerList ','? '}'
     | FlagsSet Identifier
     ;
 

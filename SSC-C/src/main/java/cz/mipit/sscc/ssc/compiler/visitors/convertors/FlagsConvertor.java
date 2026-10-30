@@ -19,6 +19,8 @@ import static java.lang.System.lineSeparator;
 
 
 public class FlagsConvertor extends AbstractConvertor<SSCParser.FlagsSpecifierContext> {
+    private static final long MAXIMUM_FLAG_VALUE = 0b1000000000000000_0000000000000000_0000000000000000_0000000000000000L;
+
     private record PossibleEnumType(String pre, String post) {
         String toCType(int bitsNeeded) {
             return pre + bitsNeeded + post;
@@ -30,8 +32,9 @@ public class FlagsConvertor extends AbstractConvertor<SSCParser.FlagsSpecifierCo
     };
 
     private static final String[] POSSIBLE_INTEGER_INITIALIZERS = {
-            "0",
-            "0u", "0l", "0ll", "0ull",
+            "0", "0u",
+            "0l", "0ul",
+            "0ll", "0ull",
     };
 
     private static final PossibleEnumType FROM_SSCLIB_TYPES = new PossibleEnumType("u", "");
@@ -40,6 +43,8 @@ public class FlagsConvertor extends AbstractConvertor<SSCParser.FlagsSpecifierCo
             new PossibleEnumType("uint", "_t"),
             new PossibleEnumType("uint_least", "_t")
     );
+
+    private boolean hasIncludedTypes = false;
 
     public FlagsConvertor(VisitorDispatcher dispatcher) {
         super(dispatcher, SSCParser.FlagsSpecifierContext.class);
@@ -55,41 +60,37 @@ public class FlagsConvertor extends AbstractConvertor<SSCParser.FlagsSpecifierCo
         final var valuesListCtx = ctx.flagsInitializerList();
 
         final Map<String, Long> valuesMap = new TreeMap<>();
-        final byte distinctCount = getDistinctFlags(ctx, valuesListCtx, valuesMap);
+        final long maxFlagValue = getMaxFlagValue(ctx, valuesListCtx, valuesMap);
 
-        final int bitsNeeded =
-                distinctCount <= 8 ? 8
-                        : distinctCount <= 16 ? 16
-                        : distinctCount <= 32 ? 32
-                        : 64;
+        final String usedType;
+        if (ctx.typeName() == null) {
+            final int bitsNeeded =
+                    maxFlagValue < Math.pow(2, 8) ? 8
+                            : maxFlagValue < Math.pow(2, 16) ? 16
+                            : maxFlagValue < Math.pow(2, 32) ? 32
+                            : 64;
 
-        final String usedType = getTypeAssignment(bitsNeeded);
+            usedType = getDesiredType(bitsNeeded);
+        } else {
+            final SSCParser.TypeNameContext typeNameCtx = ctx.typeName();
+            usedType = dispatcher.visit(typeNameCtx);
+        }
 
         final StringBuilder valuesString = new StringBuilder();
         for (final Map.Entry<String, Long> entry : valuesMap.entrySet()) {
             valuesString
                     .append(SSCCUtil.Text.INDENT)
                     .append(entry.getKey())
-                    .append(" = ")
-                    .append(entry.getValue())
+                    .append(" = 0x")
+                    .append(Long.toHexString(entry.getValue()))
                     .append(",")
                     .append(lineSeparator());
         }
 
-        return String.format("""
-                        enum %s%s {
-                        %s}""",
-                identifier,
-                usedType,
-                valuesString
-        );
+        return "enum " + identifier + " : " + usedType + " {\n" + valuesString + "}";
     }
 
-    private String getTypeAssignment(int bitsNeeded) {
-        return " : " + getDesiredType(bitsNeeded);
-    }
-
-    private String getDesiredType(int bitsNeeded) {
+    private String getDesiredType(final int bitsNeeded) {
         for (final PossibleEnumType possibleEnumType : POSSIBLE_ENUM_TYPES) {
             final String desiredType = possibleEnumType.toCType(bitsNeeded);
             if (dispatcher.hasSymbol(desiredType)) {
@@ -97,10 +98,13 @@ public class FlagsConvertor extends AbstractConvertor<SSCParser.FlagsSpecifierCo
             }
         }
 
-        Main.logger.printDebug("Adding ssclib types.h include");
-        dispatcher.addExternalDeclarationToEmitBefore(
-                "#include <ssclib/headers/core/types.h>"
-        );
+        if (!hasIncludedTypes) {
+            Main.logger.printDebug("Adding ssclib types.h include");
+            dispatcher.addExternalDeclarationToEmitBefore(
+                    "#include <ssclib/headers/core/types.h>"
+            );
+            hasIncludedTypes = true;
+        }
 
         final Symbol globalScope = dispatcher.state.symbolTable().getGlobalScope();
 
@@ -121,13 +125,19 @@ public class FlagsConvertor extends AbstractConvertor<SSCParser.FlagsSpecifierCo
         return finalType;
     }
 
-    private byte getDistinctFlags(SSCParser.FlagsSpecifierContext ctx,
-                                  SSCParser.FlagsInitializerListContext valuesListCtx,
-                                  Map<String, Long> valuesMap) {
-        byte distinctCount = 0;
+    private long getMaxFlagValue(
+            final SSCParser.FlagsSpecifierContext flagsetCtx,
+            final SSCParser.FlagsInitializerListContext valuesListCtx,
+            final Map<String, Long> valuesMap
+    ) {
+        long maxValue = 0;
         long nextValue = 1;
-        for (final SSCParser.FlagsInitializerContext initializer : valuesListCtx.flagsInitializer()) {
-            final String currentFlagIdentifier = dispatcher.visit(initializer.Identifier(0));
+        boolean hasNextValue = true;
+
+        final List<SSCParser.FlagsInitializerContext> initializers = valuesListCtx.flagsInitializer();
+        for (int i = 0; i < initializers.size(); i++) {
+            final SSCParser.FlagsInitializerContext initializer = initializers.get(i);
+            final String currentFlagIdentifier = dispatcher.visit(initializer.Identifier().getFirst());
             final List<String> assignedIdentifiers = initializer
                     .Identifier()
                     .stream()
@@ -139,30 +149,50 @@ public class FlagsConvertor extends AbstractConvertor<SSCParser.FlagsSpecifierCo
             if (!assignedIdentifiers.isEmpty()) {
                 currValue = getFlagValue(valuesMap, assignedIdentifiers, initializer);
             } else if (initializer.IntegerConstant() != null) {
-                currValue = getFlagValueNumeric(initializer);
+                currValue = getFlagValueZero(initializer);
                 assert currValue == 0;
             } else {
-                assert initializer.Assign() == null;
-                currValue = nextValue;
-                nextValue *= 2;
                 assert SSCCUtil.Maths.isPowerOfTwo(nextValue);
+                assert initializer.Assign() == null;
+
+                if (!hasNextValue) {
+                    throw dispatcher.getSSCCallbackException(
+                            "Too many unique flags in flag set"
+                            + (flagsetCtx.Identifier() != null ? " '" + dispatcher.visit(flagsetCtx.Identifier()) + "'" : "")
+                            + " (flag '"
+                            + dispatcher.visit(initializers.get(i - 1).Identifier().getFirst())
+                            + "' has the maximum value of "
+                            + valueToPowerOfTwo(maxValue)
+                            + ")",
+                            initializer,
+                            initializers.get(i - 1)
+                    );
+                }
+
+                currValue = nextValue;
+                if (nextValue == MAXIMUM_FLAG_VALUE) {
+                    hasNextValue = false;
+                }
+                nextValue *= 2;
             }
 
             if (valuesMap.put(currentFlagIdentifier, currValue) != null) {
                 throw dispatcher.getSSCLanguageException("Duplicate identifier in flags specifier", initializer);
             }
 
-            ++distinctCount;
-            if (distinctCount > 64) {
-                throw dispatcher.getSSCLanguageException("Too many flags in flags specifier (max is 64)", ctx);
-            }
+            maxValue = Math.max(maxValue, currValue);
         }
-        return distinctCount;
+        return maxValue;
     }
 
-    private long getFlagValueNumeric(SSCParser.FlagsInitializerContext initializer) {
+    private static String valueToPowerOfTwo(final long maxValue) {
+        final String asString = Long.toBinaryString(maxValue);
+        return "2 ^ " + asString.length();
+    }
+
+    private long getFlagValueZero(SSCParser.FlagsInitializerContext initializer) {
         final String string = dispatcher
-                .visitTerminal(initializer.IntegerConstant())
+                .visit(initializer.IntegerConstant())
                 .toLowerCase();
         for (String value : POSSIBLE_INTEGER_INITIALIZERS) {
             if (string.equals(value)) {

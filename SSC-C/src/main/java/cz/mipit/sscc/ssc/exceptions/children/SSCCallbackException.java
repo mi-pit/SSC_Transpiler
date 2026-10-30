@@ -9,7 +9,8 @@ import java.util.List;
 
 public class SSCCallbackException extends SSCTranspilerException {
     public SSCCallbackException(
-            String message, List<ParseTree> offenders,
+            String message,
+            List<ParseTree> offenders,
             CommonTokenStream tokens
     ) {
         super(
