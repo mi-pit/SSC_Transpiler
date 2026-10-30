@@ -13,7 +13,7 @@ public class TestSuperStruct {
 
     @Test
     void name() {
-        final SuperStruct struct = new SuperStruct(SS_NAME);
+        final SuperStruct struct = new SuperStruct(SS_NAME, SS_NAME);
 
         assertEquals(SS_NAME, struct.name());
 

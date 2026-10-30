@@ -242,7 +242,7 @@ public final class CompilerState {
         }
     }
 
-    public void registerSuperstructIfNotDefined(String name, ParseTree ctx) {
+    public void registerSuperstructIfNotDefined(String name, String prettyName, ParseTree ctx) {
         if (getSuperstruct(name) != null) {
             return;
         }
@@ -252,7 +252,7 @@ public final class CompilerState {
                 getGlobalScope(),
                 Scope::superstructs,
                 name,
-                new SuperstructWithContext(new SuperStruct(name), ctx)
+                new SuperstructWithContext(new SuperStruct(name, prettyName), ctx)
         );
     }
 

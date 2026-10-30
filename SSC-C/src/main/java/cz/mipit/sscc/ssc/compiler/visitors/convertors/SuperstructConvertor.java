@@ -20,7 +20,7 @@ public class SuperstructConvertor extends AbstractConvertor<SSCParser.SuperStruc
     public String convert(SSCParser.SuperStructSpecifierContext ctx) {
         final String thisSSName = dispatcher.visit(ctx.Identifier());
 
-        dispatcher.state.registerSuperstructIfNotDefined(thisSSName, ctx);
+        dispatcher.state.registerSuperstructIfNotDefined(thisSSName, dispatcher.getLiteral(ctx.Identifier()), ctx);
 
         if (ctx.superStructBody() == null) {
             return dispatcher.visitSuper(ctx);

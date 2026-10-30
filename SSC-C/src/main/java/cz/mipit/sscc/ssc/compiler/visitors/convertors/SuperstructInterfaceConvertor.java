@@ -155,7 +155,10 @@ public class SuperstructInterfaceConvertor extends AbstractConvertor<SSCParser.S
             return interfaceOf;
         }
 
-        final SuperStruct newSS = new SuperStruct(ssName);
+        final SuperStruct newSS = new SuperStruct(
+                ssName,
+                dispatcher.getLiteral(ctx.Identifier())
+        );
         interfaceContexts.put(ssName, ctx);
         return newSS;
     }

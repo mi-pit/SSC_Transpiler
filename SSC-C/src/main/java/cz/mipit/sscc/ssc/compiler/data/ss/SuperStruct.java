@@ -20,14 +20,19 @@ public class SuperStruct {
     }
 
     private final String name;
+    private final String prettyName;
 
     private final ArrayList<Field> fields;
     private final ArrayList<SuperstructMethod> methods;
 
     private WhereDefined def;
 
-    public SuperStruct(@NotNull final String name) {
+    public SuperStruct(
+            @NotNull final String name,
+            @NotNull final String prettyName
+    ) {
         this.name = Objects.requireNonNull(name);
+        this.prettyName = Objects.requireNonNull(prettyName);
 
         this.fields = new ArrayList<>();
         this.methods = new ArrayList<>();
@@ -116,6 +121,10 @@ public class SuperStruct {
 
     public String name() {
         return name;
+    }
+
+    public String prettyName() {
+        return prettyName;
     }
 
     public List<SuperstructMethod> methods() {

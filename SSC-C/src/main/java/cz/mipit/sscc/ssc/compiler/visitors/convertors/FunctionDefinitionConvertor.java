@@ -33,7 +33,7 @@ public class FunctionDefinitionConvertor extends AbstractConvertor<SSCParser.Fun
                 .orElse(unqualifiedName);
 
         final String namespacedName = currentSuperstruct
-                .map(ss -> ss.name() + "::" + unqualifiedName)
+                .map(ss -> ss.prettyName() + "::" + unqualifiedName)
                 .orElse(unqualifiedName);
 
         dispatcher.pushFunction(
