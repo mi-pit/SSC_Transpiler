@@ -61,14 +61,13 @@ int bool_to_int( bool );
 int swex_string( const char *string )
 {
     return if match ( string ) -> int (*)(bool) {
-        case "Stirng" => nullptr;
-        case "String" => bool_to_int;
-
+        case null, "Stirng"          => null;
+        case "String"                => bool_to_int;
         case "#include <inttypes.h>" => swex_bool;
 
         default => {
             fwarn( "invalid" );
-            return nullptr;
+            return null;
         }
     }
         then 0
@@ -116,7 +115,7 @@ int main()
     TEST_SWEX_STRING( "0", "nullptr" );
     TEST_SWEX_STRING( "", "0" );
 
-    printf("Testing null as param... ");
+    printf( "Testing null as param... " );
     match ( nullptr ) -> void {
         case nullptr => printf( "correct :)\n" );
         default      => printf( "wrong :(\n" );

@@ -176,8 +176,17 @@ switchExpression
 
 // SSC
 switchExpressionBranch
-    : 'case'    (constant | StringLiteral) '=>' switchExpressionResult
-    | 'default'                            '=>' switchExpressionResult
+    : 'case'    switchExpressionCaseExpression (',' switchExpressionCaseExpression)* '=>' switchExpressionResult
+    | 'default' '=>' switchExpressionResult
+    ;
+
+switchExpressionCaseExpression
+    : negatableConstant
+    | StringLiteral
+    ;
+
+negatableConstant
+    : '-'? constant
     ;
 
 // SSC

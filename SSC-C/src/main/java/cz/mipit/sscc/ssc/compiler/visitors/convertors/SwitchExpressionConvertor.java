@@ -5,6 +5,8 @@ import cz.mipit.sscc.ssc.compiler.data.lambda.LambdaFunction;
 import cz.mipit.sscc.ssc.compiler.data.var.LambdaVariable;
 import cz.mipit.sscc.ssc.compiler.data.var.Variable;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
+import cz.mipit.sscc.ssc.exceptions.SSCTranspilerException;
+import cz.mipit.sscc.util.Either;
 import cz.mipit.sscc.util.SSCCUtil;
 import cz.mipit.sscc.util.Util;
 import cz.mipit.sscc.util.collection.Box;
@@ -161,11 +163,16 @@ public class SwitchExpressionConvertor extends AbstractConvertor<SSCParser.Switc
             Set<Long> hashes,
             StringJoiner body
     ) {
+        assert branchCtx.Default() == null;
+
+        final SSCParser.SwitchExpressionCaseExpressionContext expressionCtx = branchCtx.switchExpressionCaseExpression().getFirst();
         final ExpressionType typeOfExpressionInCurrentCase;
-        if (branchCtx.constant() != null) {
-            typeOfExpressionInCurrentCase = ExpressionType.fromConstant(dispatcher, branchCtx.constant());
+        if (expressionCtx.negatableConstant() != null) {
+            typeOfExpressionInCurrentCase = ExpressionType.fromConstant(
+                    dispatcher, expressionCtx.negatableConstant().constant()
+            );
         } else {
-            typeOfExpressionInCurrentCase = ExpressionType.fromConstant(branchCtx.StringLiteral());
+            typeOfExpressionInCurrentCase = ExpressionType.fromConstant(expressionCtx.StringLiteral());
         }
         if (switchedType.item == null) {
             switchedType.item = typeOfExpressionInCurrentCase;
@@ -173,23 +180,17 @@ public class SwitchExpressionConvertor extends AbstractConvertor<SSCParser.Switc
             throw dispatcher.getSSCLanguageException(
                     "Value in branch does not match other branches. Expected '" + switchedType.item + "'" +
                     ", got '" + typeOfExpressionInCurrentCase + "'",
-                    branchCtx.constant() != null ? branchCtx.constant() : branchCtx.StringLiteral()
+                    expressionCtx.negatableConstant() == null
+                            ? expressionCtx.negatableConstant()
+                            : expressionCtx.StringLiteral()
             );
         }
 
-        final String case_ = dispatcher.visit(branchCtx.Case());
-        final String constant = convertConstant(branchCtx, switchedType, alreadyParsedStrings, hashes, alreadyParsedBools);
-        final String result = convertExpression(
+        final String expression = convertExpression(
                 branchCtx.switchExpressionResult(),
                 surroundingFunctionName,
                 returnType,
                 captures
-        );
-
-        final String caseLabel = String.format("""
-                                %s %s:
-                        """,
-                case_, constant
         );
 
         final String branch;
@@ -198,17 +199,35 @@ public class SwitchExpressionConvertor extends AbstractConvertor<SSCParser.Switc
                                         %s;
                                         return;
                             """,
-                    result
+                    expression
             );
         } else {
             branch = String.format("""
                                         return %s
                             """,
-                    result
+                    expression
             );
         }
+        for (SSCParser.SwitchExpressionCaseExpressionContext exprCtx : branchCtx.switchExpressionCaseExpression()) {
+            final String case_ = dispatcher.visit(branchCtx.Case());
+            final String constant = convertConstant(
+                    exprCtx.negatableConstant() != null
+                            ? Either.left(exprCtx.negatableConstant())
+                            : Either.right(exprCtx.StringLiteral()),
+                    switchedType,
+                    alreadyParsedStrings,
+                    hashes,
+                    alreadyParsedBools
+            );
 
-        body.add(caseLabel + branch);
+            final String caseLabel = String.format("""
+                                    %s %s:
+                            """,
+                    case_, constant
+            );
+
+            body.add(caseLabel + branch);
+        }
     }
 
     private void processDefaultBranch(String surroundingFunctionName,
@@ -242,7 +261,7 @@ public class SwitchExpressionConvertor extends AbstractConvertor<SSCParser.Switc
     }
 
     private String convertConstant(
-            final SSCParser.SwitchExpressionBranchContext ctx,
+            final Either<SSCParser.NegatableConstantContext, TerminalNode> constantOrStringLiteral,
             final Box<ExpressionType> switchedType,
             final Set<String> alreadyParsedStrings,
             final Set<Long> hashes,
@@ -250,33 +269,48 @@ public class SwitchExpressionConvertor extends AbstractConvertor<SSCParser.Switc
     ) {
         return switch (switchedType.item) {
             case INTEGRAL, UNSIGNED, CHARACTER -> {
-                if (ctx.constant() == null) {
+                if (constantOrStringLiteral.getLeft().isEmpty()) {
+                    final TerminalNode strLit = constantOrStringLiteral.getRight().get();
                     throw dispatcher.getSSCLanguageException(
                             "Invalid case constant: expected '" + switchedType.item + "'" +
-                            ", got '" + ExpressionType.fromConstant(ctx.StringLiteral()) + "'",
-                            ctx
+                            ", got '" + ExpressionType.fromConstant(strLit) + "'",
+                            strLit
                     );
                 }
-                yield dispatcher.visit(ctx.constant());
+                yield dispatcher.visit(constantOrStringLiteral.getLeft().get());
             }
 
             case BOOL -> {
-                if (ctx.constant() == null
-                    || ctx.constant().predefinedConstant() == null
-                    || ctx.constant().predefinedConstant().Nulptr() != null
-                ) {
+                if (constantOrStringLiteral.getLeft().isEmpty()) {
+                    final TerminalNode ctx = constantOrStringLiteral.getRight().get();
                     throw dispatcher.getSSCLanguageException(
                             "Invalid case constant: expected '" + switchedType.item + "'" +
                             ", got '" +
-                            (ctx.constant() == null
-                                    ? ExpressionType.fromConstant(ctx.StringLiteral())
-                                    : ExpressionType.fromConstant(dispatcher, ctx.constant()))
+                            ExpressionType.fromConstant(ctx)
                             + "'",
                             ctx
                     );
                 }
 
-                final boolean parsed = ctx.constant().predefinedConstant().True_() != null;
+                final SSCParser.NegatableConstantContext ncCtx = constantOrStringLiteral.getLeft().get();
+                if (ncCtx.Minus() != null) {
+                    throw exception_invalidUnaryMinus(ncCtx);
+                }
+
+                final SSCParser.ConstantContext ctx = ncCtx.constant();
+                if (ctx.predefinedConstant() == null
+                    || ctx.predefinedConstant().Nulptr() != null
+                ) {
+                    throw dispatcher.getSSCLanguageException(
+                            "Invalid case constant: expected '" + switchedType.item + "'" +
+                            ", got '" +
+                            ExpressionType.fromConstant(dispatcher, ctx)
+                            + "'",
+                            ctx
+                    );
+                }
+
+                final boolean parsed = ctx.predefinedConstant().True_() != null;
                 final int idx = parsed ? 1 : 0;
                 if (boolBranches[idx]) {
                     throw dispatcher.getSSCLanguageException(
@@ -288,14 +322,27 @@ public class SwitchExpressionConvertor extends AbstractConvertor<SSCParser.Switc
             }
 
             case STRING -> {
-                if (ctx.constant() != null
-                    && ctx.constant().predefinedConstant() != null
-                    && ctx.constant().predefinedConstant().Nulptr() != null) {
-                    yield "0 /* nullptr */"; // "hash" of nullptr
+                if (constantOrStringLiteral.getLeft().isPresent()) {
+                    final SSCParser.NegatableConstantContext ncCtx = constantOrStringLiteral.getLeft().get();
+                    if (ncCtx.constant().predefinedConstant() != null
+                        && ncCtx.constant().predefinedConstant().Nulptr() != null) {
+                        if (ncCtx.Minus() != null) {
+                            throw exception_invalidUnaryMinus(ncCtx);
+                        }
+                        yield "0 /* nullptr */"; // "hash" of nullptr
+                    }
                 }
+                if (constantOrStringLiteral.getLeft().isPresent()) {
+                    throw dispatcher.getSSCLanguageException(
+                            "Invalid constant (expected string)", constantOrStringLiteral.getLeft().get() // TODO
+                    );
+                }
+
+                assert constantOrStringLiteral.getRight().isPresent();
+                final TerminalNode strLit = constantOrStringLiteral.getRight().get();
                 final String literal;
                 {
-                    String tmp = dispatcher.visit(ctx.StringLiteral());
+                    String tmp = dispatcher.visit(strLit);
 
                     assert tmp.charAt(0) == '"' && tmp.charAt(tmp.length() - 1) == '"';
                     tmp = tmp.substring(1, tmp.length() - 1);
@@ -305,7 +352,7 @@ public class SwitchExpressionConvertor extends AbstractConvertor<SSCParser.Switc
                 }
                 if (alreadyParsedStrings.contains(literal)) {
                     throw dispatcher.getSSCLanguageException(
-                            "Duplicate string branch", ctx
+                            "Duplicate string branch", strLit
                     );
                 }
 
@@ -313,6 +360,12 @@ public class SwitchExpressionConvertor extends AbstractConvertor<SSCParser.Switc
                 yield hash + " /* " + literal + " */";
             }
         };
+    }
+
+    private SSCTranspilerException exception_invalidUnaryMinus(SSCParser.NegatableConstantContext ncCtx) {
+        return dispatcher.getSSCLanguageException(
+                "Invalid unary '-'", ncCtx.Minus()
+        );
     }
 
     /// Same function is in ssclib/.internal
