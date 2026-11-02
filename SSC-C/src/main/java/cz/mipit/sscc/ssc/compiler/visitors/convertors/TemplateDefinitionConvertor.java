@@ -22,11 +22,6 @@ public class TemplateDefinitionConvertor extends AbstractConvertor<SSCParser.Tem
     private void collect(SSCParser.TemplateDefinitionContext ctx) {
         Main.logger.printDebug("Found template definition");
 
-        if (ctx.declarationSpecifiers() != null) {
-            processTypedef(ctx);
-            return;
-        }
-
         final String name = parseRawName(ctx);
         Main.logger.printDebug("\tName: " + name);
 
@@ -77,26 +72,6 @@ public class TemplateDefinitionConvertor extends AbstractConvertor<SSCParser.Tem
         definedBefore.addContext(ctx);
     }
 
-    private void processTypedef(SSCParser.TemplateDefinitionContext tmplDef) {
-        final SSCParser.DeclarationSpecifiersContext declSpecsCtx = tmplDef.declarationSpecifiers();
-        if (declSpecsCtx
-                .declarationSpecifier()
-                .stream()
-                .noneMatch(ds ->
-                        ds.storageClassSpecifier() != null
-                        && ds.storageClassSpecifier().Typedef() != null
-                )
-        ) {
-            throw dispatcher.getSSCLanguageException(
-                    "Declaration in a template definition must be a typedef", tmplDef
-            );
-        }
-
-        throw dispatcher.getSSCLanguageException(
-                "template typedefs not supported yet", tmplDef.declarationSpecifiers()
-        );
-    }
-
     private String parseRawName(SSCParser.TemplateDefinitionContext templateDefinitionContext) {
         if (templateDefinitionContext.functionDefinition() != null) {
             return dispatcher.visit(
@@ -107,14 +82,16 @@ public class TemplateDefinitionConvertor extends AbstractConvertor<SSCParser.Tem
                             .directDeclarator()
                             .Identifier()
             );
-        } else if (templateDefinitionContext.superStructInterface() != null) {
+        }
+        if (templateDefinitionContext.superStructInterface() != null) {
             // superStructInterface : Superstruct Identifier Interface '{' (functionHeader ';')+ '}'
             return dispatcher.visit(
                     templateDefinitionContext
                             .superStructInterface()
                             .Identifier()
             );
-        } else if (templateDefinitionContext.superStructSpecifier() != null) {
+        }
+        if (templateDefinitionContext.superStructSpecifier() != null) {
             // TODO: parse directDeclarator: (declarator)
             //  (not just here)
 

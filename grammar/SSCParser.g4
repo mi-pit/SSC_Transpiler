@@ -890,7 +890,6 @@ templateDefinition
         functionDefinition
         | superStructSpecifier ';'
         | superStructInterface
-        | declarationSpecifiers declarator ';' // tmpl typedef
     )
     ;
 
