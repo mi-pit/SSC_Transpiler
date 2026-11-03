@@ -38,7 +38,7 @@ public class ErrorContext {
     private final String filename;
 
 
-    private ErrorContext(
+    public ErrorContext(
             List<EnumeratedLine> enumeratedLines,
             String filename
     ) {

@@ -9,7 +9,7 @@ import cz.mipit.sscc.ssc.compiler.visitors.BaseConvertorVisitor;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.ssc.compiler.visitors.fmt.FormattingConvertor;
 import cz.mipit.sscc.ssc.exceptions.SSCTranspilerException;
-import cz.mipit.sscc.ssc.exceptions.children.AntlrException;
+import cz.mipit.sscc.util.Either;
 import cz.mipit.sscc.util.ExitValue;
 import cz.mipit.sscc.util.VisitorInput;
 import cz.mipit.sscc.util.collection.builder.ListBuilder;
@@ -19,11 +19,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.Collection;
-import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.SequencedCollection;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
@@ -206,13 +204,16 @@ public final class SSCCompiler implements Compiler {
         }
 
         logger.printVerbose("Parsing preprocessed code...");
-        final SequencedCollection<AntlrException> exceptions = new LinkedList<>();
-        final VisitorInput data = VisitorInput.fromFile(workingFile, exceptions);
-        if (!exceptions.isEmpty()) {
+        final Either<List<SSCTranspilerException>, VisitorInput> result = VisitorInput.fromFile(workingFile);
+        if (result.getLeft().isPresent()) {
+            final List<SSCTranspilerException> exceptions = result.getLeft().get();
             exceptions.forEach(logger::printException);
             logger.printVerbose("Could not parse code.");
             return Optional.empty();
         }
+
+        assert result.getRight().isPresent();
+        final VisitorInput data = result.getRight().get();
 
         logger.printVerbose("Processing parsed SSC code...");
         if (!processSSCCode(data, workingFileAbsolutePath)) {

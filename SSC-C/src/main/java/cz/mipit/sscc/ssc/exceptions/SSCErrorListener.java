@@ -1,7 +1,9 @@
 package cz.mipit.sscc.ssc.exceptions;
 
 import antlr.ssc.SSCParser;
+import cz.mipit.sscc.file.File;
 import cz.mipit.sscc.ssc.exceptions.children.AntlrException;
+import cz.mipit.sscc.ssc.exceptions.children.SSCLexerException;
 import org.antlr.v4.runtime.BaseErrorListener;
 import org.antlr.v4.runtime.CommonTokenStream;
 import org.antlr.v4.runtime.RecognitionException;
@@ -11,10 +13,15 @@ import org.antlr.v4.runtime.Token;
 import java.util.SequencedCollection;
 
 public class SSCErrorListener extends BaseErrorListener {
-    private final SequencedCollection<AntlrException> errors;
+    private final SequencedCollection<SSCTranspilerException> errors;
+    private final File file;
 
-    public SSCErrorListener(SequencedCollection<AntlrException> errors) {
+    public SSCErrorListener(
+            final File file,
+            final SequencedCollection<SSCTranspilerException> errors
+    ) {
         super();
+        this.file = file;
         this.errors = errors;
     }
 
@@ -25,8 +32,20 @@ public class SSCErrorListener extends BaseErrorListener {
                             int charPositionInLine,
                             String msg,
                             RecognitionException e) {
+        if (!(recognizer instanceof SSCParser parser)) {
+            errors.add(
+                    new SSCLexerException(
+                            msg,
+                            line,
+                            charPositionInLine,
+                            file
+                    )
+            );
+            return;
+        }
+
         final Token token = (Token) offendingSymbol;
-        final CommonTokenStream tokenStream = (CommonTokenStream) recognizer.getInputStream();
+        final CommonTokenStream stream = (CommonTokenStream) parser.getInputStream();
 
         final String symbolicNameMsg = msg.contains("expected")
                 ? System.lineSeparator() + "    got " + SSCParser.VOCABULARY.getSymbolicName(token.getType())
@@ -36,7 +55,7 @@ public class SSCErrorListener extends BaseErrorListener {
                 new AntlrException(
                         msg + symbolicNameMsg,
                         token,
-                        tokenStream
+                        stream
                 )
         );
     }
