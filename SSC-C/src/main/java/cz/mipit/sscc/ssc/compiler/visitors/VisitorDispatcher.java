@@ -30,11 +30,12 @@ import org.antlr.v4.runtime.Token;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Stack;
 import java.util.StringJoiner;
 
 import static cz.mipit.sscc.Main.logger;
@@ -51,7 +52,7 @@ public class VisitorDispatcher extends FormattingConvertor {
     private final List<String> blockItemsToEmitAfter = new ArrayList<>();
 
 
-    private final Stack<Map<String, String>> replacements = new Stack<>();
+    private final Deque<Map<String, String>> replacements = new ArrayDeque<>();
     private final Map<TerminalNode, String> terminalReplacements = new HashMap<>();
 
     private final Map<Class<? extends ParserRuleContext>, Convertor<? extends ParserRuleContext>> convertors;

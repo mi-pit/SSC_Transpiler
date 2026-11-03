@@ -2,6 +2,7 @@ package cz.mipit.sscc.ssc.compiler.visitors.convertors;
 
 import antlr.ssc.SSCParser;
 import cz.mipit.sscc.Main;
+import cz.mipit.sscc.ssc.compiler.data.ss.Field;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperstructMethod;
 import cz.mipit.sscc.ssc.compiler.data.var.SuperstructVariable;
@@ -76,36 +77,44 @@ public class PostfixExpressionConvertor
                 );
             }
             final SuperstructMethod method = mMethod.get();
-            final Optional<SuperstructVariable> ret = method.returnType();
-            ret.ifPresent(superstructVariable -> {
-                if (superstructVariable.getPointers().isEmpty()) {
-                    throw dispatcher.getSSCLanguageException(
-                            // from clang: "cannot take the address of an rvalue of type 'struct …'"
-                            "Cannot call method on (cannot take the address of) an rvalue returned from `"
-                            + dispatcher.getLiteral(primaryExpression)
-                            + "`; consider introducing a variable",
-                            primaryExpression
-                    );
-                }
-            });
-            return ret;
+            return getSuperstructVariableFromMethod(method, primaryExpression);
         }
 
         if (!primaryExpression.Identifier().isEmpty()) {
             final String varName = dispatcher.visit(
                     primaryExpression.Identifier().getFirst()
             );
-            return (dispatcher.state.getSuperstructVariable(varName));
+            return dispatcher.state.getSuperstructVariable(varName);
         }
 
         if (primaryExpression.LeftParen() != null) {
             final String visited = dispatcher.visit(
                     primaryExpression.expression()
             );
-            return (dispatcher.state.getSuperstructVariable(visited));
+            return dispatcher.state.getSuperstructVariable(visited);
         }
 
         return Optional.empty();
+    }
+
+    private Optional<SuperstructVariable> getSuperstructVariableFromMethod(
+            SuperstructMethod method,
+            SSCParser.PrimaryExpressionContext primaryExpression
+    ) {
+        return method
+                .returnType()
+                .map(var -> {
+                    if (var.getPointers().isEmpty()) {
+                        throw dispatcher.getSSCLanguageException(
+                                // from clang: "cannot take the address of an rvalue of type 'struct …'"
+                                "Cannot call method on (cannot take the address of) an rvalue returned from `"
+                                + dispatcher.getLiteral(primaryExpression)
+                                + "`; consider introducing a variable",
+                                primaryExpression
+                        );
+                    }
+                    return var;
+                });
     }
 
     private enum ArrowOrDot {
@@ -225,11 +234,13 @@ public class PostfixExpressionConvertor
 
         final boolean isAField = superStruct.fields()
                 .stream()
-                .anyMatch(decl -> decl.getName().equals(methodName));
+                .map(Field::getName)
+                .anyMatch(methodName::equals);
         final boolean isAMethod = superStruct
                 .methods()
                 .stream()
-                .anyMatch(method -> method.name().equals(methodName));
+                .map(SuperstructMethod::name)
+                .anyMatch(methodName::equals);
 
         if (!isAField && !isAMethod) {
             throw dispatcher.getSSCLanguageException(
@@ -389,13 +400,15 @@ public class PostfixExpressionConvertor
     }
 
     private void ensureExpressionPointerLevel(SuperstructVariable ssVar, ParseTree ctx, ArrowOrDot arrowOrDot) {
-        if (arrowOrDot == ArrowOrDot.Dot && !ssVar.getPointers().isEmpty()) {
+        final int ptrLvl = ssVar.getPointers().size();
+
+        if (arrowOrDot == ArrowOrDot.Dot && ptrLvl != 0) {
             throw dispatcher.getSSCLanguageException(
                     "Cannot access non-local superstruct variable using '.'",
                     ctx
             );
         }
-        final int ptrLvl = ssVar.getPointers().size();
+
         if (arrowOrDot == ArrowOrDot.Arrow && ptrLvl != 1) {
             final String hintString;
             if (ptrLvl == 0) {

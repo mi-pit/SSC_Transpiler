@@ -7,11 +7,11 @@ import java.util.stream.Collectors;
 /**
  * Represents stuff like `*const * ‹identifier›`, which is common between all kinds of variables
  */
-public abstract class Variable {
+public class Variable {
     protected final String identifier;
     protected final List<Pointer> pointers;
 
-    protected Variable(String identifier, List<Pointer> pointers) {
+    public Variable(String identifier, List<Pointer> pointers) {
         this.identifier = identifier;
         this.pointers = pointers;
     }

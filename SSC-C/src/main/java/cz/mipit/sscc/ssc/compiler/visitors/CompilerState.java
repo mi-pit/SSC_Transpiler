@@ -19,7 +19,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Stack;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -98,7 +97,7 @@ public final class CompilerState {
     private final Map<String, Template> templates = new HashMap<>();
     private int templateStack;
 
-    private Stack<SuperStruct> superstructStack;
+    private Deque<SuperStruct> superstructStack;
 
     public record FunctionName(String pretty, String canonical) {
     }
@@ -119,7 +118,7 @@ public final class CompilerState {
         scopes = new ArrayDeque<>();
         pushScope(GLOBAL_SCOPE_NAME);
 
-        superstructStack = new Stack<>();
+        superstructStack = new ArrayDeque<>();
         functionCallStack = new ArrayDeque<>();
 
         functionSSCData = new ArrayDeque<>();
@@ -192,13 +191,13 @@ public final class CompilerState {
     }
 
 
-    private final Stack<Stack<SuperStruct>> superstructPopStack = new Stack<>();
+    private final Deque<Deque<SuperStruct>> superstructPopStack = new ArrayDeque<>();
 
     public void enterTemplate() {
         templateStack++;
 
         superstructPopStack.push(superstructStack);
-        superstructStack = new Stack<>();
+        superstructStack = new ArrayDeque<>();
     }
 
     public void leaveTemplate() {
@@ -208,7 +207,7 @@ public final class CompilerState {
         templateStack--;
         assert templateStack >= 0;
 
-        final Stack<SuperStruct> newSuperstructStack = superstructStack;
+        final Deque<SuperStruct> newSuperstructStack = superstructStack;
 
         superstructStack = superstructPopStack.pop();
         for (final SuperStruct newSuperstruct : newSuperstructStack) {
