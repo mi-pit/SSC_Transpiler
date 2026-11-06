@@ -153,7 +153,7 @@ public final class VariableCollector {
                 .map(SSCParser.DeclarationSpecifierContext::typeSpecifier)
                 .filter(Objects::nonNull)
                 .map(type -> {
-                    if (type.Superstruct() != null) {
+                    if (type.templateDispatch() != null) {
                         return dispatcher.visit(type.templateDispatch());
                     }
                     if (type.superStructSpecifier() != null) {

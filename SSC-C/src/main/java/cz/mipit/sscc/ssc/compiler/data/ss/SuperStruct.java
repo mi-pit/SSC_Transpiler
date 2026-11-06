@@ -167,7 +167,15 @@ public class SuperStruct {
                 return Optional.of(func);
             }
         }
+        return Optional.empty();
+    }
 
+    public Optional<Field> findField(final String fieldName) {
+        for (final Field field : fields()) {
+            if (field.getName().equals(fieldName)) {
+                return Optional.of(field);
+            }
+        }
         return Optional.empty();
     }
 

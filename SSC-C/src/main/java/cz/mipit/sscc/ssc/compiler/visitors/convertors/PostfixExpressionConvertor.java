@@ -250,7 +250,7 @@ public class PostfixExpressionConvertor
 
         if (isAField && !isAMethod) {
             Main.logger.printDebug(() -> "\t\tSeems to be a field. No conversion");
-            return dispatcher.visitSuper(ctx);
+            return getFieldAccessOrThrow(ctx, superStruct, methodName);
         }
         assert isAMethod; // could still be a field, but methods take priority
 
@@ -262,9 +262,10 @@ public class PostfixExpressionConvertor
         {
             if (ctx.children.size() <= currentChildIndex.item
                 || !(ctx.children.get(currentChildIndex.item) instanceof TerminalNode t)
-                || t.getSymbol().getType() != SSCParser.LeftParen) {
+                || t.getSymbol().getType() != SSCParser.LeftParen
+            ) {
                 Main.logger.printDebug(() -> "\tNo parentheses");
-                return dispatcher.visitSuper(ctx);
+                return getFieldAccessOrThrow(ctx, superStruct, methodName);
             }
         }
         ++currentChildIndex.item;
@@ -302,6 +303,32 @@ public class PostfixExpressionConvertor
                 ctx.children.subList(currentChildIndex.item, ctx.children.size()),
                 methodNameIdentifierNode
         );
+    }
+
+    private String getFieldAccessOrThrow(SSCParser.PostfixExpressionContext ctx, SuperStruct superStruct, String methodName) {
+        final Optional<Field> mField = superStruct.findField(methodName);
+        assert mField.isPresent();
+        final Field field = mField.get();
+        if (isIllegallyAccessingPrivateMember(field.isPrivate(), superStruct.name())) {
+            throw dispatcher.getSSCLanguageException(
+                    "Cannot access private field '" + methodName + "' from outside the superstruct", ctx
+            );
+        }
+        return dispatcher.visitSuper(ctx);
+    }
+
+    private boolean isIllegallyAccessingPrivateMember(
+            final boolean isPrivate,
+            final String ssName
+    ) {
+        final Optional<SuperStruct> currentSS = dispatcher.state.currentSuperstruct();
+        if (isPrivate) {
+            if (currentSS.isEmpty()
+                || !currentSS.get().name().equals(ssName)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private String _getChildrenUntil(List<ParseTree> children, int stopIdx) {
@@ -369,34 +396,40 @@ public class PostfixExpressionConvertor
     }
 
     @SuppressWarnings("OptionalUsedAsFieldOrParameterType")
-    private void checkMethodAvailability(ParseTree ctx,
-                                         Optional<SuperstructMethod> maybeMethod,
-                                         SuperStruct ss,
-                                         String methodName) {
-        if (maybeMethod.isEmpty()) {
-            Main.logger.printDebug(() -> "\tVariable does not have such a method");
-
-            if (dispatcher.state.currentSuperstruct().isEmpty() ||
-                !dispatcher.state.currentSuperstruct().get().equals(ss)) {
+    private void checkMethodAvailability(
+            final ParseTree ctx,
+            final Optional<SuperstructMethod> maybeMethod,
+            final SuperStruct ss,
+            final String methodName
+    ) {
+        if (maybeMethod.isPresent()) {
+            final boolean isIllegal = isIllegallyAccessingPrivateMember(
+                    maybeMethod.get().metadata().isPrivate(),
+                    ss.name()
+            );
+            if (isIllegal) {
                 throw dispatcher.getSSCLanguageException(
-                        "Superstruct '" + ss.name() + "' has no method called '" + methodName + "'",
-                        ctx
+                        "Cannot access private method '" + methodName + "' from outside the superstruct", ctx
                 );
             }
-
-            // TODO: save and check all the end of superstruct definition
-            Main.logger.printDebug(() ->
-                    "Did not find method `" + methodName + "`. " +
-                    "Converting anyway and hoping it gets defined later"
-            );
-        } else if (maybeMethod.get().metadata().isPrivate()) {
-            Main.logger.printDebug(() -> "Method '" + methodName + "' is private. Going to check if it may be used here...");
-            if (dispatcher.state.currentSuperstruct().isEmpty()
-                || !dispatcher.state.currentSuperstruct().get().name().equals(ss.name())) {
-                throw dispatcher.getSSCLanguageException(
-                        "Cannot access private method `" + methodName + "` from outside the superstruct", ctx);
-            }
+            return;
         }
+
+        Main.logger.printDebug(() -> "\tVariable does not have such a method");
+
+        // Assume method will exist later
+        if (isIllegallyAccessingPrivateMember(true, ss.name())) {
+            throw dispatcher.getSSCLanguageException(
+                    "Superstruct '" + ss.name() + "' has no method called '" + methodName + "'",
+                    ctx
+            );
+        }
+
+        // TODO: save and check all the end of superstruct definition
+        Main.logger.printDebug(() ->
+                "Did not find method `" + methodName + "`. " +
+                "Converting anyway and hoping it gets defined later"
+        );
     }
 
     private void ensureExpressionPointerLevel(SuperstructVariable ssVar, ParseTree ctx, ArrowOrDot arrowOrDot) {

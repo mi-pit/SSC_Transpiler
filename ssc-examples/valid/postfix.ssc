@@ -11,7 +11,7 @@ typedef LongPrinterGetter *LongPrinterGetterArray;
 
 object WithFunctionFields
 {
-    private long item;
+    long item;
     private void ( *printer )( long );
 
     long get_item() {
