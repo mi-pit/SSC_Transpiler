@@ -2,6 +2,7 @@ package cz.mipit.sscc.ssc.compiler.visitors;
 
 import antlr.ssc.SSCLexer;
 import antlr.ssc.SSCParser;
+import cz.mipit.sscc.Main;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.data.tmpl.Template;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.Convertor;
@@ -37,8 +38,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.StringJoiner;
-
-import static cz.mipit.sscc.Main.logger;
 
 
 public class VisitorDispatcher extends FormattingConvertor {
@@ -286,48 +285,48 @@ public class VisitorDispatcher extends FormattingConvertor {
 
 
     public void debugPrintDump() {
-        logger.printDebug("");
-        logger.printDebug("Dumping debug info...");
+        Main.logger.printDebug("");
+        Main.logger.printDebug("Dumping debug info...");
 
-        logger.printDebug("Global superstructs:");
+        Main.logger.printDebug("Global superstructs:");
         // TODO
         for (final SuperStruct ss : state.visibleSuperstructs()) {
-            logger.printDebug("\t" + ss);
+            Main.logger.printDebug("\t" + ss);
         }
 
-        logger.printDebug("Templates:");
+        Main.logger.printDebug("Templates:");
         for (final Map.Entry<String, Template> entry : state.templates().entrySet()) {
-            logger.printDebug("\t" + entry.getValue());
+            Main.logger.printDebug("\t" + entry.getValue());
         }
 
-        logger.printDebug("Debug dump complete");
+        Main.logger.printDebug("Debug dump complete");
     }
 
 
     public void pushReplacementsFrame() {
-        this.replacements.push(new HashMap<>());
+        replacements.push(new HashMap<>());
     }
 
     public void popReplacementsFrame() {
-        this.replacements.pop();
+        replacements.pop();
     }
 
     public void addReplacements(Map<String, String> typeArgMap) {
-        this.replacements.peek().putAll(typeArgMap);
+        replacements.peek().putAll(typeArgMap);
     }
 
     public void addReplacement(String key, String value) {
-        this.replacements.peek().put(key, value);
+        replacements.peek().put(key, value);
     }
 
     public void removeReplacements(Map<String, String> typeArgMap) {
         for (final String key : typeArgMap.keySet()) {
-            this.replacements.peek().remove(key);
+            replacements.peek().remove(key);
         }
     }
 
     public void removeReplacement(String key) {
-        this.replacements.peek().remove(key);
+        replacements.peek().remove(key);
     }
 
 

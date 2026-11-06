@@ -47,6 +47,16 @@ public final class CompilerState {
             Map<String, WithContext<SuperstructVariable>> superstructVariables,
             Map<String, WithContext<LambdaVariable>> variables
     ) {
+        static Scope empty(String name) {
+            return new Scope(
+                    Optional.ofNullable(name),
+                    new HashMap<>(),
+                    new HashMap<>(),
+                    new HashMap<>(),
+                    new HashMap<>()
+            );
+        }
+
         private static <T> String mapToString(Collection<Map.Entry<String, WithContext<T>>> s) {
             return s.stream()
                     .map(e -> Map.entry(e.getKey(), e.getValue().var))
@@ -127,13 +137,7 @@ public final class CompilerState {
     }
 
     public void pushScope(String name) {
-        final Scope scope = new Scope(
-                Optional.ofNullable(name),
-                new HashMap<>(),
-                new HashMap<>(),
-                new HashMap<>(),
-                new HashMap<>()
-        );
+        final Scope scope = Scope.empty(name);
         scopes.push(scope);
 
         debugScopesStack
@@ -340,10 +344,14 @@ public final class CompilerState {
     }
 
     public List<LambdaVariable> nonGlobalVariables() {
-        final List<LambdaVariable> nonGlobalVariables =
-                new ArrayList<>(getAllVisible(Scope::variables).values());
+        final List<LambdaVariable> nonGlobalVariables = new ArrayList<>(visibleVariables());
         nonGlobalVariables.removeAll(
-                getGlobalScope().variables.values().stream().map(wc -> wc.var).toList()
+                getGlobalScope()
+                        .variables
+                        .values()
+                        .stream()
+                        .map(wc -> wc.var)
+                        .toList()
         );
         return nonGlobalVariables;
     }
