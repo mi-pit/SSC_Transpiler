@@ -1,5 +1,6 @@
 package cz.mipit.sscc.ssc.exceptions.data;
 
+import cz.mipit.sscc.Main;
 import cz.mipit.sscc.ssc.exceptions.SSCTranspilerException;
 import cz.mipit.sscc.util.SSCCUtil;
 import cz.mipit.sscc.util.color.ConsoleColor;
@@ -105,8 +106,14 @@ public class Locator {
 
 
     private static int getLineNumberOffset(final int lineNumber) {
-        return SSCCUtil.Text.getLineNumberLength(lineNumber,
-                lineNumber - (SSCTranspilerException.LINES_BEFORE + SSCTranspilerException.LINES_AFTER)) + LINENO_SEPARATOR.length();
+        if (lineNumber < 0) {
+            return Main.SSCC_NAME.length() + 1;
+        }
+
+        return SSCCUtil.Text.getLineNumberLength(
+                lineNumber,
+                lineNumber - (SSCTranspilerException.LINES_BEFORE + SSCTranspilerException.LINES_AFTER)
+        ) + LINENO_SEPARATOR.length();
     }
 
 

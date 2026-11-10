@@ -1,19 +1,25 @@
 package cz.mipit.sscc.args;
 
 import cz.mipit.sscc.Logger;
+import cz.mipit.sscc.Main;
 import cz.mipit.sscc.file.DirectoryTreeParser;
 import cz.mipit.sscc.file.File;
 import cz.mipit.sscc.file.FileType;
+import cz.mipit.sscc.ssc.exceptions.SSCTranspilerException;
+import cz.mipit.sscc.ssc.exceptions.data.EnumeratedLine;
+import cz.mipit.sscc.ssc.exceptions.data.ErrorContext;
 import cz.mipit.sscc.util.ExitValue;
 import cz.mipit.sscc.util.exception.UnreachableCodeException;
+import org.antlr.v4.runtime.CommonToken;
+import org.antlr.v4.runtime.Token;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Function;
 
-import static cz.mipit.sscc.Logger.warn;
 import static cz.mipit.sscc.Main.logger;
 import static cz.mipit.sscc.args.SSCCOptions.OPTION_HELP;
 import static cz.mipit.sscc.util.color.ConsoleColorFactory.COLOR_DEFAULT;
@@ -48,11 +54,16 @@ public final class ArgumentParser {
         final SSCCOptions opts = argumentParser.parse_(args);
 
         opts.compileTarget().map(Path::of).ifPresent(path -> {
-            if (Files.exists(path) && (opts.verbose() || opts.debug())) {
-                warn("File chosen as output already exists");
+            if (Files.notExists(path)) {
+                return;
             }
+
             if (Files.isDirectory(path)) {
-                Logger.errExit(ExitValue.INVALID_ARGUMENTS, "'" + opts.compileTarget() + "' is a directory");
+                throw invalidArgException("'" + path + "' is a directory", args, path.toString());
+            }
+
+            if (opts.verbose() || opts.debug()) {
+                Logger.warn("File chosen as output already exists");
             }
         });
 
@@ -66,13 +77,16 @@ public final class ArgumentParser {
         for (final String arg : args) {
             nextOperation = switch (nextOperation) {
                 case FilesOnly -> {
-                    options.addFile(verifyInputFilePath(Path.of(arg)));
+                    options.addFile(verifyInputFilePath(
+                            Path.of(arg),
+                            (msg) -> invalidArgException(msg, args, arg)
+                    ));
                     yield NextOperation.FilesOnly;
                 }
 
                 case CompileTarget -> {
                     if (options.compileTarget().isPresent()) {
-                        Logger.errExit(ExitValue.INVALID_ARGUMENTS, "Compile target is already set");
+                        throw invalidArgException("Compile target is already set", args, arg);
                     }
                     options.setCompileTarget(arg);
                     yield NextOperation.None;
@@ -110,7 +124,7 @@ public final class ArgumentParser {
                 case None -> {
                     if (!arg.startsWith("-")) {
                         final Path path = Path.of(arg);
-                        final File file = verifyInputFilePath(path);
+                        final File file = verifyInputFilePath(path, (msg) -> invalidArgException(msg, args, arg));
 
                         options.addFile(file);
                         yield NextOperation.None;
@@ -118,10 +132,20 @@ public final class ArgumentParser {
                     if (OPTION_HELP.matches(arg)) {
                         printHelpAndExit();
                     }
-                    if (arg.startsWith("--cc=")) {
+                    if (arg.startsWith("--cc")) {
+                        if (arg.length() == 4 || arg.charAt(4) != '=') {
+                            throw invalidArgException("Expected '=' after '--cc'", args, arg);
+                        }
                         final String sub = arg.substring("--cc=".length());
                         final String[] spl = sub.split(",");
                         options.addCCOption(List.of(spl));
+                        yield NextOperation.None;
+                    }
+                    if (arg.startsWith("-D")) {
+                        if ("-D".equals(arg)) {
+                            throw invalidArgException("'-D': No macro to define", args, arg);
+                        }
+                        options.addPreprocessorDefinition(arg.trim());
                         yield NextOperation.None;
                     }
 
@@ -134,8 +158,7 @@ public final class ArgumentParser {
                             yield opt.nextOperation();
                         }
                     }
-                    Logger.errExit(ExitValue.INVALID_ARGUMENTS, "Unknown option: " + arg);
-                    throw new UnreachableCodeException();
+                    throw invalidArgException("Unknown option: '" + arg + "'", args, arg);
                 }
 
                 case OutputFile -> {
@@ -146,24 +169,68 @@ public final class ArgumentParser {
         }
 
         if (nextOperation.requiresArgument()) {
-            Logger.errExit(ExitValue.INVALID_ARGUMENTS, "Missing argument for option '" + nextOperation + "'");
+            throw invalidArgException("Missing argument for '" + nextOperation + "'", args, args[args.length - 1]);
         }
 
         return options;
     }
 
-    private static File verifyInputFilePath(final Path path) {
+
+    private static CommonToken createDummyToken(int start, int stop) {
+        final CommonToken token = new CommonToken(
+                Token.INVALID_TYPE, "lexer_error"
+        );
+        token.setCharPositionInLine(start);
+        token.setStartIndex(start);
+        token.setStopIndex(stop);
+        return token;
+    }
+
+    private static SSCTranspilerException invalidArgException(
+            final String message,
+            final String[] args,
+            final String offendingArg
+    ) {
+        int start = 0;
+        for (final String arg : args) {
+            if (arg.equals(offendingArg)) {
+                break;
+            }
+            start += arg.length() + 1; // +1 for space
+        }
+
+        return new SSCTranspilerException(
+                SSCTranspilerException.Type.Compiler,
+                "Invalid command line argument: " + message,
+                errorContextFromArgs(args),
+                createDummyToken(start, start + offendingArg.length() - 1)
+        );
+    }
+
+    private static ErrorContext errorContextFromArgs(String[] args) {
+        return new ErrorContext(
+                List.of(
+                        new EnumeratedLine(-1, Main.SSCC_NAME + " " + String.join(" ", args))
+                ),
+                "<command line arguments>"
+        );
+    }
+
+    private static File verifyInputFilePath(
+            final Path path,
+            final Function<String, SSCTranspilerException> exceptionGetter
+    ) {
         if (!Files.exists(path)) {
-            Logger.errExit(ExitValue.INVALID_ARGUMENTS, "File '" + path + "' does not exist");
+            throw exceptionGetter.apply("File '" + path + "' does not exist");
         }
         if (!Files.isRegularFile(path)) {
-            Logger.errExit(ExitValue.INVALID_ARGUMENTS, "File '" + path + "' is not a regular file");
+            throw exceptionGetter.apply("File '" + path + "' is not a regular file");
         }
 
         final File file = File.fromPath(path.toAbsolutePath());
 
         if (file.suffix() == null) {
-            Logger.errExit(ExitValue.INVALID_ARGUMENTS, "Could not verify type of file '" + file.absolutePathString() + "'");
+            throw exceptionGetter.apply("Could not verify type of file '" + file.absolutePathString() + "'");
         }
 
         return file;

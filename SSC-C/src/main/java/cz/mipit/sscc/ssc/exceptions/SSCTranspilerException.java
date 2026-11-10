@@ -205,11 +205,11 @@ public class SSCTranspilerException extends RuntimeException {
         Language,
         Antlr_parser,
         Warning,
-        ;
+        Compiler;
 
         public final ConsoleColor toColor() {
             return switch (this) {
-                case Language -> COLOR_FATAL;
+                case Language, Compiler -> COLOR_FATAL;
                 case Antlr_parser -> COLOR_ANTLR;
                 case Warning -> COLOR_WARNING;
             };

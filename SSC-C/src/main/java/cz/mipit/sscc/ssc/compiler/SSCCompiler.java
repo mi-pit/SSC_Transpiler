@@ -204,7 +204,7 @@ public final class SSCCompiler {
         }
 
         logger.printVerbose("Parsing preprocessed code...");
-        final Either<List<SSCTranspilerException>, VisitorInput> result = VisitorInput.fromFile(workingFile);
+        final Either<List<SSCTranspilerException>, VisitorInput> result = VisitorInput.fromFile(workingFile, options);
         if (result.getLeft().isPresent()) {
             final List<SSCTranspilerException> exceptions = result.getLeft().get();
             exceptions.forEach(logger::printException);
@@ -273,8 +273,9 @@ public final class SSCCompiler {
                                   final Path outputFile) {
         return doProcess(ListBuilder
                 .from(ccProcessArgBase)
+                .plus("-E")
+                .plusMany(options.getPreprocessorDefinitions())
                 .plusMany(
-                        "-E",
                         "-D" + SSC_DEF_MACRO_STRING_NAME + "=" + SSC_DEF_MACRO_STRING_VALUE,
                         "-x", "c", inFile.absolutePathString(),
                         "-o", outputFile.toString()

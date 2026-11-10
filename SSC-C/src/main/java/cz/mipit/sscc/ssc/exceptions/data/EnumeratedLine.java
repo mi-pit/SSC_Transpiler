@@ -6,16 +6,10 @@ import cz.mipit.sscc.util.color.ConsoleColor;
 import java.util.List;
 
 import static cz.mipit.sscc.util.SSCCUtil.Text.getLineNumberLength;
-import static cz.mipit.sscc.util.Util.requireNonNegative;
 import static cz.mipit.sscc.util.color.ConsoleColorFactory.COLOR_DEFAULT;
 import static java.lang.System.lineSeparator;
 
 public record EnumeratedLine(int lineNumber, String line) {
-    public EnumeratedLine(int lineNumber, String line) {
-        this.lineNumber = requireNonNegative(lineNumber);
-        this.line = line;
-    }
-
     public static String formatLines(
             final List<EnumeratedLine> lines,
             final ConsoleColor codeColor
@@ -25,14 +19,19 @@ public record EnumeratedLine(int lineNumber, String line) {
 
         final int fst = lines.getFirst().lineNumber();
         final int last = lines.getLast().lineNumber();
+        if ((fst < 0) != (last < 0))
+            throw new AssertionError();
+
         final String fmtstr = "%" + getLineNumberLength(fst, last) + "d";
 
         for (int i = 0; i < lines.size(); i++) {
             final EnumeratedLine line = lines.get(i);
 
-            final String formatted = String.format(fmtstr, line.lineNumber());
-            sBuilder.append(formatted)
-                    .append(SSCTranspilerException.LINENO_SEPARATOR)
+            final String linenoFormatted = fst < 0
+                    ? ""
+                    : (String.format(fmtstr, line.lineNumber()) + SSCTranspilerException.LINENO_SEPARATOR);
+
+            sBuilder.append(linenoFormatted)
                     .append(line.line());
 
             if (i < lines.size() - 1) {

@@ -18,11 +18,11 @@ public final class Main {
     public static final Logger logger = new Logger();
 
     public static void main(String[] args) {
-        final SSCCOptions options = ArgumentParser.parse(args);
-        logger.setOptions(options);
-
-        final SSCCompiler compiler = new SSCCompiler(options);
         try {
+            final SSCCOptions options = ArgumentParser.parse(args);
+            logger.setOptions(options);
+
+            final SSCCompiler compiler = new SSCCompiler(options);
             final ExitValue ev = compiler.run();
             System.exit(ev.ordinal());
         } catch (Throwable e) {

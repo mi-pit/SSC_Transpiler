@@ -3,6 +3,7 @@ package cz.mipit.sscc.util;
 import antlr.ssc.SSCLexer;
 import antlr.ssc.SSCParser;
 import antlr.ssc.SymbolTable;
+import cz.mipit.sscc.args.SSCCOptions;
 import cz.mipit.sscc.file.File;
 import cz.mipit.sscc.ssc.exceptions.SSCErrorListener;
 import cz.mipit.sscc.ssc.exceptions.SSCTranspilerException;
@@ -22,7 +23,10 @@ public record VisitorInput(
         File file,
         SymbolTable symbolTable
 ) {
-    public static Either<List<SSCTranspilerException>, VisitorInput> fromFile(final File file) {
+    public static Either<List<SSCTranspilerException>, VisitorInput> fromFile(
+            final File file,
+            final SSCCOptions options
+    ) {
         final String asString = InternalErrorException.getOrWrap(() -> Files.readString(file.toPath()));
         final CodePointCharStream stream = CharStreams.fromString(asString);
         final SSCLexer lexer = new SSCLexer(stream);
@@ -46,9 +50,8 @@ public record VisitorInput(
             return Either.left(errors);
         }
 
-        // TODO: option
-        //if (options.antlrDebug())
-        //  SSCCUtil.ASTPrint(root, parser);
+        if (options.printAST())
+            SSCCUtil.ASTPrint(root, parser);
 
         return Either.right(
                 new VisitorInput(tokens, root, file, parser.getSymbolTable())

@@ -48,6 +48,14 @@ public final class SSCCOptions implements Iterable<Option<?>> {
             true
     );
 
+    static final String OPTSTR_AST_PRINT = "--AST";
+    private static final Option<Boolean> OPTION_AST_PRINT = new Option<>(
+            new OptionString(OPTSTR_AST_PRINT),
+            "AST debug print", "Prints the abstract syntax tree",
+            List.of(), Boolean.class, false, NextOperation.None,
+            true
+    );
+
     public static final String OPTSTR_COMPILE_SHORT = "-c";
     public static final String OPTSTR_COMPILE_LONG = "--compile";
     private static final Option<String> OPTION_COMPILE = new Option<>(
@@ -93,7 +101,7 @@ public final class SSCCOptions implements Iterable<Option<?>> {
             false
     );
 
-    public static final String OPTSTR_CC_OPTION_LONG = "--cc=...";
+    private static final String OPTSTR_CC_OPTION_LONG = "--cc=...";
     /* if only i could do Option<List<String>> */
     private static final Option<Void> OPTION_CC_OPTION = new Option<>(
             new OptionString(OPTSTR_CC_OPTION_LONG),
@@ -105,22 +113,34 @@ public final class SSCCOptions implements Iterable<Option<?>> {
             false
     );
 
+    private static final String OPTSTR_PP_DEFINE_SHORT = "-D...";
+    private static final Option<Void> OPTION_PP_DEFINE = new Option<>(
+            new OptionString(OPTSTR_PP_DEFINE_SHORT),
+            "Preprocessor macro definition",
+            "Defines a preprocessor macro (see the C standard)",
+            List.of(), Void.class, null, NextOperation.None,
+            false
+    );
+
 
     private final List<Option<?>> OPTIONS = List.of(
             OPTION_HELP,
             OPTION_VERBOSE,
             OPTION_DEBUG,
             OPTION_ANTLR_DEBUG,
+            OPTION_AST_PRINT,
             OPTION_COMPILE,
             OPTION_DIR,
             OPTION_FILETYPE,
             OPTION_STOP_OPTS,
             OPTION_FORMAT,
-            OPTION_CC_OPTION
+            OPTION_CC_OPTION,
+            OPTION_PP_DEFINE
     );
 
     private final Set<File> filesToProcess = new HashSet<>();
     private final List<String> ccOptions = new ArrayList<>();
+    private final List<String> ppOptions = new ArrayList<>();
 
     private SSCCOptions() {
     }
@@ -138,12 +158,25 @@ public final class SSCCOptions implements Iterable<Option<?>> {
         ccOptions.addAll(ccOption);
     }
 
+    public List<String> getPreprocessorDefinitions() {
+        return List.copyOf(ppOptions);
+    }
+
+    public void addPreprocessorDefinition(String ppOption) {
+        ppOptions.add(ppOption);
+    }
+
+
     public boolean verbose() {
         return OPTION_VERBOSE.value();
     }
 
     public boolean debug() {
         return OPTION_DEBUG.value();
+    }
+
+    public boolean printAST() {
+        return OPTION_AST_PRINT.value();
     }
 
     public boolean formatOnly() {
