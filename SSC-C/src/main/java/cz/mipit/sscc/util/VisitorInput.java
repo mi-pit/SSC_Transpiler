@@ -6,11 +6,12 @@ import antlr.ssc.SymbolTable;
 import cz.mipit.sscc.file.File;
 import cz.mipit.sscc.ssc.exceptions.SSCErrorListener;
 import cz.mipit.sscc.ssc.exceptions.SSCTranspilerException;
+import cz.mipit.sscc.util.exception.InternalErrorException;
 import org.antlr.v4.runtime.CharStreams;
+import org.antlr.v4.runtime.CodePointCharStream;
 import org.antlr.v4.runtime.CommonTokenStream;
 import org.antlr.v4.runtime.tree.ParseTree;
 
-import java.io.IOException;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,9 +22,10 @@ public record VisitorInput(
         File file,
         SymbolTable symbolTable
 ) {
-    public static Either<List<SSCTranspilerException>, VisitorInput> fromFile(final File file)
-            throws IOException {
-        final SSCLexer lexer = new SSCLexer(CharStreams.fromString(Files.readString(file.toPath())));
+    public static Either<List<SSCTranspilerException>, VisitorInput> fromFile(final File file) {
+        final String asString = InternalErrorException.getOrWrap(() -> Files.readString(file.toPath()));
+        final CodePointCharStream stream = CharStreams.fromString(asString);
+        final SSCLexer lexer = new SSCLexer(stream);
 
         final List<SSCTranspilerException> errors = new ArrayList<>();
 

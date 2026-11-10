@@ -5,7 +5,7 @@ import cz.mipit.sscc.file.DirectoryTreeParser;
 import cz.mipit.sscc.file.File;
 import cz.mipit.sscc.file.FileType;
 import cz.mipit.sscc.util.ExitValue;
-import cz.mipit.sscc.util.UnreachableCodeException;
+import cz.mipit.sscc.util.exception.UnreachableCodeException;
 
 import java.io.IOException;
 import java.nio.file.Files;

@@ -1,13 +1,10 @@
 package cz.mipit.sscc.ssc.code;
 
-import cz.mipit.sscc.Logger;
 import cz.mipit.sscc.args.SSCCOptions;
 import cz.mipit.sscc.file.DirectoryTreeParser;
 import cz.mipit.sscc.file.File;
-import cz.mipit.sscc.ssc.Compiler;
 import cz.mipit.sscc.ssc.compiler.SSCCompiler;
 import cz.mipit.sscc.util.ExitValue;
-import cz.mipit.sscc.util.UnreachableCodeException;
 import cz.mipit.sscc.util.collection.Box;
 import cz.mipit.sscc.util.collection.builder.HashSetBuilder;
 import org.junit.jupiter.api.AfterAll;
@@ -18,8 +15,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Set;
-
-import static cz.mipit.sscc.Main.logger;
 
 public class TestStubs {
     private static final String DIRECTORY = "../ssc-examples";
@@ -46,19 +41,15 @@ public class TestStubs {
 
         final SSCCOptions options = SSCCOptions.newWithDefaults();
 
-        final Set<File> files;
-        try {
-            files = DirectoryTreeParser.getFilesInDirectory(ssclibHome, Set.of("ssc", "c"));
-        } catch (final IOException io) {
-            logger.printException(io);
-            Logger.errExit(ExitValue.IO_EXCEPTION, io.getMessage());
-            throw new UnreachableCodeException();
-        }
-        options.addFiles(files);
+        final Box<Set<File>> files = new Box<>();
+        Assertions.assertDoesNotThrow(() ->
+                files.item = DirectoryTreeParser.getFilesInDirectory(ssclibHome, Set.of("ssc", "c"))
+        );
+        options.addFiles(files.item);
         options.addFile(File.fromPath(Path.of(SSCCompiler.SSCLIB_HOME + "/tests/tests.ssc")));
 
         final Box<ExitValue> exitValue = new Box<>();
-        final Compiler compiler = new SSCCompiler(options);
+        final SSCCompiler compiler = new SSCCompiler(options);
         Assertions.assertDoesNotThrow(() -> exitValue.item = compiler.run());
         Assertions.assertTrue(exitValue.item.isSuccess());
     }

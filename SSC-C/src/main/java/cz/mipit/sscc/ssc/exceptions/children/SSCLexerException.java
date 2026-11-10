@@ -4,10 +4,10 @@ import cz.mipit.sscc.file.File;
 import cz.mipit.sscc.ssc.exceptions.SSCTranspilerException;
 import cz.mipit.sscc.ssc.exceptions.data.EnumeratedLine;
 import cz.mipit.sscc.ssc.exceptions.data.ErrorContext;
+import cz.mipit.sscc.util.exception.InternalErrorException;
 import org.antlr.v4.runtime.CommonToken;
 import org.antlr.v4.runtime.Token;
 
-import java.io.IOException;
 import java.nio.file.Files;
 import java.util.List;
 
@@ -36,16 +36,12 @@ public class SSCLexerException extends SSCTranspilerException {
     }
 
     private static ErrorContext createRawContext(int line, File file) {
-        try {
-            String lineContent = "";
-            List<String> lines = Files.readAllLines(file.toPath());
-            if (line - 1 < lines.size()) {
-                lineContent = lines.get(line - 1);
-            }
-            List<EnumeratedLine> enumLines = List.of(new EnumeratedLine(line, lineContent));
-            return new ErrorContext(enumLines, file.fullName());
-        } catch (IOException ignored) {
-            return null;
+        String lineContent = "";
+        List<String> lines = InternalErrorException.getOrWrap(() -> Files.readAllLines(file.toPath()));
+        if (line - 1 < lines.size()) {
+            lineContent = lines.get(line - 1);
         }
+        List<EnumeratedLine> enumLines = List.of(new EnumeratedLine(line, lineContent));
+        return new ErrorContext(enumLines, file.fullName());
     }
 }

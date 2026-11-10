@@ -4,7 +4,6 @@ import cz.mipit.sscc.Logger;
 import cz.mipit.sscc.args.SSCCOptions;
 import cz.mipit.sscc.file.File;
 import cz.mipit.sscc.file.FileType;
-import cz.mipit.sscc.ssc.Compiler;
 import cz.mipit.sscc.ssc.compiler.visitors.BaseConvertorVisitor;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.ssc.compiler.visitors.fmt.FormattingConvertor;
@@ -13,8 +12,8 @@ import cz.mipit.sscc.util.Either;
 import cz.mipit.sscc.util.ExitValue;
 import cz.mipit.sscc.util.VisitorInput;
 import cz.mipit.sscc.util.collection.builder.ListBuilder;
+import cz.mipit.sscc.util.exception.InternalErrorException;
 
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
@@ -30,7 +29,7 @@ import java.util.stream.Stream;
 import static cz.mipit.sscc.Logger.errReturn;
 import static cz.mipit.sscc.Main.logger;
 
-public final class SSCCompiler implements Compiler {
+public final class SSCCompiler {
     private static final String SSC_DEF_MACRO_STRING_NAME = "__SSC_SOURCE__";
     private static final String SSC_DEF_MACRO_STRING_VALUE = "202609L";
 
@@ -84,7 +83,6 @@ public final class SSCCompiler implements Compiler {
     public SSCCompiler(final SSCCOptions options) {
         this.options = options;
 
-
         ccProcessArgBase = ListBuilder
                 .with("cc")
                 .plus("-I" + SSCLIB_HOME + "/include/")
@@ -102,7 +100,7 @@ public final class SSCCompiler implements Compiler {
         return files.parallelStream();
     }
 
-    public ExitValue run() throws IOException, InterruptedException, SSCTranspilerException {
+    public ExitValue run() {
         if (options.filesToProcess().isEmpty()) {
             return errReturn(ExitValue.INVALID_ARGUMENTS, "No files given to process");
         }
@@ -119,7 +117,7 @@ public final class SSCCompiler implements Compiler {
                 .count();
         if (totalFailed != 0) {
             return errReturn(
-                    exitValues.stream().reduce(ExitValue.REDUCTION).get(),
+                    exitValues.stream().reduce((e1, e2) -> e1).get(),
                     "Could not process " + totalFailed + " file(s)"
             );
         }
@@ -133,7 +131,7 @@ public final class SSCCompiler implements Compiler {
 
             for (final Path path : outputtedFiles) {
                 logger.printVerboseFilename("Deleting output file", path.toString());
-                Files.delete(path);
+                InternalErrorException.runAndWrap(() -> Files.delete(path));
             }
         }
         logger.printVerbose("Successfully processed.");
@@ -179,8 +177,8 @@ public final class SSCCompiler implements Compiler {
                 } else {
                     exitValues.put(fileArg, ExitValue.TRANSPILATION_FAIL);
                 }
-            } catch (RuntimeException | IOException | InterruptedException e) {
-                exitValues.put(fileArg, ExitValue.fromException(e));
+            } catch (RuntimeException e) {
+                exitValues.put(fileArg, ExitValue.INTERNAL_ERROR);
                 logger.printException(e);
             } finally {
                 logger.printVerboseFilename("Processed", fileArg.absolutePathString());
@@ -191,15 +189,17 @@ public final class SSCCompiler implements Compiler {
     }
 
     private Optional<Path> transpileFile(final File file,
-                                         final File workingFile)
-            throws IOException, InterruptedException {
+                                         final File workingFile) {
         logger.printVerboseFilename("Processing file", file.absolutePathString());
 
         final Path workingFileAbsolutePath = workingFile.toAbsolutePath();
 
+        int errorCode;
+
         logger.printVerbose("Preprocessing file...");
-        if (!preprocessSSCCode(file, workingFileAbsolutePath)) {
-            logger.printVerbose("Preprocessing failed.");
+        errorCode = preprocessSSCCode(file, workingFileAbsolutePath);
+        if (errorCode != 0) {
+            logger.printVerbose("Preprocessing failed with code: " + errorCode);
             return Optional.empty();
         }
 
@@ -231,9 +231,9 @@ public final class SSCCompiler implements Compiler {
         }
 
         logger.printVerbose("Verifying...");
-        final int exitCode = verifyCCode(workingFileAbsolutePath);
-        if (exitCode != 0) {
-            logger.printVerbose("Verification failed with exit code: " + exitCode);
+        errorCode = verifyCCode(workingFileAbsolutePath);
+        if (errorCode != 0) {
+            logger.printVerbose("Verification failed with exit code: " + errorCode);
             return Optional.empty();
         }
 
@@ -241,33 +241,37 @@ public final class SSCCompiler implements Compiler {
     }
 
     private boolean processSSCCode(final VisitorInput data,
-                                   final Path outputFile)
-            throws IOException {
+                                   final Path outputFile) {
         final BaseConvertorVisitor visitor = options.formatOnly()
                 ? new FormattingConvertor(data.tokens(), data.file())
                 : new VisitorDispatcher(data);
 
-        String result = visitor.visit(data.tree()) + "\n";
+        final String visited = visitor.visit(data.tree());
+        final String result;
         if (options.formatOnly()) {
-            result = result
-                    .lines()
+            result = visited.lines()
                     .map(line -> line.stripTrailing() + "\n")
                     .collect(Collectors.joining("\n"));
+        } else if (!visited.endsWith("\n")) {
+            result = visited + "\n";
+        } else {
+            result = visited;
         }
 
         if (options.debug()) {
             visitor.debugPrintDump();
         }
 
-        Files.writeString(outputFile, result, StandardOpenOption.TRUNCATE_EXISTING);
+        InternalErrorException.runAndWrap(() -> {
+            Files.writeString(outputFile, result, StandardOpenOption.TRUNCATE_EXISTING);
+        });
 
         return visitor.hasNoErrors();
     }
 
-    private boolean preprocessSSCCode(final File inFile,
-                                      final Path outputFile)
-            throws IOException, InterruptedException {
-        return 0 == doProcess(ListBuilder
+    private int preprocessSSCCode(final File inFile,
+                                  final Path outputFile) {
+        return doProcess(ListBuilder
                 .from(ccProcessArgBase)
                 .plusMany(
                         "-E",
@@ -279,7 +283,7 @@ public final class SSCCompiler implements Compiler {
         );
     }
 
-    private int verifyCCode(final Path file) throws IOException, InterruptedException {
+    private int verifyCCode(final Path file) {
         return doProcess(ListBuilder
                 .from(ccProcessArgBase)
                 .plus("-fsyntax-only")
@@ -288,8 +292,7 @@ public final class SSCCompiler implements Compiler {
         );
     }
 
-    private int compileCBatch(String binaryName, Set<Path> files)
-            throws IOException, InterruptedException {
+    private int compileCBatch(String binaryName, Set<Path> files) {
         final ListBuilder<String> argsBuilder = ListBuilder
                 .from(ccProcessArgBase)
                 .plusMapped(files, Path::toString)
@@ -304,18 +307,16 @@ public final class SSCCompiler implements Compiler {
             argsBuilder.plus("-v");
         }
 
-        final List<String> args = argsBuilder.build();
-
-        /* cc -Werror -Wall -Wextra -pedantic -fsyntax-only "$file" */
-        return doProcess(args);
+        return doProcess(argsBuilder.build());
     }
 
-    public synchronized static int doProcess(final List<String> args)
-            throws IOException, InterruptedException {
+    public synchronized static int doProcess(final List<String> args) {
         logger.printDebug(() -> "Creating a new process: " + String.join(" ", args));
-        return new ProcessBuilder(args)
-                .inheritIO()
-                .start()
-                .waitFor();
+        return InternalErrorException.getOrWrap(() ->
+                new ProcessBuilder(args)
+                        .inheritIO()
+                        .start()
+                        .waitFor()
+        );
     }
 }

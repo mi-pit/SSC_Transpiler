@@ -26,7 +26,8 @@ public final class ListBuilder<T>
 
 
     public static <T> ListBuilder<T> from(Collection<T> copyOf) {
-        return new ListBuilder<T>(Math.max(copyOf.size(), DEFAULT_CAPACITY))
+        final int cap = Math.max(copyOf.size(), DEFAULT_CAPACITY);
+        return new ListBuilder<T>(cap)
                 .plusMany(copyOf);
     }
 
