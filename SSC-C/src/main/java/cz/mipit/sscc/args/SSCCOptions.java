@@ -51,7 +51,7 @@ public final class SSCCOptions implements Iterable<Option<?>> {
     static final String OPTSTR_AST_PRINT = "--AST";
     private static final Option<Boolean> OPTION_AST_PRINT = new Option<>(
             new OptionString(OPTSTR_AST_PRINT),
-            "AST debug print", "Prints the abstract syntax tree",
+            "AST debug print", "Prints the abstract syntax root",
             List.of(), Boolean.class, false, NextOperation.None,
             true
     );

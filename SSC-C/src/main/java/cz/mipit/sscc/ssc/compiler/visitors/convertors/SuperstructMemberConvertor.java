@@ -21,18 +21,24 @@ public class SuperstructMemberConvertor extends AbstractConvertor<SSCParser.Supe
 
         final SuperStruct superstruct = dispatcher.state.currentSuperstruct().get();
 
-        final SSCParser.DeclarationContext declarationCtx = ctx.declaration();
-        final SSCParser.FunctionDefinitionContext functionCtx = ctx.functionDefinition();
-
-        if (declarationCtx != null) {
-            processDeclaration(ctx, declarationCtx, superstruct);
+        if (ctx.templateDefinition() != null) {
+            processTemplate(ctx.templateDefinition(), superstruct);
+        } else if (ctx.declaration() != null) {
+            processDeclaration(ctx, ctx.declaration(), superstruct);
         } else {
-            processFunction(functionCtx, superstruct);
+            processFunction(ctx.functionDefinition(), superstruct);
         }
 
         return "";
     }
 
+
+    private void processTemplate(
+            SSCParser.TemplateDefinitionContext templateDefinition,
+            SuperStruct superstruct
+    ) {
+        superstruct.addTemplate(dispatcher, templateDefinition);
+    }
 
     private void processFunction(SSCParser.FunctionDefinitionContext functionCtx,
                                  SuperStruct superstruct) {

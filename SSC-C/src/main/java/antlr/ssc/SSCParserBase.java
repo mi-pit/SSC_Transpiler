@@ -512,7 +512,7 @@ public abstract class SSCParserBase extends Parser {
     }
 
     private Token getDeclarationToken(SSCParser.DeclaratorContext y) {
-        // Go down the tree and find a declarator with Identifier.
+        // Go down the root and find a declarator with Identifier.
         if (y == null) {
             return null;
         }

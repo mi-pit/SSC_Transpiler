@@ -4,6 +4,7 @@ import antlr.ssc.SSCLexer;
 import antlr.ssc.SSCParser;
 import cz.mipit.sscc.Main;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
+import cz.mipit.sscc.ssc.compiler.data.tmpl.ReplacementsFrame;
 import cz.mipit.sscc.ssc.compiler.data.tmpl.Template;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.Convertor;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.CustomDeclSpecConvertor;
@@ -51,7 +52,7 @@ public class VisitorDispatcher extends FormattingConvertor {
     private final List<String> blockItemsToEmitAfter = new ArrayList<>();
 
 
-    private final Deque<Map<String, String>> replacements = new ArrayDeque<>();
+    private final Deque<ReplacementsFrame> replacementsStack = new ArrayDeque<>();
     private final Map<TerminalNode, String> terminalReplacements = new HashMap<>();
 
     private final Map<Class<? extends ParserRuleContext>, Convertor<? extends ParserRuleContext>> convertors;
@@ -115,17 +116,22 @@ public class VisitorDispatcher extends FormattingConvertor {
 
     @Override
     public String visitTerminal(TerminalNode node) {
-        if (terminalReplacements.containsKey(node)) {
-            assert node.getSymbol().getType() == SSCParser.Identifier;
+        if (node.getSymbol().getType() == SSCParser.Identifier && terminalReplacements.containsKey(node)) {
             return terminalReplacements.get(node);
         }
 
         return switch (node.getSymbol().getType()) {
             case SSCParser.Identifier -> {
-                if (replacements.isEmpty() || !replacements.peek().containsKey(node.getText())) {
-                    yield node.getText();
+                final String text = node.getText();
+                if (replacementsStack.isEmpty()) {
+                    yield text;
                 }
-                yield replacements.peek().get(node.getText());
+                for (final ReplacementsFrame frame : replacementsStack) {
+                    if (frame.containsKey(text)) {
+                        yield frame.get(text);
+                    }
+                }
+                yield text;
             }
 
             case Token.EOF,
@@ -304,29 +310,28 @@ public class VisitorDispatcher extends FormattingConvertor {
 
 
     public void pushReplacementsFrame() {
-        replacements.push(new HashMap<>());
+        pushReplacementsFrame(new ReplacementsFrame());
+    }
+
+    public void pushReplacementsFrame(ReplacementsFrame frame) {
+        replacementsStack.push(frame);
     }
 
     public void popReplacementsFrame() {
-        replacements.pop();
+        replacementsStack.pop();
     }
 
+    public ReplacementsFrame peekReplacementsFrame() {
+        return replacementsStack.peek();
+    }
+
+
     public void addReplacements(Map<String, String> typeArgMap) {
-        replacements.peek().putAll(typeArgMap);
+        replacementsStack.peek().putAll(typeArgMap);
     }
 
     public void addReplacement(String key, String value) {
-        replacements.peek().put(key, value);
-    }
-
-    public void removeReplacements(Map<String, String> typeArgMap) {
-        for (final String key : typeArgMap.keySet()) {
-            replacements.peek().remove(key);
-        }
-    }
-
-    public void removeReplacement(String key) {
-        replacements.peek().remove(key);
+        replacementsStack.peek().put(key, value);
     }
 
 

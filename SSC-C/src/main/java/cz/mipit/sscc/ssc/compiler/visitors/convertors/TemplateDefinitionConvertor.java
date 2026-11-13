@@ -22,12 +22,12 @@ public class TemplateDefinitionConvertor extends AbstractConvertor<SSCParser.Tem
     private void collect(SSCParser.TemplateDefinitionContext ctx) {
         Main.logger.printDebug("Found template definition");
 
-        final String name = parseRawName(ctx);
+        final String name = parseRawName(dispatcher, ctx);
         Main.logger.printDebug("\tName: " + name);
 
         if (!dispatcher.state.templates().containsKey(name)) {
             Main.logger.printDebug("\tTemplate '" + name + "' does not exist yet; creating new template.");
-            final Template thisTmpl = new Template(name, ctx);
+            final Template thisTmpl = new Template(name, ctx, dispatcher);
 
             Main.logger.printDebug(() -> "\t" + thisTmpl);
             final String tmplName = thisTmpl.name();
@@ -72,7 +72,10 @@ public class TemplateDefinitionConvertor extends AbstractConvertor<SSCParser.Tem
         definedBefore.addContext(ctx);
     }
 
-    private String parseRawName(SSCParser.TemplateDefinitionContext templateDefinitionContext) {
+    public static String parseRawName(
+            final VisitorDispatcher dispatcher,
+            SSCParser.TemplateDefinitionContext templateDefinitionContext
+    ) {
         if (templateDefinitionContext.functionDefinition() != null) {
             return dispatcher.visit(
                     templateDefinitionContext

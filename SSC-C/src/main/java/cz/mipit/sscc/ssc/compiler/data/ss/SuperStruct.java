@@ -1,5 +1,9 @@
 package cz.mipit.sscc.ssc.compiler.data.ss;
 
+import antlr.ssc.SSCParser;
+import cz.mipit.sscc.ssc.compiler.data.tmpl.Template;
+import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
+import cz.mipit.sscc.ssc.compiler.visitors.convertors.TemplateDefinitionConvertor;
 import cz.mipit.sscc.ssc.exceptions.SSCTranspilerException;
 import cz.mipit.sscc.util.SSCCUtil;
 import cz.mipit.sscc.util.annotations.NotNull;
@@ -22,8 +26,9 @@ public class SuperStruct {
     private final String name;
     private final String prettyName;
 
-    private final ArrayList<Field> fields;
-    private final ArrayList<SuperstructMethod> methods;
+    private final List<Field> fields;
+    private final List<SuperstructMethod> methods;
+    private final List<Template> templates;
 
     private WhereDefined def;
 
@@ -34,8 +39,9 @@ public class SuperStruct {
         this.name = Objects.requireNonNull(name);
         this.prettyName = Objects.requireNonNull(prettyName);
 
-        this.fields = new ArrayList<>();
-        this.methods = new ArrayList<>();
+        fields = new ArrayList<>();
+        methods = new ArrayList<>();
+        templates = new ArrayList<>();
 
         def = WhereDefined.NOT_YET_DEFINED;
     }
@@ -157,18 +163,41 @@ public class SuperStruct {
         methods.add(fn);
     }
 
+    public void addTemplate(
+            final VisitorDispatcher dispatcher,
+            final SSCParser.TemplateDefinitionContext ctx
+    ) {
+        templates.add(new Template(
+                TemplateDefinitionConvertor.parseRawName(dispatcher, ctx),
+                ctx,
+                dispatcher
+        ));
+    }
+
     public void addField(Field field) {
         fields.add(field);
     }
 
     public Optional<SuperstructMethod> findMethod(final String methodName) {
         for (final SuperstructMethod func : this.methods()) {
-            if (func.name().equals(methodName)) {
+            if (methodName.equals(func.name())) {
                 return Optional.of(func);
             }
         }
+
         return Optional.empty();
     }
+
+    public Optional<Template> findTemplateMethod(final String methodName) {
+        for (final Template template : templates) {
+            if (methodName.equals(template.name())) {
+                return Optional.of(template);
+            }
+        }
+
+        return Optional.empty();
+    }
+
 
     public Optional<Field> findField(final String fieldName) {
         for (final Field field : fields()) {

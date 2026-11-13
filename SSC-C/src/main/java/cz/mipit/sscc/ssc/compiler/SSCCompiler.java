@@ -240,13 +240,15 @@ public final class SSCCompiler {
         return Optional.of(workingFileAbsolutePath);
     }
 
-    private boolean processSSCCode(final VisitorInput data,
-                                   final Path outputFile) {
+    private boolean processSSCCode(
+            final VisitorInput data,
+            final Path outputFile
+    ) {
         final BaseConvertorVisitor visitor = options.formatOnly()
                 ? new FormattingConvertor(data.tokens(), data.file())
                 : new VisitorDispatcher(data);
 
-        final String visited = visitor.visit(data.tree());
+        final String visited = visitor.visit(data.root());
         final String result;
         if (options.formatOnly()) {
             result = visited.lines()
@@ -262,9 +264,9 @@ public final class SSCCompiler {
             visitor.debugPrintDump();
         }
 
-        InternalErrorException.runAndWrap(() -> {
-            Files.writeString(outputFile, result, StandardOpenOption.TRUNCATE_EXISTING);
-        });
+        InternalErrorException.runAndWrap(() ->
+                Files.writeString(outputFile, result, StandardOpenOption.TRUNCATE_EXISTING)
+        );
 
         return visitor.hasNoErrors();
     }

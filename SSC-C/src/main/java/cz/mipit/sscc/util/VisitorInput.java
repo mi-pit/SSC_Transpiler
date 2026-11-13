@@ -19,7 +19,7 @@ import java.util.List;
 
 public record VisitorInput(
         CommonTokenStream tokens,
-        ParseTree tree,
+        ParseTree root,
         File file,
         SymbolTable symbolTable
 ) {

@@ -59,56 +59,66 @@ public class TemplateDispatchConvertor extends AbstractConvertor<SSCParser.Templ
         }
         alreadyEmitted.add(nameTypeResolved);
 
-        for (final SSCParser.TemplateDefinitionContext tmplContext : tmpl.contexts()) {
-            final Map<String, String> typeArgMap = new HashMap<>();
-            final int templateTypeArgs = tmplContext.templateHeader().templateTypes().Identifier().size();
-            final int calledTypeArgs = typeArgs.size();
-            if (templateTypeArgs != calledTypeArgs) {
-                throw dispatcher.getSSCLanguageException(
-                        "Invalid number of type arguments (expected %d, got %d)".formatted(templateTypeArgs, calledTypeArgs),
-                        ctx.templateDispatchTypeArguments()
-                );
+        try (final Template.Closeable tmplCtxs = tmpl.open()) {
+            for (final SSCParser.TemplateDefinitionContext tmplContext : tmplCtxs) {
+                convertAndEmit(ctx, tmplContext, typeArgs, nameRaw, nameTypeResolved);
             }
-
-            final List<TerminalNode> aliasIdentifiers = tmplContext.templateHeader().templateTypes().Identifier();
-            for (int i = 0; i < typeArgs.size(); i++) {
-                final String typeAlias = dispatcher.getLiteral(aliasIdentifiers.get(i));
-                final String actualType = dispatcher.visit(typeArgs.get(i));
-
-                if (typeArgMap.put(typeAlias, actualType) != null) {
-                    throw dispatcher.getSSCLanguageException("Duplicate type alias", ctx);
-                }
-            }
-
-            dispatcher.pushReplacementsFrame();
-
-            dispatcher.addReplacements(typeArgMap);
-            Main.logger.printDebug(() -> "\tType replacements: '" + typeArgMap + "'");
-            Main.logger.printDebug(() ->
-                    "\tCalled Type Arguments (literal): "
-                    + typeArgs
-                            .stream()
-                            .map(dispatcher::getLiteral)
-                            .toList()
-            );
-
-            dispatcher.addReplacement(nameRaw, nameTypeResolved);
-            Main.logger.printDebug(() -> "\tAdded identifier replacement: `" + nameRaw
-                                         + "` -> `" + nameTypeResolved + "`");
-
-            dispatcher.state.enterTemplate();
-            final String tmplConverted = getTemplateConverted(tmplContext);
-            dispatcher.state.leaveTemplate();
-
-            dispatcher.addExternalDeclarationToEmitBefore(tmplConverted);
-
-            dispatcher.removeReplacements(typeArgMap);
-            dispatcher.removeReplacement(nameRaw);
-            Main.logger.printDebug(() -> "\tRemoved identifier replacement: `" + nameRaw + "`");
-            dispatcher.popReplacementsFrame();
         }
 
         return nameTypeResolved;
+    }
+
+    private void convertAndEmit(
+            SSCParser.TemplateDispatchContext ctx,
+            SSCParser.TemplateDefinitionContext tmplContext,
+            List<SSCParser.TypeArgumentContext> typeArgs,
+            String nameRaw,
+            String nameTypeResolved
+    ) {
+        final Map<String, String> typeArgMap = new HashMap<>();
+        final int templateTypeArgs = tmplContext.templateHeader().templateTypes().Identifier().size();
+        final int calledTypeArgs = typeArgs.size();
+        if (templateTypeArgs != calledTypeArgs) {
+            throw dispatcher.getSSCLanguageException(
+                    "Invalid number of type arguments (expected %d, got %d)".formatted(templateTypeArgs, calledTypeArgs),
+                    ctx.templateDispatchTypeArguments()
+            );
+        }
+
+        final List<TerminalNode> aliasIdentifiers = tmplContext.templateHeader().templateTypes().Identifier();
+        for (int i = 0; i < typeArgs.size(); i++) {
+            final String typeAlias = dispatcher.getLiteral(aliasIdentifiers.get(i));
+            final String actualType = dispatcher.visit(typeArgs.get(i));
+
+            if (typeArgMap.put(typeAlias, actualType) != null) {
+                throw dispatcher.getSSCLanguageException("Duplicate type alias", ctx);
+            }
+        }
+
+        dispatcher.pushReplacementsFrame();
+
+        dispatcher.addReplacements(typeArgMap);
+        Main.logger.printDebug(() -> "\tType replacements: '" + typeArgMap + "'");
+        Main.logger.printDebug(() ->
+                "\tCalled Type Arguments (literal): "
+                + typeArgs
+                        .stream()
+                        .map(dispatcher::getLiteral)
+                        .toList()
+        );
+
+        dispatcher.addReplacement(nameRaw, nameTypeResolved);
+        Main.logger.printDebug(() -> "\tAdded identifier replacement: `" + nameRaw
+                                     + "` -> `" + nameTypeResolved + "`");
+
+        dispatcher.state.enterTemplate();
+        final String tmplConverted = getTemplateConverted(tmplContext);
+        dispatcher.state.leaveTemplate();
+
+        dispatcher.addExternalDeclarationToEmitBefore(tmplConverted);
+
+        Main.logger.printDebug(() -> "\tRemoved identifier replacement: `" + nameRaw + "`");
+        dispatcher.popReplacementsFrame();
     }
 
     private String getTemplateConverted(SSCParser.TemplateDefinitionContext tmplContext) {
@@ -127,8 +137,10 @@ public class TemplateDispatchConvertor extends AbstractConvertor<SSCParser.Templ
         return "__ssc_tmpl_" + identifier;
     }
 
-    private static String typeSpecifyTemplateName(String functionName,
-                                                  List<String> typeArgumentsConverted) {
+    public static String typeSpecifyTemplateName(
+            String functionName,
+            List<String> typeArgumentsConverted
+    ) {
         final StringBuilder sBuilder = new StringBuilder(
                 functionName
         );
@@ -143,7 +155,7 @@ public class TemplateDispatchConvertor extends AbstractConvertor<SSCParser.Templ
         return sBuilder.toString();
     }
 
-    private static String convertTypeArgumentToShorthand(
+    public static String convertTypeArgumentToShorthand(
             VisitorDispatcher dispatcher,
             SSCParser.TypeArgumentContext ctx
     ) {

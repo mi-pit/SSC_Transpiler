@@ -1,21 +1,37 @@
 package cz.mipit.sscc.ssc.compiler.data.tmpl;
 
 import antlr.ssc.SSCParser;
+import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
+import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
+import cz.mipit.sscc.util.collection.builder.ListBuilder;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
-import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Optional;
 import java.util.StringJoiner;
 
 public class Template {
     private final String name;
     private final List<SSCParser.TemplateDefinitionContext> contexts;
 
-    public Template(String name,
-                    SSCParser.TemplateDefinitionContext ctx) {
+    private final VisitorDispatcher dispatcher;
+    private final Optional<ReplacementsFrame> replacementsFrame;
+    private final Optional<SuperStruct> superstruct;
+
+
+    public Template(
+            final String name,
+            final SSCParser.TemplateDefinitionContext ctx,
+            final VisitorDispatcher dispatcher
+    ) {
         this.name = name;
-        this.contexts = new ArrayList<>();
-        this.contexts.add(ctx);
+        contexts = ListBuilder.with(ctx).build();
+
+        this.dispatcher = dispatcher;
+
+        replacementsFrame = Optional.ofNullable(dispatcher.peekReplacementsFrame());
+        superstruct = dispatcher.state.currentSuperstruct();
     }
 
     public String name() {
@@ -26,10 +42,32 @@ public class Template {
         return List.copyOf(contexts);
     }
 
+    public class Closeable implements AutoCloseable, java.lang.Iterable<SSCParser.TemplateDefinitionContext> {
+        private Closeable() {
+            replacementsFrame.ifPresent(dispatcher::pushReplacementsFrame);
+            superstruct.ifPresent(ss -> dispatcher.state.pushSuperstruct(ss, null));
+        }
+
+        @Override
+        public void close() {
+            replacementsFrame.ifPresent(f -> dispatcher.popReplacementsFrame());
+            superstruct.ifPresent(s -> dispatcher.state.popSuperstruct());
+        }
+
+        @Override
+        public Iterator<SSCParser.TemplateDefinitionContext> iterator() {
+            return contexts().iterator();
+        }
+    }
+
+    public Closeable open() {
+        return new Closeable();
+    }
+
     public void addContext(SSCParser.TemplateDefinitionContext context) {
         if (contexts.size() != 1
-                || contexts.getFirst().superStructInterface() == null
-                || context.superStructSpecifier() == null) {
+            || contexts.getFirst().superStructInterface() == null
+            || context.superStructSpecifier() == null) {
             throw new UnsupportedOperationException("Can only add ss-specifier to ss-interface");
         }
 

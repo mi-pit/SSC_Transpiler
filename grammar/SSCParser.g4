@@ -223,8 +223,9 @@ postfixExpression
          | '__extension__'? '(' typeName ')' '{' (initializerList ','?)? '}'
     ) (
         '[' expression ']'
-         | '(' argumentExpressionList? ')'                           /* function call / macro invocation */
-         | ('.' | '->')  Identifier '(' argumentExpressionList? ')'  // SSC: Object method call
+         | '(' argumentExpressionList? ')'                           /* function call */
+         | ('.' | '->')  Identifier templateDispatchTypeArguments '(' argumentExpressionList? ')' // SSC: superstruct method template call
+         | ('.' | '->')  Identifier '(' argumentExpressionList? ')'  // SSC: superstruct method call
          | ('.' | '->')  Identifier                                  /* Attribute access (plain C) */
          | '++'
          | '--'
@@ -462,6 +463,7 @@ superStructBody
 superStructMember
     : declaration
     | functionDefinition
+    | templateDefinition
     ;
 
 // ISO C: struct-or-union-specifier (6.7.3.2)
@@ -904,7 +906,7 @@ templateTypes
 // SSC: superstruct interface
 superStructInterface
     : Superstruct Identifier {this.RegisterSuperstructAsType();} Interface '{'
-          (simpleDeclaration ';')+
+          (simpleDeclaration ';')+ // TODO: tmpl
       '}'
     ;
 

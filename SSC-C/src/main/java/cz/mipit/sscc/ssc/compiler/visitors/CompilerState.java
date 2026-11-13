@@ -32,7 +32,7 @@ public final class CompilerState {
 
         WithContext(T var, ParseTree ctx) {
             this.var = Objects.requireNonNull(var);
-            this.ctx = Objects.requireNonNull(ctx);
+            this.ctx = ctx;
         }
 
         abstract String identifier();

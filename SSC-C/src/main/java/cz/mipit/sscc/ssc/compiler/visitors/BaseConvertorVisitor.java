@@ -114,7 +114,7 @@ public abstract class BaseConvertorVisitor extends SSCParserBaseVisitor<String> 
         if (ctx instanceof TerminalNode t)
             return new SSCLanguageException(message, t, tokens);
 
-        throw new IllegalStateException("Invalid parse tree: " + ctx.getClass().getName());
+        throw new IllegalStateException("Invalid parse root: " + ctx.getClass().getName());
     }
 
     public SSCTranspilerException getSSCCallbackException(

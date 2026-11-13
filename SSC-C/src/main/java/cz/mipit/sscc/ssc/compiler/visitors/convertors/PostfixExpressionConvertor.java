@@ -5,6 +5,7 @@ import cz.mipit.sscc.Main;
 import cz.mipit.sscc.ssc.compiler.data.ss.Field;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperstructMethod;
+import cz.mipit.sscc.ssc.compiler.data.tmpl.Template;
 import cz.mipit.sscc.ssc.compiler.data.var.SuperstructVariable;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.util.SSCCUtil;
@@ -12,13 +13,18 @@ import cz.mipit.sscc.util.collection.Box;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.StringJoiner;
 
-public class PostfixExpressionConvertor
-        extends AbstractConvertor<SSCParser.PostfixExpressionContext> {
+public class PostfixExpressionConvertor extends AbstractConvertor<SSCParser.PostfixExpressionContext> {
+    private final Set<String> emittedMethodTemplates = new HashSet<>();
+
     public PostfixExpressionConvertor(VisitorDispatcher dispatcher) {
         super(dispatcher, SSCParser.PostfixExpressionContext.class);
     }
@@ -165,7 +171,7 @@ public class PostfixExpressionConvertor
         final SuperStruct ss = ssVar.superstruct();
 
         final Optional<SuperstructMethod> maybeMethod = ss.findMethod(methodName);
-        checkMethodAvailability(ctx, maybeMethod, ss, methodName);
+        checkMethodAvailability(ctx, maybeMethod.orElse(null), ss, methodName);
 
         final String qualifiedName = ss.qualifyName(methodName);
 
@@ -232,30 +238,35 @@ public class PostfixExpressionConvertor
         }
         final String methodName = dispatcher.visit(methodNameIdentifierNode);
 
-        final boolean isAField = superStruct.fields()
-                .stream()
-                .map(Field::getName)
-                .anyMatch(methodName::equals);
-        final boolean isAMethod = superStruct
-                .methods()
-                .stream()
-                .map(SuperstructMethod::name)
-                .anyMatch(methodName::equals);
+        final boolean isAField = superStruct.hasField(methodName);
 
-        if (!isAField && !isAMethod) {
+        final Optional<SuperstructMethod> maybeMethod = superStruct.findMethod(methodName);
+        final boolean isAMethod = maybeMethod.isPresent();
+
+        final Optional<Template> maybeTmpl = superStruct.findTemplateMethod(methodName);
+        final boolean isATemplateMethod = maybeTmpl.isPresent();
+
+        if (!isAField && !isAMethod && !isATemplateMethod) {
             throw dispatcher.getSSCLanguageException(
                     "Trying to access an undeclared superstruct member '" + methodName + "'", ctx
             );
         }
 
+        if (isATemplateMethod) {
+            return doTemplate(
+                    ctx, arrowOrDot, maybeTmpl.get(), methodName,
+                    superStruct, ssVar, primaryExpressionStopIndex,
+                    currentChildIndex
+            );
+        }
+
         if (isAField && !isAMethod) {
             Main.logger.printDebug(() -> "\t\tSeems to be a field. No conversion");
-            return getFieldAccessOrThrow(ctx, superStruct, methodName);
+            return getFieldAccessOrThrowIfPrivate(ctx, superStruct, methodName);
         }
         assert isAMethod; // could still be a field, but methods take priority
 
-        final Optional<SuperstructMethod> maybeMethod = superStruct.findMethod(methodName);
-        checkMethodAvailability(ctx, maybeMethod, superStruct, methodName);
+        checkMethodAvailability(ctx, maybeMethod.get(), superStruct, methodName);
 
         final String qualifiedName = superStruct.qualifyName(methodName);
 
@@ -265,7 +276,7 @@ public class PostfixExpressionConvertor
                 || t.getSymbol().getType() != SSCParser.LeftParen
             ) {
                 Main.logger.printDebug(() -> "\tNo parentheses");
-                return getFieldAccessOrThrow(ctx, superStruct, methodName);
+                return getFieldAccessOrThrowIfPrivate(ctx, superStruct, methodName);
             }
         }
         ++currentChildIndex.item;
@@ -305,7 +316,107 @@ public class PostfixExpressionConvertor
         );
     }
 
-    private String getFieldAccessOrThrow(SSCParser.PostfixExpressionContext ctx, SuperStruct superStruct, String methodName) {
+    private String doTemplate(SSCParser.PostfixExpressionContext ctx, ArrowOrDot arrowOrDot,
+                              Template template, String methodName, SuperStruct superStruct,
+                              SuperstructVariable ssVar, Box<Integer> primaryExpressionStopIndex,
+                              Box<Integer> currentChildIndex) {
+        try (final Template.Closeable c = template.open()) {
+            if (!(ctx.children.get(currentChildIndex.item) instanceof SSCParser.TemplateDispatchTypeArgumentsContext typeArgsCtx))
+                throw new AssertionError();
+            currentChildIndex.item++;
+            assert ctx.children.get(currentChildIndex.item) instanceof TerminalNode t
+                   && t.getSymbol().getType() == SSCParser.LeftParen;
+            currentChildIndex.item++;
+
+            final String nameUnqualifiedMangled = TemplateDispatchConvertor.mangleFunctionName(methodName);
+            final String nameUnqualifiedTyped = TemplateDispatchConvertor.typeSpecifyTemplateName(
+                    nameUnqualifiedMangled,
+                    typeArgsCtx.typeArgument()
+                            .stream()
+                            .map(o -> TemplateDispatchConvertor.convertTypeArgumentToShorthand(dispatcher, o))
+                            .toList()
+            );
+
+            if (!emittedMethodTemplates.contains(nameUnqualifiedTyped)) {
+                emittedMethodTemplates.add(nameUnqualifiedTyped);
+                visitTemplate(
+                        c.iterator().next(/* is a function definition, therefore there's only one */),
+                        ctx.templateDispatchTypeArguments().getFirst(),
+                        nameUnqualifiedTyped
+                );
+            }
+
+            final StringBuilder selfRef = new StringBuilder();
+            if (arrowOrDot == ArrowOrDot.Dot) {
+                selfRef.append('&');
+            }
+            selfRef.append(
+                    Objects.requireNonNullElseGet(
+                            ssVar.getIdentifier(),
+                            () -> _getChildrenUntil(ctx.children, primaryExpressionStopIndex.item)
+                    )
+            );
+
+            final String nameQualified = superStruct.qualifyName(nameUnqualifiedTyped);
+
+            return getFinalExpression(
+                    ctx.children,
+                    selfRef.toString(),
+                    currentChildIndex,
+                    nameQualified
+            );
+        }
+    }
+
+    private void visitTemplate(
+            final SSCParser.TemplateDefinitionContext next,
+            final SSCParser.TemplateDispatchTypeArgumentsContext typeArgsCtx,
+            final String nameUnqualifiedTyped
+    ) {
+        Main.logger.printDebug(() -> "Visiting: '" + dispatcher.getLiteral(next.functionDefinition().simpleDeclaration()) + "'");
+
+        final List<TerminalNode> identifiers = next.templateHeader().templateTypes().Identifier();
+        final List<SSCParser.TypeArgumentContext> typeArgs = typeArgsCtx.typeArgument();
+        if (identifiers.size() != typeArgs.size())
+            throw new AssertionError();
+
+        Main.logger.printDebug(() -> "idents: " + identifiers);
+        Main.logger.printDebug(() -> "typeArgs: " + typeArgs.stream().map(dispatcher::getLiteral).toList());
+
+        final Map<String, String> replacements = new HashMap<>();
+        for (int i = 0; i < identifiers.size(); i++) {
+            final TerminalNode ident = identifiers.get(i);
+            final String key = dispatcher.visit(ident);
+
+            final SSCParser.TypeArgumentContext typeArg = typeArgs.get(i);
+            final String val = dispatcher.visit(typeArg);
+
+            replacements.put(key, val);
+        }
+
+        dispatcher.pushReplacementsFrame();
+        dispatcher.addReplacements(replacements);
+
+        Main.logger.printDebug(() -> "Replacements:" + replacements);
+
+        final TerminalNode methodNameIdentifier =
+                next.functionDefinition().simpleDeclaration().declarator().directDeclarator().Identifier();
+        Main.logger.printDebug(() -> "Old ident: " + dispatcher.getLiteral(methodNameIdentifier));
+        Main.logger.printDebug(() -> "New ident: " + nameUnqualifiedTyped);
+
+        dispatcher.addTerminalReplacement(
+                methodNameIdentifier,
+                nameUnqualifiedTyped
+        );
+        final String funcDef = dispatcher.visit(next.functionDefinition());
+
+        dispatcher.removeTerminalReplacement(methodNameIdentifier);
+        dispatcher.popReplacementsFrame();
+
+        dispatcher.addExternalDeclarationToEmitBefore(funcDef);
+    }
+
+    private String getFieldAccessOrThrowIfPrivate(SSCParser.PostfixExpressionContext ctx, SuperStruct superStruct, String methodName) {
         final Optional<Field> mField = superStruct.findField(methodName);
         assert mField.isPresent();
         final Field field = mField.get();
@@ -322,11 +433,8 @@ public class PostfixExpressionConvertor
             final String ssName
     ) {
         final Optional<SuperStruct> currentSS = dispatcher.state.currentSuperstruct();
-        if (isPrivate) {
-            if (currentSS.isEmpty()
-                || !currentSS.get().name().equals(ssName)) {
-                return true;
-            }
+        if (isPrivate && (currentSS.isEmpty() || !currentSS.get().name().equals(ssName))) {
+            return true;
         }
         return false;
     }
@@ -395,16 +503,15 @@ public class PostfixExpressionConvertor
         throw new AssertionError("no arrow or dot");
     }
 
-    @SuppressWarnings("OptionalUsedAsFieldOrParameterType")
     private void checkMethodAvailability(
             final ParseTree ctx,
-            final Optional<SuperstructMethod> maybeMethod,
+            final SuperstructMethod maybeMethod,
             final SuperStruct ss,
             final String methodName
     ) {
-        if (maybeMethod.isPresent()) {
+        if (maybeMethod != null) {
             final boolean isIllegal = isIllegallyAccessingPrivateMember(
-                    maybeMethod.get().metadata().isPrivate(),
+                    maybeMethod.metadata().isPrivate(),
                     ss.name()
             );
             if (isIllegal) {
