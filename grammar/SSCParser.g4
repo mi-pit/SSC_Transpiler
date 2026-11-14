@@ -906,8 +906,12 @@ templateTypes
 // SSC: superstruct interface
 superStructInterface
     : Superstruct Identifier {this.RegisterSuperstructAsType();} Interface '{'
-          (simpleDeclaration ';')+ // TODO: tmpl
+          superStructInterfaceMember+
       '}'
+    ;
+
+superStructInterfaceMember
+    : templateHeader? simpleDeclaration ';'
     ;
 
 // declaration specifiers followed by a single declarator

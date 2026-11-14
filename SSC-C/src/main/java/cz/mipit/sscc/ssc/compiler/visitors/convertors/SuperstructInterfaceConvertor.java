@@ -12,6 +12,7 @@ import org.antlr.v4.runtime.tree.TerminalNode;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.StringJoiner;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -67,8 +68,10 @@ public class SuperstructInterfaceConvertor extends AbstractConvertor<SSCParser.S
         dispatcher.state.inAnInterface = true;
         dispatcher.state.pushSuperstruct(interfaceOf, ctx);
 
-        if (ctx.simpleDeclaration()
+        if (ctx.superStructInterfaceMember()
                 .stream()
+                .map(SSCParser.SuperStructInterfaceMemberContext::simpleDeclaration)
+                .filter(Objects::nonNull)
                 .map(SSCCUtil::simpleDeclarationIsFunction)
                 .anyMatch(SSCCUtil::not)) {
             if (interfaceOf.isComplete()) {
@@ -80,10 +83,12 @@ public class SuperstructInterfaceConvertor extends AbstractConvertor<SSCParser.S
                 throw new AssertionError("struct is already defined");
         }
 
-        for (final SSCParser.SimpleDeclarationContext simpleDecl : ctx.simpleDeclaration()) {
+        for (final SSCParser.SuperStructInterfaceMemberContext memberCtx : ctx.superStructInterfaceMember()) {
+            if (memberCtx.templateHeader() != null) {
+                continue; //todo
+            }
+            final SSCParser.SimpleDeclarationContext simpleDecl = memberCtx.simpleDeclaration();
             if (SSCCUtil.simpleDeclarationIsFunction(simpleDecl)) {
-                //System.out.println(">> " + dispatcher.getLiteral(simpleDecl));
-
                 final String fnHeader = visitHeader(interfaceOf, simpleDecl);
                 externalDeclarationsJoiner.add(
                         fnHeader + "/* function header */"
