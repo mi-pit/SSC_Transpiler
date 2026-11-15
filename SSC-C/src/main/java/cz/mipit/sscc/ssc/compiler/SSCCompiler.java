@@ -117,7 +117,9 @@ public final class SSCCompiler {
                 .count();
         if (totalFailed != 0) {
             return errReturn(
-                    exitValues.stream().reduce((e1, e2) -> e1).get(),
+                    exitValues.stream()
+                            .reduce((e1, e2) -> e1.isFailure() ? e1 : e2)
+                            .get(),
                     "Could not process " + totalFailed + " file(s)"
             );
         }
