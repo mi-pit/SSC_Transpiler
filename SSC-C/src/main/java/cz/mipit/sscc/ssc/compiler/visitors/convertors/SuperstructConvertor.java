@@ -5,12 +5,10 @@ import cz.mipit.sscc.Main;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Objects;
 
 public class SuperstructConvertor extends AbstractConvertor<SSCParser.SuperStructSpecifierContext> {
-    private final Map<SuperStruct, SSCParser.SuperStructSpecifierContext> superstructContexts = new HashMap<>();
+    //private final Map<SuperStruct, SSCParser.SuperStructSpecifierContext> superstructContexts = new HashMap<>();
 
     public SuperstructConvertor(VisitorDispatcher dispatcher) {
         super(dispatcher, SSCParser.SuperStructSpecifierContext.class);
@@ -31,7 +29,7 @@ public class SuperstructConvertor extends AbstractConvertor<SSCParser.SuperStruc
                 dispatcher.state.getSuperstruct(thisSSName)
         );
 
-        superstructContexts.put(superStruct, ctx);
+        //superstructContexts.put(superStruct, ctx);
 
         dispatcher.state.pushSuperstruct(superStruct, ctx);
 

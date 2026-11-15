@@ -188,10 +188,12 @@ public class SuperStruct {
         return Optional.empty();
     }
 
-    public Optional<Template> findTemplateMethod(final String methodName) {
+    public Optional<TemplateMethod> findTemplateMethod(final String methodName) {
         for (final Template template : templates) {
             if (methodName.equals(template.name())) {
-                return Optional.of(template);
+                return Optional.of(
+                        new TemplateMethod(template)
+                );
             }
         }
 

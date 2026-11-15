@@ -5,11 +5,11 @@ import cz.mipit.sscc.Main;
 import cz.mipit.sscc.ssc.compiler.data.ss.Field;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperstructMethod;
+import cz.mipit.sscc.ssc.compiler.data.ss.TemplateMethod;
 import cz.mipit.sscc.ssc.compiler.data.tmpl.Template;
 import cz.mipit.sscc.ssc.compiler.data.var.Pointer;
 import cz.mipit.sscc.ssc.compiler.data.var.SuperstructVariable;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
-import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
 import java.util.HashMap;
@@ -108,7 +108,7 @@ public class PostfixExpressionConvertor extends AbstractConvertor<SSCParser.Post
         final Optional<SuperstructMethod> maybeMethod = ss.findMethod(unqualifiedMethodName);
         final boolean isAMethod = maybeMethod.isPresent();
 
-        final Optional<Template> maybeTmpl = ss.findTemplateMethod(unqualifiedMethodName);
+        final Optional<TemplateMethod> maybeTmpl = ss.findTemplateMethod(unqualifiedMethodName);
         final boolean isATemplateMethod = maybeTmpl.isPresent();
 
         if (!isAField && !isAMethod && !isATemplateMethod) {
@@ -139,16 +139,16 @@ public class PostfixExpressionConvertor extends AbstractConvertor<SSCParser.Post
             final TypedExpression prev,
             final String methodName,
             final ArrowOrDot arrowOrDot,
-            final Template template
+            final TemplateMethod templateMethod
     ) {
         final SSCParser.TemplateDispatchTypeArgumentsContext typeArgsCtx = ctx.templateDispatchTypeArguments();
-        try (final Template.Open tmpl = template.open()) {
+        try (final Template.Open tmpl = templateMethod.template().open()) {
             /* is a function definition, therefore there's only one */
             assert tmpl.iterator().hasNext();
             final SSCParser.TemplateDefinitionContext tmplCtx = tmpl.iterator().next();
             assert tmplCtx.functionDefinition() != null;
 
-            assert methodName.equals(template.name());
+            assert methodName.equals(templateMethod.name());
 
             final String nameUnqualifiedMangled = TemplateDispatchConvertor.mangleFunctionName(methodName);
             final String nameUnqualifiedTyped = TemplateDispatchConvertor.typeSpecifyTemplateName(
@@ -170,7 +170,7 @@ public class PostfixExpressionConvertor extends AbstractConvertor<SSCParser.Post
             }
 
             final StringBuilder selfRef = new StringBuilder();
-            if (arrowOrDot == ArrowOrDot.Dot) {
+            if (arrowOrDot == ArrowOrDot.Dot && !templateMethod.metadata().isPassedByCopy()) {
                 selfRef.append('&');
             }
             selfRef.append(
@@ -222,7 +222,7 @@ public class PostfixExpressionConvertor extends AbstractConvertor<SSCParser.Post
         final String qualifiedMethodName = ss.qualifyName(unqualifiedMethodName);
 
         final StringBuilder selfRef = new StringBuilder();
-        if (arrowOrDot == ArrowOrDot.Dot) {
+        if (arrowOrDot == ArrowOrDot.Dot && !method.metadata().isPassedByCopy()) {
             selfRef.append('&');
         }
         selfRef.append(
@@ -410,13 +410,17 @@ public class PostfixExpressionConvertor extends AbstractConvertor<SSCParser.Post
                 .collect(Collectors.joining());
     }
 
-    private void ensureExpressionPointerLevel(SuperstructVariable ssVar, ParseTree ctx, ArrowOrDot arrowOrDot) {
+    private void ensureExpressionPointerLevel(
+            final SuperstructVariable ssVar,
+            final SSCParser.PostfixExpressionContext ctx,
+            final ArrowOrDot arrowOrDot
+    ) {
         final int ptrLvl = ssVar.getPointers().size();
 
         if (arrowOrDot == ArrowOrDot.Dot && ptrLvl != 0) {
             throw dispatcher.getSSCLanguageException(
                     "Cannot access non-local superstruct variable using '.'",
-                    ctx
+                    ctx.Dot()
             );
         }
 

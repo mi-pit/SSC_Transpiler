@@ -20,4 +20,13 @@ public final class Disableable<T> {
     public void disable() {
         this.enabled = false;
     }
+
+    @Override
+    public String toString() {
+        if (!enabled) {
+            return "disabled";
+        }
+
+        return item().toString();
+    }
 }

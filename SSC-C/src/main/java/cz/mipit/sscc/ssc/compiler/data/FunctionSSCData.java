@@ -6,14 +6,18 @@ import java.util.List;
 import java.util.Objects;
 
 public record FunctionSSCData(
-        boolean isMeta, boolean isPure, boolean isPrivate, boolean isCopy
+        boolean isMeta, boolean isPure, boolean isPrivate, boolean isPassedByCopy
 ) {
+    public static FunctionSSCData fromContext(SSCParser.FunctionDefinitionContext ctx) {
+        return fromDeclarationSpecifiers(ctx.simpleDeclaration().declarationSpecifiers().declarationSpecifier());
+    }
+
     public static FunctionSSCData fromDeclarationSpecifiers(List<SSCParser.DeclarationSpecifierContext> declSpecsLs) {
-        final List<SSCParser.SuperstructMemberDeclarationSpecifierContext> declSpecs =
-                declSpecsLs.stream()
-                        .map(SSCParser.DeclarationSpecifierContext::superstructMemberDeclarationSpecifier)
-                        .filter(Objects::nonNull)
-                        .toList();
+        final List<SSCParser.SuperstructMemberDeclarationSpecifierContext> declSpecs = declSpecsLs
+                .stream()
+                .map(SSCParser.DeclarationSpecifierContext::superstructMemberDeclarationSpecifier)
+                .filter(Objects::nonNull)
+                .toList();
 
         boolean isMeta,
                 isPure,
@@ -41,8 +45,8 @@ public record FunctionSSCData(
                (this.isPure() ? "" : "NOT ") +
                "pure; " +
                (this.isPrivate() ? "" : "NOT ") +
-               "private" +
-               (this.isCopy() ? "" : "NOT ") +
-               "copy";
+               "private; " +
+               (this.isPassedByCopy() ? "" : "NOT ") +
+               "copy; ";
     }
 }

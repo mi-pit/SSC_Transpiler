@@ -85,6 +85,12 @@ public class SuperstructInterfaceConvertor extends AbstractConvertor<SSCParser.S
 
         for (final SSCParser.SuperStructInterfaceMemberContext memberCtx : ctx.superStructInterfaceMember()) {
             if (memberCtx.templateHeader() != null) {
+                if (!dispatcher.state.isInATemplate()) {
+                    throw dispatcher.getSSCLanguageException(
+                            "A template method of a non-template superstruct must be defined in-line",
+                            memberCtx.templateHeader()
+                    );
+                }
                 continue; //todo?
             }
             if (memberCtx.templateDefinition() != null) {

@@ -4,6 +4,7 @@ import antlr.ssc.SSCParser;
 import cz.mipit.sscc.Main;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperstructMethod;
+import cz.mipit.sscc.ssc.compiler.data.var.SuperstructVariable;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.util.SSCCUtil;
 import org.antlr.v4.runtime.ParserRuleContext;
@@ -60,6 +61,8 @@ public class PrimaryExpressionConvertor extends AbstractConvertor<SSCParser.Prim
     ) {
         final TerminalNode ident = designator.Identifier();
         final String identText = dispatcher.visit(ident);
+
+        Objects.requireNonNull(identText);
         assert SSCCUtil.Text.verifyStringCanBeIdentifier(identText).isEmpty();
 
         if (designator.LeftParen() != null) {
@@ -72,15 +75,21 @@ public class PrimaryExpressionConvertor extends AbstractConvertor<SSCParser.Prim
             }
             // if not method, could still be field
         }
-        Objects.requireNonNull(identText);
 
-        if (!superstruct.findField(identText).isPresent()) {
+        if (superstruct.findField(identText).isEmpty()) {
             throw dispatcher.getSSCLanguageException(
                     "Superstruct '" + superstruct.name() + "' has no field called \"" + identText + "\"", designator
             );
         }
 
-        return "this->" + identText;
+        final Optional<SuperstructVariable> optSSVar = dispatcher.state.getSuperstructVariable("this");
+        assert optSSVar.isPresent();
+        final SuperstructVariable ssVar = optSSVar.get();
+
+        final boolean isCopy = ssVar.getPointers().isEmpty();
+
+        final String thisAccessor = isCopy ? "." : "->";
+        return "this" + thisAccessor + identText;
     }
 
     private String getCallParameters(SSCParser.SelfReferenceMemberAccessContext designator) {

@@ -15,6 +15,7 @@ import org.antlr.v4.runtime.tree.ParseTree;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 public class ParameterTypeListConvertor extends AbstractConvertor<SSCParser.ParameterTypeListContext> {
     public ParameterTypeListConvertor(VisitorDispatcher dispatcher) {
@@ -45,19 +46,8 @@ public class ParameterTypeListConvertor extends AbstractConvertor<SSCParser.Para
         final List<String> parameterListList = new ArrayList<>();
 
         if (currentFunctionSSCData.isEnabled()) {
-            final boolean isPure = currentFunctionSSCData.item().isPure();
-            registerSelfReferenceVariable(superstruct, ctx, isPure);
-
-            final StringBuilder selfReference = new StringBuilder();
-            if (isPure) {
-                selfReference.append("const ");
-            }
-            selfReference
-                    .append("struct ")
-                    .append(superstruct.name())
-                    .append(" *const this");
-
-            parameterListList.add(selfReference.toString());
+            final String selfRef = constructAndRegisterSelfReferenceVariable(superstruct, ctx, currentFunctionSSCData.item());
+            parameterListList.add(selfRef);
 
             /* ensures that in cases where declaration has nested parameter-type-lists,
              * only the first one gets the self-reference variable injected
@@ -106,17 +96,23 @@ public class ParameterTypeListConvertor extends AbstractConvertor<SSCParser.Para
     }
 
 
-    private void registerSelfReferenceVariable(
+    private String constructAndRegisterSelfReferenceVariable(
             final SuperStruct superstruct,
             final ParseTree ctx,
-            final boolean isPure
+            final FunctionSSCData functionData
     ) {
-        final SuperstructVariable selfReferenceVariable =
-                new SuperstructVariable(superstruct, Pointer.oneConst(), "this");
+        final List<Pointer> ptrs = functionData.isPassedByCopy()
+                ? Pointer.none()
+                : Pointer.oneConst();
+        final SuperstructVariable selfReferenceVariable = new SuperstructVariable(
+                superstruct,
+                ptrs,
+                "this"
+        );
 
-        final boolean isConst = isPure;
+        final boolean isConst = functionData.isPure() || functionData.isPassedByCopy();
 
-        final LambdaVariable selfReferenceLiteral = new LambdaVariable("this", Pointer.oneConst()) {
+        final LambdaVariable selfReferenceLiteral = new LambdaVariable("this", ptrs) {
             @Override
             public String getDeclarationForLambda(boolean removeConst, String newIdentifier) {
                 final String constP = removeConst ? "" : "const ";
@@ -129,8 +125,19 @@ public class ParameterTypeListConvertor extends AbstractConvertor<SSCParser.Para
                 return true;
             }
         };
-
         dispatcher.state.addSuperstructVariable(selfReferenceVariable, ctx);
         dispatcher.state.addVariable(selfReferenceLiteral, ctx);
+
+        final StringBuilder selfReference = new StringBuilder();
+        if (isConst) {
+            selfReference.append("const ");
+        }
+        selfReference
+                .append("struct ")
+                .append(superstruct.name())
+                .append(ptrs.stream().map(Pointer::toCString).collect(Collectors.joining(" ", " ", " ")))
+                .append("this");
+
+        return selfReference.toString();
     }
 }

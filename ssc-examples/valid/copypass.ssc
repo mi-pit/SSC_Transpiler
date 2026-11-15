@@ -1,0 +1,27 @@
+typedef unsigned char byte;
+int printf(const char *, ...);
+
+tmpl<T>
+object Box {
+    T item;
+
+    meta Box<T> of() {
+        return ( Box<T> ) {};
+    }
+
+    tmpl<O>
+    copypass Box<O> retype( void ) {
+        printf( "%zu", sizeof .item );
+        return Box<O>::of();
+    }
+};
+
+int main()
+{
+    const Box<byte> bbyte = {};
+    const Box<bool> bbool = bbyte
+                        .retype<long>()
+                        .retype<bool>()
+                        ;
+    (void) bbool;
+}
