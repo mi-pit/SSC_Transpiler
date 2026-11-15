@@ -23,7 +23,7 @@ import cz.mipit.sscc.ssc.compiler.visitors.convertors.TemplateDefinitionConverto
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.TemplateDispatchConvertor;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.TernaryOperatorConvertor;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.TypeSpecifierConvertor;
-import cz.mipit.sscc.ssc.compiler.visitors.fmt.FormattingConvertor;
+import cz.mipit.sscc.util.SSCCUtil;
 import cz.mipit.sscc.util.VisitorInput;
 import cz.mipit.sscc.util.annotations.Nullable;
 import cz.mipit.sscc.util.collection.builder.ListBuilder;
@@ -41,7 +41,7 @@ import java.util.Map;
 import java.util.StringJoiner;
 
 
-public class VisitorDispatcher extends FormattingConvertor {
+public class VisitorDispatcher extends BaseConvertorVisitor {
     public final CompilerState state;
 
 
@@ -150,7 +150,7 @@ public class VisitorDispatcher extends FormattingConvertor {
     }
 
     public String visitSuper(ParseTree tree) {
-        return super.visit(tree);
+        return super.visitDefault(tree);
     }
 
     private <T extends ParserRuleContext> String applyConvertor(
@@ -219,9 +219,9 @@ public class VisitorDispatcher extends FormattingConvertor {
         final String s = super.visitBlockItem(ctx);
 
         final StringJoiner joiner = new StringJoiner(System.lineSeparator());
-        dumpListToJoiner(blockItemsToEmitBefore, joiner, getIndent());
+        dumpListToJoiner(blockItemsToEmitBefore, joiner, SSCCUtil.Text.INDENT);
         joiner.add(s);
-        dumpListToJoiner(blockItemsToEmitAfter, joiner, getIndent());
+        dumpListToJoiner(blockItemsToEmitAfter, joiner, SSCCUtil.Text.INDENT);
 
         return joiner.toString();
     }
@@ -327,10 +327,12 @@ public class VisitorDispatcher extends FormattingConvertor {
 
 
     public void addReplacements(Map<String, String> typeArgMap) {
+        assert replacementsStack.peek() != null;
         replacementsStack.peek().putAll(typeArgMap);
     }
 
     public void addReplacement(String key, String value) {
+        assert replacementsStack.peek() != null;
         replacementsStack.peek().put(key, value);
     }
 

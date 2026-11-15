@@ -25,7 +25,12 @@ public class FormattingConvertor extends BaseConvertorVisitor {
 
     @Override
     public String visit(ParseTree node) {
-        return visitDefault(node);
+        try {
+            return visitDefault(node);
+        } catch (Exception e) {
+            e.printStackTrace(System.err);
+            return "";
+        }
     }
 
     /*
@@ -1041,13 +1046,17 @@ public class FormattingConvertor extends BaseConvertorVisitor {
         return default_ + colon + statementFormatted;
     }
 
-    // logicalOrExpression (Question expression Colon conditionalExpression)?
-    // 'if' logicalOrExpression 'then' expression 'else' conditionalExpression
     @Override
     public String visitConditionalExpression(SSCParser.ConditionalExpressionContext ctx) {
+        if (ctx.Then() == null && ctx.Question() == null) {
+            return super.visitConditionalExpression(ctx);
+        }
         return condExprHelper(ctx);
     }
 
+    //    : logicalOrExpression ('?' expression ':' conditionalExpression)?
+    //    | 'if' logicalOrExpression 'then' expression 'else' conditionalExpression // SSC
+    //    | logicalOrExpression 'else' conditionalExpression // SSC
     private String condExprHelper(final SSCParser.ConditionalExpressionContext orig) {
         final List<String> ifs = new ArrayList<>();
         final List<String> thens = new ArrayList<>();
