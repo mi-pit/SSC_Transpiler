@@ -169,12 +169,10 @@ public class PostfixExpressionConvertor extends AbstractConvertor<SSCParser.Post
                 );
             }
 
-            final StringBuilder selfRef = new StringBuilder();
-            if (arrowOrDot == ArrowOrDot.Dot && !templateMethod.metadata().isPassedByCopy()) {
-                selfRef.append('&');
-            }
-            selfRef.append(
-                    prev.expression()
+            final String selfRef = buildExpressionToPassToMethod(
+                    prev.expression(),
+                    templateMethod.metadata().isPassedByCopy(),
+                    arrowOrDot
             );
 
             assert prev.superstructVariable().isPresent();
@@ -221,12 +219,10 @@ public class PostfixExpressionConvertor extends AbstractConvertor<SSCParser.Post
         final SuperStruct ss = ssVar.superstruct();
         final String qualifiedMethodName = ss.qualifyName(unqualifiedMethodName);
 
-        final StringBuilder selfRef = new StringBuilder();
-        if (arrowOrDot == ArrowOrDot.Dot && !method.metadata().isPassedByCopy()) {
-            selfRef.append('&');
-        }
-        selfRef.append(
-                prev.expression()
+        final String selfRef = buildExpressionToPassToMethod(
+                prev.expression(),
+                method.metadata().isPassedByCopy(),
+                arrowOrDot
         );
 
         final String args = ctx.argumentExpressionList() != null
@@ -237,6 +233,23 @@ public class PostfixExpressionConvertor extends AbstractConvertor<SSCParser.Post
                 String.format("%s(%s%s)", qualifiedMethodName, selfRef, args),
                 method.returnType()
         );
+    }
+
+    private static String buildExpressionToPassToMethod(
+            final String expression,
+            final boolean isPassedByCopy,
+            final ArrowOrDot arrowOrDot
+    ) {
+        final String accessHelper;
+        if (arrowOrDot == ArrowOrDot.Dot && !isPassedByCopy) {
+            accessHelper = "&";
+        } else if (arrowOrDot == ArrowOrDot.Arrow && isPassedByCopy) {
+            accessHelper = "*";
+        } else {
+            accessHelper = "";
+        }
+
+        return accessHelper + expression;
     }
 
 
