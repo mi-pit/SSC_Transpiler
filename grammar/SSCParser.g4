@@ -910,6 +910,7 @@ superStructInterface
 
 superStructInterfaceMember
     : templateHeader? simpleDeclaration ';'
+    | templateDefinition
     ;
 
 // declaration specifiers followed by a single declarator

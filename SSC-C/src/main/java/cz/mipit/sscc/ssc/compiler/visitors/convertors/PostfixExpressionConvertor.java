@@ -29,6 +29,12 @@ public class PostfixExpressionConvertor extends AbstractConvertor<SSCParser.Post
         super(dispatcher, SSCParser.PostfixExpressionContext.class);
     }
 
+    // todo: add helpful hints
+    // instead of
+    //  `Superstruct 'String' has no field called "apend"`
+    // do
+    //  `Superstruct 'String' has no field called "apend"; did you mean "append"?`
+
     @Override
     public String convert(SSCParser.PostfixExpressionContext ctx) {
         final TypedExpression typedExpression = convertRecursive(ctx);
