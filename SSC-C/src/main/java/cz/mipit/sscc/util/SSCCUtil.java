@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.StringJoiner;
 import java.util.concurrent.atomic.AtomicLong;
@@ -374,6 +375,18 @@ public final class SSCCUtil {
         for (int i = 0; i < node.getChildCount(); i++) {
             _astPrint(node.getChild(i), parser, indentation + 1);
         }
+    }
+
+    public static Optional<String> superstructNameFromTypeSpecifier(
+            VisitorDispatcher dispatcher, SSCParser.TypeSpecifierContext type
+    ) {
+        if (type.templateDispatch() != null) {
+            return Optional.of(dispatcher.visit(type.templateDispatch()));
+        }
+        if (type.superStructSpecifier() != null) {
+            return Optional.of(dispatcher.visit(type.superStructSpecifier().Identifier()));
+        }
+        return Optional.empty();
     }
 
 

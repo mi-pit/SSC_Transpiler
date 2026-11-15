@@ -10,6 +10,7 @@ import org.antlr.v4.runtime.ParserRuleContext;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -71,7 +72,9 @@ public class PrimaryExpressionConvertor extends AbstractConvertor<SSCParser.Prim
             }
             // if not method, could still be field
         }
-        if (!superstruct.hasField(identText)) {
+        Objects.requireNonNull(identText);
+
+        if (!superstruct.findField(identText).isPresent()) {
             throw dispatcher.getSSCLanguageException(
                     "Superstruct '" + superstruct.name() + "' has no field called \"" + identText + "\"", designator
             );

@@ -42,8 +42,8 @@ public class Template {
         return List.copyOf(contexts);
     }
 
-    public class Closeable implements AutoCloseable, java.lang.Iterable<SSCParser.TemplateDefinitionContext> {
-        private Closeable() {
+    public class Open implements AutoCloseable, java.lang.Iterable<SSCParser.TemplateDefinitionContext> {
+        private Open() {
             replacementsFrame.ifPresent(dispatcher::pushReplacementsFrame);
             superstruct.ifPresent(ss -> dispatcher.state.pushSuperstruct(ss, null));
         }
@@ -60,8 +60,8 @@ public class Template {
         }
     }
 
-    public Closeable open() {
-        return new Closeable();
+    public Open open() {
+        return new Open();
     }
 
     public void addContext(SSCParser.TemplateDefinitionContext context) {

@@ -15,7 +15,6 @@ public class CustomDeclSpecConvertor extends AbstractConvertor<SSCParser.Superst
                     "Cannot use '" + dispatcher.getLiteral(ctx) + "' declaration specifier outside of a superstruct", ctx
             );
         }
-        // Todo? `return ""`
         return dispatcher.visitSuper(ctx);
     }
 }

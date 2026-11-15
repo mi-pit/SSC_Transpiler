@@ -120,6 +120,10 @@ Continue
     : 'continue'
     ;
 
+Copy
+    : 'copypass'
+    ;
+
 Default
     : 'default'
     ;
@@ -245,7 +249,8 @@ Static
     : 'static'
     ;
 
-StaticFunction
+// ssc
+StaticMethod
     : 'meta'
     ;
 

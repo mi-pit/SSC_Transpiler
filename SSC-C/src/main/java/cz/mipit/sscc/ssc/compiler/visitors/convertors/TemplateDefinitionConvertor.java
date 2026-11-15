@@ -77,7 +77,7 @@ public class TemplateDefinitionConvertor extends AbstractConvertor<SSCParser.Tem
             SSCParser.TemplateDefinitionContext templateDefinitionContext
     ) {
         if (templateDefinitionContext.functionDefinition() != null) {
-            return dispatcher.visit(
+            return dispatcher.getLiteral(
                     templateDefinitionContext
                             .functionDefinition()
                             .simpleDeclaration()
@@ -88,7 +88,7 @@ public class TemplateDefinitionConvertor extends AbstractConvertor<SSCParser.Tem
         }
         if (templateDefinitionContext.superStructInterface() != null) {
             // superStructInterface : Superstruct Identifier Interface '{' (functionHeader ';')+ '}'
-            return dispatcher.visit(
+            return dispatcher.getLiteral(
                     templateDefinitionContext
                             .superStructInterface()
                             .Identifier()
@@ -98,7 +98,7 @@ public class TemplateDefinitionConvertor extends AbstractConvertor<SSCParser.Tem
             // TODO: parse directDeclarator: (declarator)
             //  (not just here)
 
-            return dispatcher.visit(
+            return dispatcher.getLiteral(
                     templateDefinitionContext
                             .superStructSpecifier()
                             .Identifier()

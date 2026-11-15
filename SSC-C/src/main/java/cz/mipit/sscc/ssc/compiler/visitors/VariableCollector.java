@@ -152,18 +152,10 @@ public final class VariableCollector {
                 .stream()
                 .map(SSCParser.DeclarationSpecifierContext::typeSpecifier)
                 .filter(Objects::nonNull)
-                .map(type -> {
-                    if (type.templateDispatch() != null) {
-                        return dispatcher.visit(type.templateDispatch());
-                    }
-                    if (type.superStructSpecifier() != null) {
-                        return dispatcher.visit(type.superStructSpecifier().Identifier());
-                    }
-                    return null;
-                })
-                .filter(Objects::nonNull)
+                .map(type -> SSCCUtil.superstructNameFromTypeSpecifier(dispatcher, type))
+                .filter(Optional::isPresent)
+                .map(Optional::get)
                 .toList();
-
 
         collectLiteralVariable(dispatcher, declaratorsList, declSpecsLs);
         if (ssSpecs.isEmpty()) {
@@ -201,7 +193,6 @@ public final class VariableCollector {
             Main.logger.printDebug("Added typedef '" + typedeffedName + "' for superstruct '" + ssName + "'");
         }
     }
-
 
     private static void collectVariables(
             VisitorDispatcher dispatcher,

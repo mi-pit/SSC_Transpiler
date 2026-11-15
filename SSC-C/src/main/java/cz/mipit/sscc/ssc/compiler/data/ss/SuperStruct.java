@@ -198,7 +198,6 @@ public class SuperStruct {
         return Optional.empty();
     }
 
-
     public Optional<Field> findField(final String fieldName) {
         for (final Field field : fields()) {
             if (field.getName().equals(fieldName)) {
@@ -208,23 +207,19 @@ public class SuperStruct {
         return Optional.empty();
     }
 
-    public boolean hasField(final String fieldName) {
-        Objects.requireNonNull(fieldName);
-
-        return fields.stream().anyMatch(f -> fieldName.equals(f.getName()));
-    }
-
 
     @Override
     public String toString() {
         final String fields = this.fields.stream().map(Field::toString).collect(Collectors.joining("; "));
         final String methods = this.methods.stream().map(SuperstructMethod::toString).collect(Collectors.joining("; "));
+        final String templates = this.templates.stream().map(Template::toString).collect(Collectors.joining("; "));
         return String.format("""
                         SuperStruct: '%s'
                             fields:  %s
                             methods: %s
+                            tmpl methods: %s
                         """,
-                name, fields, methods
+                name, fields, methods, templates
         );
     }
 }

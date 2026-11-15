@@ -6,6 +6,7 @@ import cz.mipit.sscc.ssc.compiler.data.ss.Field;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperstructMethod;
 import cz.mipit.sscc.ssc.compiler.data.tmpl.Template;
+import cz.mipit.sscc.ssc.compiler.data.var.Pointer;
 import cz.mipit.sscc.ssc.compiler.data.var.SuperstructVariable;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.util.SSCCUtil;
@@ -22,6 +23,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.StringJoiner;
 
+@SuppressWarnings("OptionalUsedAsFieldOrParameterType")
 public class PostfixExpressionConvertor extends AbstractConvertor<SSCParser.PostfixExpressionContext> {
     private final Set<String> emittedMethodTemplates = new HashSet<>();
 
@@ -31,27 +33,230 @@ public class PostfixExpressionConvertor extends AbstractConvertor<SSCParser.Post
 
     @Override
     public String convert(SSCParser.PostfixExpressionContext ctx) {
-        /* Compound literals for some reason count as postfix expressions */
+        return convertRecursive(ctx).expression();
+    }
+
+    // TODO? have this for every convertor
+    private record TypedExpression(String expression, Optional<SuperstructVariable> superstructVariable) {
+        private TypedExpression(String expression, Optional<SuperstructVariable> superstructVariable) {
+            this.expression = Objects.requireNonNull(expression);
+            this.superstructVariable = Objects.requireNonNull(superstructVariable);
+        }
+    }
+
+    //    : primaryExpression
+    //    | '__extension__'? '(' typeName ')' '{' (initializerList ','?)? '}'
+    //    | postfixExpression '[' expression ']'
+    //    | postfixExpression '(' argumentExpressionList? ')'
+    //    | postfixExpression ('.' | '->') Identifier templateDispatchTypeArguments '(' argumentExpressionList? ')'
+    //    | postfixExpression ('.' | '->') Identifier '(' argumentExpressionList? ')'
+    //    | postfixExpression ('.' | '->') Identifier
+    //    | postfixExpression '++'
+    //    | postfixExpression '--'
+    //    ;
+    private TypedExpression convertRecursive(SSCParser.PostfixExpressionContext ctx) {
+        if (ctx.primaryExpression() != null) {
+            final String primaryExpr = dispatcher.visit(ctx.primaryExpression());
+            final Optional<SuperstructVariable> primarySSVar = getSuperstructPrimaryExpression(ctx);
+            return new TypedExpression(primaryExpr, primarySSVar);
+        }
+
+        /* compound literal */
         if (ctx.typeName() != null) {
-            /* postfixExpression.typeName implies compound literal */
             // TODO: check private fields?
-            return dispatcher.visitSuper(ctx);
+            return new TypedExpression(dispatcher.visitSuper(ctx), Optional.empty());
         }
 
-        final List<TerminalNode> nodes = ctx.children
-                .stream()
-                .filter(child ->
-                        child instanceof TerminalNode arrowOrDotNode
-                        && (arrowOrDotNode.getSymbol().getType() == SSCParser.Arrow
-                            || arrowOrDotNode.getSymbol().getType() == SSCParser.Dot))
-                .map(TerminalNode.class::cast)
-                .toList();
+        final TypedExpression prev = convertRecursive(ctx.postfixExpression());
 
-        if (!nodes.isEmpty()) {
-            return convertMethodCall(ctx, ArrowOrDot.fromCtx(nodes.getFirst()));
+        final Optional<SuperstructVariable> maybePrevSSVar = prev.superstructVariable();
+        if (maybePrevSSVar.isEmpty()) {
+            return new TypedExpression(
+                    prev.expression() + _getChildrenUntil(ctx.children, 1, -1),
+                    Optional.empty()
+            );
+        }
+        final SuperstructVariable ssVar = maybePrevSSVar.get();
+        final SuperStruct ss = ssVar.superstruct();
+
+        final Optional<ArrowOrDot> ad = ArrowOrDot.fromCtx(ctx);
+        if (ad.isEmpty()) {
+            return convertNonMethodCall(ctx, prev);
         }
 
-        return dispatcher.visitSuper(ctx);
+        assert (ctx.LeftParen() == null) == (ctx.RightParen() == null);
+        // field access
+        if (ctx.LeftParen() == null) {
+            return new TypedExpression(
+                    prev.expression() + _getChildrenUntil(ctx.children, 1, -1),
+                    Optional.empty() // todo (return value of free function)
+            );
+        }
+
+        final String unqualifiedMethodName = dispatcher.visit(ctx.Identifier());
+
+        final Optional<Field> maybeField = ss.findField(unqualifiedMethodName);
+        final boolean isAField = maybeField.isPresent();
+
+        final Optional<SuperstructMethod> maybeMethod = ss.findMethod(unqualifiedMethodName);
+        final boolean isAMethod = maybeMethod.isPresent();
+
+        final Optional<Template> maybeTmpl = ss.findTemplateMethod(unqualifiedMethodName);
+        final boolean isATemplateMethod = maybeTmpl.isPresent();
+
+        if (!isAField && !isAMethod && !isATemplateMethod) {
+            throw dispatcher.getSSCLanguageException(
+                    "Trying to access an undeclared superstruct member '"
+                    + ss.prettyName() + "::" + unqualifiedMethodName + "'",
+                    ctx.Identifier()
+            );
+        }
+        ensureExpressionPointerLevel(ssVar, ctx, ad.get());
+
+        if (isATemplateMethod) {
+            return template(ctx, prev, unqualifiedMethodName, ad.get(), maybeTmpl.get());
+        } else if (isAMethod) {
+            return method(ctx, prev, maybeMethod.get(), ad.get());
+        } else {
+            // field is a method (probably)
+            return new TypedExpression(
+                    prev.expression() + _getChildrenUntil(ctx.children, 1, -1),
+                    Optional.empty()
+            );
+        }
+    }
+
+    private TypedExpression template(
+            final SSCParser.PostfixExpressionContext ctx,
+            final TypedExpression prev,
+            final String methodName,
+            final ArrowOrDot arrowOrDot,
+            final Template template
+    ) {
+        final SSCParser.TemplateDispatchTypeArgumentsContext typeArgsCtx = ctx.templateDispatchTypeArguments();
+        try (final Template.Open tmpl = template.open()) {
+            /* is a function definition, therefore there's only one */
+            assert tmpl.iterator().hasNext();
+            final SSCParser.TemplateDefinitionContext tmplCtx = tmpl.iterator().next();
+            assert tmplCtx.functionDefinition() != null;
+
+            assert methodName.equals(template.name());
+
+            final String nameUnqualifiedMangled = TemplateDispatchConvertor.mangleFunctionName(methodName);
+            final String nameUnqualifiedTyped = TemplateDispatchConvertor.typeSpecifyTemplateName(
+                    nameUnqualifiedMangled,
+                    typeArgsCtx
+                            .typeArgument()
+                            .stream()
+                            .map(o -> TemplateDispatchConvertor.convertTypeArgumentToShorthand(dispatcher, o))
+                            .toList()
+            );
+
+            if (!emittedMethodTemplates.contains(nameUnqualifiedTyped)) {
+                emittedMethodTemplates.add(nameUnqualifiedTyped);
+                visitTemplate(
+                        tmplCtx,
+                        ctx.templateDispatchTypeArguments(),
+                        nameUnqualifiedTyped
+                );
+            }
+
+            final StringBuilder selfRef = new StringBuilder();
+            if (arrowOrDot == ArrowOrDot.Dot) {
+                selfRef.append('&');
+            }
+            selfRef.append(
+                    prev.expression()
+            );
+
+            assert prev.superstructVariable().isPresent();
+            final String nameQualified = prev
+                    .superstructVariable().get()
+                    .superstruct()
+                    .qualifyName(nameUnqualifiedTyped);
+
+            assert !selfRef.isEmpty();
+            final String args = ctx.argumentExpressionList() != null
+                    ? ", " + dispatcher.visit(ctx.argumentExpressionList()) + " "
+                    : "";
+
+            //    | postfixExpression ('.' | '->') Identifier templateDispatchTypeArguments '(' argumentExpressionList? ')'
+            //    | postfixExpression ('.' | '->') Identifier '(' argumentExpressionList? ')'
+            final SSCParser.DeclarationSpecifiersContext declSpecs = tmplCtx.functionDefinition()
+                    .simpleDeclaration()
+                    .declarationSpecifiers();
+            final List<Pointer> pointers = Pointer.fromDeclarator(
+                    dispatcher::visit,
+                    tmplCtx.functionDefinition().simpleDeclaration().declarator()
+            );
+            final Optional<SuperstructVariable> returnType = SuperstructMethod.getSuperstructReturnType(
+                    dispatcher, declSpecs, pointers
+            );
+            return new TypedExpression(
+                    String.format("%s(%s%s)", nameQualified, selfRef, args),
+                    returnType
+            );
+        } finally {
+            dispatcher.popReplacementsFrame();
+        }
+    }
+
+    private TypedExpression method(
+            final SSCParser.PostfixExpressionContext ctx,
+            final TypedExpression prev,
+            final SuperstructMethod method,
+            final ArrowOrDot arrowOrDot
+    ) {
+        final String unqualifiedMethodName = method.name();
+        assert prev.superstructVariable().isPresent();
+        final SuperstructVariable ssVar = prev.superstructVariable().get();
+        final SuperStruct ss = ssVar.superstruct();
+        final String qualifiedMethodName = ss.qualifyName(unqualifiedMethodName);
+
+        final StringBuilder selfRef = new StringBuilder();
+        if (arrowOrDot == ArrowOrDot.Dot) {
+            selfRef.append('&');
+        }
+        selfRef.append(
+                prev.expression()
+        );
+
+        final String args = ctx.argumentExpressionList() != null
+                ? ", " + dispatcher.visit(ctx.argumentExpressionList()) + " "
+                : "";
+
+        return new TypedExpression(
+                String.format("%s(%s%s)", qualifiedMethodName, selfRef, args),
+                method.returnType()
+        );
+    }
+
+
+    private TypedExpression convertNonMethodCall(
+            SSCParser.PostfixExpressionContext ctx,
+            TypedExpression prev
+    ) {
+        if (ctx.PlusPlus() != null || ctx.MinusMinus() != null) {
+            return new TypedExpression(dispatcher.visitSuper(ctx), prev.superstructVariable());
+        }
+
+        if (ctx.LeftParen() != null) {
+            return new TypedExpression(
+                    prev.expression() + _getChildrenUntil(ctx.children, 1, -1),
+                    Optional.empty()
+            );
+        }
+
+        if (ctx.LeftBracket() == null)
+            throw new AssertionError("Must be array access");
+
+        final Optional<SuperstructVariable> ss = prev
+                .superstructVariable()
+                .map(SuperstructVariable::dereference);
+        return new TypedExpression(
+                prev.expression() + _getChildrenUntil(ctx.children, 1, -1),
+                ss
+        );
     }
 
     //    : templateDispatch
@@ -110,15 +315,15 @@ public class PostfixExpressionConvertor extends AbstractConvertor<SSCParser.Post
         return method
                 .returnType()
                 .map(var -> {
-                    if (var.getPointers().isEmpty()) {
-                        throw dispatcher.getSSCLanguageException(
-                                // from clang: "cannot take the address of an rvalue of type 'struct …'"
-                                "Cannot call method on (cannot take the address of) an rvalue returned from `"
-                                + dispatcher.getLiteral(primaryExpression)
-                                + "`; consider introducing a variable",
-                                primaryExpression
-                        );
-                    }
+//                    if (var.getPointers().isEmpty()) {
+//                        throw dispatcher.getSSCLanguageException(
+//                                // from clang: "cannot take the address of an rvalue of type 'struct …'"
+//                                "Cannot call method on (cannot take the address of) an rvalue returned from `"
+//                                + dispatcher.getLiteral(primaryExpression)
+//                                + "`; consider introducing a variable",
+//                                primaryExpression
+//                        );
+//                    }
                     return var;
                 });
     }
@@ -134,7 +339,14 @@ public class PostfixExpressionConvertor extends AbstractConvertor<SSCParser.Post
                 default -> throw new IllegalStateException("Unknown ArrowOrDot: " + node.getSymbol().getType());
             };
         }
+
+        private static Optional<ArrowOrDot> fromCtx(SSCParser.PostfixExpressionContext ctx) {
+            return ctx.Arrow() != null ? Optional.of(Arrow)
+                    : ctx.Dot() != null ? Optional.of(Dot)
+                    : Optional.empty();
+        }
     }
+
 
     // postfixExpression
     //    : primaryExpression
@@ -238,7 +450,9 @@ public class PostfixExpressionConvertor extends AbstractConvertor<SSCParser.Post
         }
         final String methodName = dispatcher.visit(methodNameIdentifierNode);
 
-        final boolean isAField = superStruct.hasField(methodName);
+        Objects.requireNonNull(methodName);
+
+        final boolean isAField = superStruct.findField(methodName).isPresent();
 
         final Optional<SuperstructMethod> maybeMethod = superStruct.findMethod(methodName);
         final boolean isAMethod = maybeMethod.isPresent();
@@ -291,7 +505,7 @@ public class PostfixExpressionConvertor extends AbstractConvertor<SSCParser.Post
         selfRef.append(
                 Objects.requireNonNullElseGet(
                         ssVar.getIdentifier(),
-                        () -> _getChildrenUntil(ctx.children, primaryExpressionStopIndex.item)
+                        () -> _getChildrenUntil(ctx.children, 0, primaryExpressionStopIndex.item)
                 )
         );
 
@@ -320,7 +534,7 @@ public class PostfixExpressionConvertor extends AbstractConvertor<SSCParser.Post
                               Template template, String methodName, SuperStruct superStruct,
                               SuperstructVariable ssVar, Box<Integer> primaryExpressionStopIndex,
                               Box<Integer> currentChildIndex) {
-        try (final Template.Closeable c = template.open()) {
+        try (final Template.Open c = template.open()) {
             if (!(ctx.children.get(currentChildIndex.item) instanceof SSCParser.TemplateDispatchTypeArgumentsContext typeArgsCtx))
                 throw new AssertionError();
             currentChildIndex.item++;
@@ -341,7 +555,7 @@ public class PostfixExpressionConvertor extends AbstractConvertor<SSCParser.Post
                 emittedMethodTemplates.add(nameUnqualifiedTyped);
                 visitTemplate(
                         c.iterator().next(/* is a function definition, therefore there's only one */),
-                        ctx.templateDispatchTypeArguments().getFirst(),
+                        ctx.templateDispatchTypeArguments(),
                         nameUnqualifiedTyped
                 );
             }
@@ -353,7 +567,7 @@ public class PostfixExpressionConvertor extends AbstractConvertor<SSCParser.Post
             selfRef.append(
                     Objects.requireNonNullElseGet(
                             ssVar.getIdentifier(),
-                            () -> _getChildrenUntil(ctx.children, primaryExpressionStopIndex.item)
+                            () -> _getChildrenUntil(ctx.children, 0, primaryExpressionStopIndex.item)
                     )
             );
 
@@ -411,11 +625,11 @@ public class PostfixExpressionConvertor extends AbstractConvertor<SSCParser.Post
         final String funcDef = dispatcher.visit(next.functionDefinition());
 
         dispatcher.removeTerminalReplacement(methodNameIdentifier);
-        dispatcher.popReplacementsFrame();
 
         dispatcher.addExternalDeclarationToEmitBefore(funcDef);
     }
 
+    // todo
     private String getFieldAccessOrThrowIfPrivate(SSCParser.PostfixExpressionContext ctx, SuperStruct superStruct, String methodName) {
         final Optional<Field> mField = superStruct.findField(methodName);
         assert mField.isPresent();
@@ -439,16 +653,18 @@ public class PostfixExpressionConvertor extends AbstractConvertor<SSCParser.Post
         return false;
     }
 
-    private String _getChildrenUntil(List<ParseTree> children, int stopIdx) {
+    private String _getChildrenUntil(List<ParseTree> children, int startIdx, int stopIdx) {
+        if (stopIdx < 0)
+            stopIdx = children.size() - 1;
         assert stopIdx >= 0 && stopIdx < children.size();
 
         final StringBuilder s = new StringBuilder();
-        for (int i = 0; i <= stopIdx; ++i) {
+        for (int i = startIdx; i <= stopIdx; ++i) {
             s.append(
                     dispatcher.visit(children.get(i))
             );
         }
-        return s + "";
+        return s.toString();
     }
 
     private String getFinalExpression(
@@ -483,7 +699,7 @@ public class PostfixExpressionConvertor extends AbstractConvertor<SSCParser.Post
     ) {
         if (ctx.typeName() != null)
             throw new AssertionError("type name must not be null");
-        if (ctx.Arrow().isEmpty() && ctx.Dot().isEmpty())
+        if (ctx.Arrow() == null && ctx.Dot() == null)
             throw new AssertionError("there must be an arrow or a dot");
 
         if (ctx.children.isEmpty())

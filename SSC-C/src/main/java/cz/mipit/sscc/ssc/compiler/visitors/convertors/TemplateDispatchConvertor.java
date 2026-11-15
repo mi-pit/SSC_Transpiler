@@ -59,7 +59,7 @@ public class TemplateDispatchConvertor extends AbstractConvertor<SSCParser.Templ
         }
         alreadyEmitted.add(nameTypeResolved);
 
-        try (final Template.Closeable tmplCtxs = tmpl.open()) {
+        try (final Template.Open tmplCtxs = tmpl.open()) {
             for (final SSCParser.TemplateDefinitionContext tmplContext : tmplCtxs) {
                 convertAndEmit(ctx, tmplContext, typeArgs, nameRaw, nameTypeResolved);
             }

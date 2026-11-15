@@ -6,6 +6,7 @@ import cz.mipit.sscc.ssc.compiler.data.FunctionSSCData;
 import cz.mipit.sscc.ssc.compiler.data.var.Pointer;
 import cz.mipit.sscc.ssc.compiler.data.var.SuperstructVariable;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
+import cz.mipit.sscc.util.SSCCUtil;
 import cz.mipit.sscc.util.annotations.Nullable;
 import org.antlr.v4.runtime.ParserRuleContext;
 
@@ -70,7 +71,7 @@ public class SuperstructMethod {
                         dispatcher,
                         headerCtx.declarationSpecifiers(),
                         Pointer.fromDeclarator(dispatcher::visit, headerCtx.declarator())
-                ),
+                ).orElse(null),
                 headerCtx
         );
     }
@@ -93,30 +94,35 @@ public class SuperstructMethod {
                         dispatcher,
                         context.simpleDeclaration().declarationSpecifiers(),
                         Pointer.fromDeclarator(dispatcher::visit, context.simpleDeclaration().declarator())
-                ),
+                ).orElse(null),
                 context);
     }
 
-    private static SuperstructVariable getSuperstructReturnType(
+    public static Optional<SuperstructVariable> getSuperstructReturnType(
             final VisitorDispatcher dispatcher,
             final SSCParser.DeclarationSpecifiersContext declarationSpecifiers,
             final List<Pointer> pointers
     ) {
         assert declarationSpecifiers != null;
-        return declarationSpecifiers
-                .declarationSpecifier()
-                .stream()
-                .map(SSCParser.DeclarationSpecifierContext::typeSpecifier)
-                .filter(Objects::nonNull)
-                .map(SSCParser.TypeSpecifierContext::superStructSpecifier)
-                .filter(Objects::nonNull)
-                .map(SSCParser.SuperStructSpecifierContext::Identifier)
-                .map(dispatcher::visit)
-                .map(dispatcher.state::getSuperstruct)
-                .filter(Objects::nonNull)
-                .map(ss -> new SuperstructVariable(ss, pointers, null))
-                .findFirst()
-                .orElse(null);
+        final List<SSCParser.DeclarationSpecifierContext> declSpecs = declarationSpecifiers.declarationSpecifier();
+        for (final SSCParser.DeclarationSpecifierContext declSpecCtx : declSpecs) {
+            final SSCParser.TypeSpecifierContext typeSpecifier = declSpecCtx.typeSpecifier();
+            if (typeSpecifier == null) {
+                continue;
+            }
+
+            final Optional<String> maybeSSName = SSCCUtil.superstructNameFromTypeSpecifier(dispatcher, typeSpecifier);
+            if (maybeSSName.isEmpty()) {
+                continue;
+            }
+            final String ssName = maybeSSName.get();
+            final SuperStruct ss = dispatcher.state.getSuperstruct(ssName);
+            if (ss != null) {
+                final SuperstructVariable var = new SuperstructVariable(ss, pointers, null);
+                return Optional.of(var);
+            }
+        }
+        return Optional.empty();
     }
 
     public String header() {

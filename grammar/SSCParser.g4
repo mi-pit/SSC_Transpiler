@@ -218,18 +218,15 @@ genericAssociation
 
 // ISO C: postfix-expression (6.5.3.1)
 postfixExpression
-    : (
-        primaryExpression
-         | '__extension__'? '(' typeName ')' '{' (initializerList ','?)? '}'
-    ) (
-        '[' expression ']'
-         | '(' argumentExpressionList? ')'                           /* function call */
-         | ('.' | '->')  Identifier templateDispatchTypeArguments '(' argumentExpressionList? ')' // SSC: superstruct method template call
-         | ('.' | '->')  Identifier '(' argumentExpressionList? ')'  // SSC: superstruct method call
-         | ('.' | '->')  Identifier                                  /* Attribute access (plain C) */
-         | '++'
-         | '--'
-    )*
+    : primaryExpression
+    | '__extension__'? '(' typeName ')' '{' (initializerList ','?)? '}'
+    | postfixExpression '[' expression ']'
+    | postfixExpression '(' argumentExpressionList? ')'
+    | postfixExpression ('.' | '->') Identifier templateDispatchTypeArguments '(' argumentExpressionList? ')'
+    | postfixExpression ('.' | '->') Identifier '(' argumentExpressionList? ')'
+    | postfixExpression ('.' | '->') Identifier
+    | postfixExpression '++'
+    | postfixExpression '--'
     ;
 
 templateDispatchTypeArguments
@@ -390,7 +387,8 @@ declarationSpecifier
 superstructMemberDeclarationSpecifier
     : Pure
     | Private
-    | StaticFunction
+    | StaticMethod
+    | Copy
     ;
 
 // ISO C: init-declarator-list (6.7.1)

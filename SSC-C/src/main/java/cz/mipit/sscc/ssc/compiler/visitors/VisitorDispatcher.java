@@ -135,14 +135,14 @@ public class VisitorDispatcher extends FormattingConvertor {
             }
 
             case Token.EOF,
-                 SSCParser.StaticFunction,
+                 SSCParser.StaticMethod,
                  SSCParser.Pure,
-                 SSCParser.Private -> "";
+                 SSCParser.Private,
+                 SSCParser.Copy -> "";
 
             case SSCParser.Superstruct -> "struct";
             case SSCParser.FlagsSet -> "enum";
 
-            //case SSCParser.Then -> "?";
             case SSCParser.Nulptr -> "nullptr";
 
             default -> node.getText();

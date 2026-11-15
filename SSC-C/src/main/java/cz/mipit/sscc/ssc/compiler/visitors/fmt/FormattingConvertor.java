@@ -275,17 +275,17 @@ public class FormattingConvertor extends BaseConvertorVisitor {
                         ssTerminal,
                         ident,
                         intfcTerminal,
-                        getNamespaceBlock(() -> convertFunctionHeaderContexts(ctx.superStructInterfaceMember()))
+                        getNamespaceBlock(() -> convertSuperstructInterfaceMemberContexts(ctx.superStructInterfaceMember()))
                 );
     }
 
     // attributeSpecifierSequence? declarationSpecifiers? declarator
-    private List<String> convertFunctionHeaderContexts(
+    private List<String> convertSuperstructInterfaceMemberContexts(
             List<SSCParser.SuperStructInterfaceMemberContext> functionHeaderContexts
     ) {
         enum SSCSpecifier {
             NONE,
-            PURE, PRIVATE, STATIC,
+            PURE, PRIVATE, STATIC, COPYPASS,
             ;
 
             static SSCSpecifier from(SSCParser.DeclarationSpecifierContext declSpec) {
@@ -295,7 +295,7 @@ public class FormattingConvertor extends BaseConvertorVisitor {
 
                 final SSCParser.SuperstructMemberDeclarationSpecifierContext fnSpec =
                         declSpec.superstructMemberDeclarationSpecifier();
-                if (fnSpec.StaticFunction() != null) {
+                if (fnSpec.StaticMethod() != null) {
                     return STATIC;
                 }
                 if (fnSpec.Pure() != null) {
