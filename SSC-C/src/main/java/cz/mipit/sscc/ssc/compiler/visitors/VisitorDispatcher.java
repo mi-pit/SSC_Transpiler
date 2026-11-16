@@ -136,10 +136,10 @@ public class VisitorDispatcher extends FormattingConvertor {
             }
 
             case Token.EOF,
-                 SSCParser.StaticMethod,
+                 SSCParser.Classwide,
                  SSCParser.Pure,
                  SSCParser.Private,
-                 SSCParser.Copy -> "";
+                 SSCParser.CopyPass -> "";
 
             case SSCParser.Superstruct -> "struct";
             case SSCParser.FlagsSet -> "enum";

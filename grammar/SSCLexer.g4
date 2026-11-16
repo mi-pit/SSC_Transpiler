@@ -120,7 +120,7 @@ Continue
     : 'continue'
     ;
 
-Copy
+CopyPass
     : 'copypass'
     ;
 
@@ -250,7 +250,7 @@ Static
     ;
 
 // ssc
-StaticMethod
+Classwide
     : 'meta'
     ;
 

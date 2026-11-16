@@ -300,7 +300,7 @@ public class FormattingConvertor extends BaseConvertorVisitor {
 
                 final SSCParser.SuperstructMemberDeclarationSpecifierContext fnSpec =
                         declSpec.superstructMemberDeclarationSpecifier();
-                if (fnSpec.StaticMethod() != null) {
+                if (fnSpec.Classwide() != null) {
                     return STATIC;
                 }
                 if (fnSpec.Pure() != null) {
@@ -308,6 +308,9 @@ public class FormattingConvertor extends BaseConvertorVisitor {
                 }
                 if (fnSpec.Private() != null) {
                     return PRIVATE;
+                }
+                if (fnSpec.CopyPass() != null) {
+                    return COPYPASS;
                 }
 
                 return NONE;

@@ -24,13 +24,13 @@ public record FunctionSSCData(
                 isCopy,
                 isPrivate = isMeta = isPure = isCopy = false;
         for (SSCParser.SuperstructMemberDeclarationSpecifierContext declSpec : declSpecs) {
-            if (declSpec.StaticMethod() != null) {
+            if (declSpec.Classwide() != null) {
                 isMeta = true;
             } else if (declSpec.Private() != null) {
                 isPrivate = true;
             } else if (declSpec.Pure() != null) {
                 isPure = true;
-            } else if (declSpec.Copy() != null) {
+            } else if (declSpec.CopyPass() != null) {
                 isCopy = true;
             }
         }

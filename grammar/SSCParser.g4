@@ -387,8 +387,8 @@ declarationSpecifier
 superstructMemberDeclarationSpecifier
     : Pure
     | Private
-    | StaticMethod
-    | Copy
+    | Classwide
+    | CopyPass
     ;
 
 // ISO C: init-declarator-list (6.7.1)
