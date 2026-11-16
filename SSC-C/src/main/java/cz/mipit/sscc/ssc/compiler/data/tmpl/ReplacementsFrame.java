@@ -1,9 +1,10 @@
 package cz.mipit.sscc.ssc.compiler.data.tmpl;
 
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.Map;
 
-public class ReplacementsFrame {
+public class ReplacementsFrame implements Iterable<Map.Entry<String, String>> {
     private final Map<String, String> replacements = new HashMap<>();
 
     public boolean containsKey(String key) {
@@ -26,5 +27,10 @@ public class ReplacementsFrame {
     @Override
     public String toString() {
         return "ReplacementsFrame{" + replacements + '}';
+    }
+
+    @Override
+    public Iterator<Map.Entry<String, String>> iterator() {
+        return replacements.entrySet().iterator();
     }
 }

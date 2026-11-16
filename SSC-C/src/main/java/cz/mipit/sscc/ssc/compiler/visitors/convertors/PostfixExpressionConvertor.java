@@ -304,7 +304,7 @@ public class PostfixExpressionConvertor extends AbstractConvertor<SSCParser.Post
             final Optional<SuperstructMethod> mMethod = ss.findMethod(methodName);
             if (mMethod.isEmpty()) {
                 throw dispatcher.getSSCLanguageException(
-                        "Superstruct '" + ssName + "' has no method called '" + methodName + "'",
+                        "Superstruct '" + ss.prettyName() + "' has no method called '" + methodName + "'",
                         primaryExpression
                 );
             }

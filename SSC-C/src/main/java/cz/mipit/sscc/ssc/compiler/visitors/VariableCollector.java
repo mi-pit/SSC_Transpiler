@@ -9,6 +9,7 @@ import cz.mipit.sscc.ssc.compiler.data.var.SuperstructVariable;
 import cz.mipit.sscc.ssc.compiler.data.var.Typedef;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.AbstractConvertor;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.Convertor;
+import cz.mipit.sscc.ssc.exceptions.SSCTranspilerException;
 import cz.mipit.sscc.util.Either;
 import cz.mipit.sscc.util.SSCCUtil;
 import org.antlr.v4.runtime.ParserRuleContext;
@@ -17,6 +18,7 @@ import org.antlr.v4.runtime.tree.TerminalNode;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 public final class VariableCollector {
     private VariableCollector() { /* utility class */ }
@@ -216,15 +218,15 @@ public final class VariableCollector {
         for (final SSCParser.DeclaratorContext declarator : declarators) {
             if (!declarator.directDeclarator().parameterTypeList().isEmpty()) {
                 // Function declaration
-                continue;
+                continue; // TODO: collect as a free-function ss-var and search when calling (postfix)
             }
 
             final Optional<SuperstructVariable> mapped = ssNameOrTypedef.map(
                     ssName -> tryCreateSuperstructVariableFromDeclarator(
                             dispatcher,
-                            Optional.ofNullable(dispatcher.state.getSuperstruct(ssName))
-                                    .orElseThrow(() -> dispatcher.getSSCLanguageException(
-                                            "No such superstruct", declSpecsCtx
+                            nonNull(dispatcher.state.getSuperstruct(ssName),
+                                    () -> dispatcher.getSSCLanguageException(
+                                            "No superstruct named '" + ssName + "'", declSpecsCtx
                                     )),
                             declarator
                     ),
@@ -235,6 +237,13 @@ public final class VariableCollector {
                     dispatcher.state.addSuperstructVariable(v, declarator)
             );
         }
+    }
+
+    private static <T> T nonNull(T obj, Supplier<SSCTranspilerException> exceptionSupplier) {
+        if (obj != null) {
+            return obj;
+        }
+        throw exceptionSupplier.get();
     }
 
     private static Optional<SuperstructVariable> tryCreateSuperstructVariableFromDeclarator(

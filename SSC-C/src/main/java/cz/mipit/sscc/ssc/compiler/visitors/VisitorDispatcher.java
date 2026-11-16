@@ -327,15 +327,14 @@ public class VisitorDispatcher extends FormattingConvertor {
         return replacementsStack.peek();
     }
 
+    public List<ReplacementsFrame> getReplacementsStack() {
+        return List.copyOf(replacementsStack);
+    }
+
 
     public void addReplacements(Map<String, String> typeArgMap) {
         assert replacementsStack.peek() != null;
         replacementsStack.peek().putAll(typeArgMap);
-    }
-
-    public void addReplacement(String key, String value) {
-        assert replacementsStack.peek() != null;
-        replacementsStack.peek().put(key, value);
     }
 
 

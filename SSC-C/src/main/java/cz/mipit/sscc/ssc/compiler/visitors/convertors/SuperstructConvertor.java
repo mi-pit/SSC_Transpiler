@@ -3,33 +3,39 @@ package cz.mipit.sscc.ssc.compiler.visitors.convertors;
 import antlr.ssc.SSCParser;
 import cz.mipit.sscc.Main;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
+import cz.mipit.sscc.ssc.compiler.data.tmpl.ReplacementsFrame;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
+import org.antlr.v4.runtime.tree.TerminalNode;
 
+import java.util.Map;
 import java.util.Objects;
+import java.util.StringJoiner;
 
 public class SuperstructConvertor extends AbstractConvertor<SSCParser.SuperStructSpecifierContext> {
-    //private final Map<SuperStruct, SSCParser.SuperStructSpecifierContext> superstructContexts = new HashMap<>();
-
     public SuperstructConvertor(VisitorDispatcher dispatcher) {
         super(dispatcher, SSCParser.SuperStructSpecifierContext.class);
     }
 
     @Override
     public String convert(SSCParser.SuperStructSpecifierContext ctx) {
-        final String thisSSName = dispatcher.visit(ctx.Identifier());
+        final TerminalNode identifier = ctx.Identifier();
+        final String thisSSName = dispatcher.visit(identifier);
+        final String prettyName = getPrettyName(identifier);
 
-        dispatcher.state.registerSuperstructIfNotDefined(thisSSName, dispatcher.getLiteral(ctx.Identifier()), ctx);
+        dispatcher.state.registerSuperstructIfNotDefined(
+                thisSSName,
+                prettyName,
+                ctx
+        );
 
         if (ctx.superStructBody() == null) {
             return dispatcher.visitSuper(ctx);
         }
-        Main.logger.printDebug("Entering Superstruct Body");
 
         final SuperStruct superStruct = Objects.requireNonNull(
                 dispatcher.state.getSuperstruct(thisSSName)
         );
-
-        //superstructContexts.put(superStruct, ctx);
+        Main.logger.printDebug("Entering superstruct body: " + superStruct.prettyName());
 
         dispatcher.state.pushSuperstruct(superStruct, ctx);
 
@@ -94,5 +100,20 @@ public class SuperstructConvertor extends AbstractConvertor<SSCParser.SuperStruc
         assert superStruct.isComplete();
 
         return structDeclaration;
+    }
+
+    private String getPrettyName(TerminalNode identifier) {
+        final String literal = dispatcher.getLiteral(identifier);
+        final StringBuilder builder = new StringBuilder(literal);
+        final StringJoiner tmplJoiner = new StringJoiner(", ", "<", ">");
+        if (dispatcher.state.isInATemplate()) {
+            for (final ReplacementsFrame replacementFrame : dispatcher.getReplacementsStack()) {
+                for (final Map.Entry<String, String> repl : replacementFrame) {
+                    tmplJoiner.add(repl.getKey());
+                }
+            }
+        }
+        builder.append(tmplJoiner);
+        return builder.toString();
     }
 }

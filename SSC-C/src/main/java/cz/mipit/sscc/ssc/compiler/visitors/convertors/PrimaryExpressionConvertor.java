@@ -78,7 +78,8 @@ public class PrimaryExpressionConvertor extends AbstractConvertor<SSCParser.Prim
 
         if (superstruct.findField(identText).isEmpty()) {
             throw dispatcher.getSSCLanguageException(
-                    "Superstruct '" + superstruct.name() + "' has no field called \"" + identText + "\"", designator
+                    "Superstruct '" + superstruct.prettyName() + "' has no field called \"" + identText + "\"",
+                    designator
             );
         }
 
@@ -152,7 +153,7 @@ public class PrimaryExpressionConvertor extends AbstractConvertor<SSCParser.Prim
             );
         }
 
-        verifyStaticCall(ctx, superstruct, superstructName, superstructMethodName);
+        verifyStaticCall(ctx, superstruct, superstructMethodName);
 
         return superstruct.qualifyName(superstructMethodName);
     }
@@ -160,16 +161,12 @@ public class PrimaryExpressionConvertor extends AbstractConvertor<SSCParser.Prim
     private void verifyStaticCall(
             final ParserRuleContext ctx,
             final SuperStruct superstruct,
-            final String className,
             final String methodName
     ) {
-        if (!className.equals(superstruct.name()))
-            throw new AssertionError();
-
         final Optional<SuperstructMethod> maybeMethod = superstruct.findMethod(methodName);
         if (maybeMethod.isEmpty()) {
             throw dispatcher.getSSCLanguageException(
-                    "Superstruct '" + className
+                    "Superstruct '" + superstruct.prettyName()
                     + "' has no method called '" + methodName
                     + "'",
                     ctx
@@ -181,7 +178,7 @@ public class PrimaryExpressionConvertor extends AbstractConvertor<SSCParser.Prim
             Main.logger.printDebug(() -> "Method '" + methodName + "' is private. Going to check if it may be used here...");
 
             final Optional<SuperStruct> maybeCurrentSS = dispatcher.state.currentSuperstruct();
-            final boolean isntInsideThatSS = maybeCurrentSS.isEmpty() || !maybeCurrentSS.get().name().equals(className);
+            final boolean isntInsideThatSS = maybeCurrentSS.isEmpty() || !maybeCurrentSS.get().name().equals(superstruct.name());
 
             if (isntInsideThatSS) {
                 throw dispatcher.getSSCLanguageException(

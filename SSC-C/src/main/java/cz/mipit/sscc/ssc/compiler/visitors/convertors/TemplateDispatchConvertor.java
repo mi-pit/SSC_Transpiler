@@ -107,7 +107,8 @@ public class TemplateDispatchConvertor extends AbstractConvertor<SSCParser.Templ
                         .toList()
         );
 
-        dispatcher.addReplacement(nameRaw, nameTypeResolved);
+        final TerminalNode identifier = templateContextToIdentifier(tmplContext);
+        dispatcher.addTerminalReplacement(identifier, nameTypeResolved);
         Main.logger.printDebug(() -> "\tAdded identifier replacement: `" + nameRaw
                                      + "` -> `" + nameTypeResolved + "`");
 
@@ -117,7 +118,8 @@ public class TemplateDispatchConvertor extends AbstractConvertor<SSCParser.Templ
 
         dispatcher.addExternalDeclarationToEmitBefore(tmplConverted);
 
-        Main.logger.printDebug(() -> "\tRemoved identifier replacement: `" + nameRaw + "`");
+        dispatcher.removeTerminalReplacement(identifier);
+        Main.logger.printDebug(() -> "\tRemoved identifier replacement: `" + dispatcher.getLiteral(identifier) + "`");
         dispatcher.popReplacementsFrame();
     }
 
@@ -129,6 +131,17 @@ public class TemplateDispatchConvertor extends AbstractConvertor<SSCParser.Templ
         } else {
             assert tmplContext.superStructSpecifier() != null;
             return dispatcher.visit(tmplContext.superStructSpecifier());
+        }
+    }
+
+    private TerminalNode templateContextToIdentifier(SSCParser.TemplateDefinitionContext tmplContext) {
+        if (tmplContext.functionDefinition() != null) {
+            return SSCCUtil.getIdentifierFromDeclarator(tmplContext.functionDefinition().simpleDeclaration().declarator());
+        } else if (tmplContext.superStructInterface() != null) {
+            return tmplContext.superStructInterface().Identifier();
+        } else {
+            assert tmplContext.superStructSpecifier() != null;
+            return tmplContext.superStructSpecifier().Identifier();
         }
     }
 
