@@ -6,6 +6,8 @@ import cz.mipit.sscc.Main;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.data.tmpl.ReplacementsFrame;
 import cz.mipit.sscc.ssc.compiler.data.tmpl.Template;
+import cz.mipit.sscc.ssc.compiler.visitors.collectors.Collector;
+import cz.mipit.sscc.ssc.compiler.visitors.collectors.VariableCollection;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.Convertor;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.CustomDeclSpecConvertor;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.FlagsConvertor;
@@ -27,7 +29,6 @@ import cz.mipit.sscc.ssc.compiler.visitors.fmt.FormattingConvertor;
 import cz.mipit.sscc.util.SSCCUtil;
 import cz.mipit.sscc.util.VisitorInput;
 import cz.mipit.sscc.util.annotations.Nullable;
-import cz.mipit.sscc.util.collection.builder.ListBuilder;
 import org.antlr.v4.runtime.ParserRuleContext;
 import org.antlr.v4.runtime.Token;
 import org.antlr.v4.runtime.tree.ParseTree;
@@ -56,7 +57,10 @@ public class VisitorDispatcher extends FormattingConvertor {
     private final Deque<ReplacementsFrame> replacementsStack = new ArrayDeque<>();
     private final Map<TerminalNode, String> terminalReplacements = new HashMap<>();
 
-    private final Map<Class<? extends ParserRuleContext>, Convertor<? extends ParserRuleContext>> convertors;
+    private final Map<Class<? extends ParserRuleContext>, Convertor<? extends ParserRuleContext>> convertors =
+            new HashMap<>();
+    private final Map<Class<? extends ParserRuleContext>, Collector<? extends ParserRuleContext>> collectors =
+            new HashMap<>();
 
 
     public VisitorDispatcher(VisitorInput input) {
@@ -64,9 +68,10 @@ public class VisitorDispatcher extends FormattingConvertor {
 
         state = new CompilerState(input.symbolTable(), this);
 
-        final List<Convertor<? extends ParserRuleContext>> convertorsList = ListBuilder
-                .from(VariableCollector.collectors(this))
-                .plusMany(
+        final List<Collector<? extends ParserRuleContext>> collectorsList = VariableCollection.collectors(this);
+
+        final List<Convertor<? extends ParserRuleContext>> convertorsList = List
+                .of(
                         new TypeSpecifierConvertor(this),
 
                         new PostfixExpressionConvertor(this),
@@ -88,10 +93,13 @@ public class VisitorDispatcher extends FormattingConvertor {
 
                         new TemplateDispatchConvertor(this),
                         new TemplateDefinitionConvertor(this)
-                )
-                .build();
+                );
 
-        convertors = new HashMap<>();
+        for (final Collector<? extends ParserRuleContext> collector : collectorsList) {
+            if (collectors.put(collector.getContextClass(), collector) != null) {
+                throw new IllegalStateException("Duplicate collector found for " + collector.getContextClass());
+            }
+        }
 
         for (final Convertor<? extends ParserRuleContext> convertor : convertorsList) {
             if (convertors.put(convertor.getContextClass(), convertor) != null) {
@@ -108,11 +116,19 @@ public class VisitorDispatcher extends FormattingConvertor {
         }
 
         final Class<? extends ParserRuleContext> treeClass = prc.getClass();
-        if (!convertors.containsKey(treeClass)) {
-            return visitSuper(tree);
+
+        final String result;
+        if (convertors.containsKey(treeClass)) {
+            result = applyConvertor(convertors.get(treeClass), prc);
+        } else {
+            result = visitSuper(tree);
         }
 
-        return applyConvertor(convertors.get(treeClass), prc);
+        if (collectors.containsKey(treeClass)) {
+            applyCollector(collectors.get(treeClass), prc);
+        }
+
+        return result;
     }
 
     @Override
@@ -165,6 +181,21 @@ public class VisitorDispatcher extends FormattingConvertor {
                                      + ctx.getClass() + "' using convertor of class '" + cnvClass + "'");
 
         return convertor.convert(cnvClass.cast(ctx));
+    }
+
+    private <T extends ParserRuleContext> void applyCollector(
+            final Collector<T> collector,
+            final ParserRuleContext ctx
+    ) {
+        final Class<T> cnvClass = collector.getContextClass();
+
+        if (ctx.getClass() != cnvClass)
+            throw new AssertionError("Trying to collect '"
+                                     + ctx.getClass() + "' using collector of class '" + cnvClass + "'");
+
+        collector.collect(
+                cnvClass.cast(ctx)
+        );
     }
 
     @Override

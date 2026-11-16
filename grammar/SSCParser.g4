@@ -381,6 +381,7 @@ declarationSpecifier
     | functionSpecifier
     | alignmentSpecifier
     | superstructMemberDeclarationSpecifier // SSC
+    | 'manual'
     ;
 
 // SSC: declaration specifier for superstruct members
@@ -448,8 +449,12 @@ typeSpecifier
 
 // SSC: superstruct
 superStructSpecifier
-    : Superstruct Identifier {this.RegisterSuperstructAsType();} '{' superStructBody '}'
+    : superstructDestructorSpecifier? Superstruct Identifier {this.RegisterSuperstructAsType();} '{' superStructBody '}'
     | Superstruct Identifier
+    ;
+
+superstructDestructorSpecifier
+    : 'autodestroy' '=' Identifier '(' argumentExpressionList? ')'
     ;
 
 // SSC

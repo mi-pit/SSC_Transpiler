@@ -31,8 +31,9 @@ public final class ListBuilder<T>
                 .plusMany(copyOf);
     }
 
-    public static <T> ListBuilder<T> with(T item) {
-        return new ListBuilder<T>().plus(item);
+    @SafeVarargs
+    public static <T> ListBuilder<T> with(T... item) {
+        return new ListBuilder<T>().plusMany(item);
     }
 
     public static <T> ListBuilder<T> empty() {

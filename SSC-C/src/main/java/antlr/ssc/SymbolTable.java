@@ -91,6 +91,8 @@ public class SymbolTable {
         define(createSymbol("private",  TypeClassification.FunctionSpecifier_));
         define(createSymbol("meta",     TypeClassification.FunctionSpecifier_));
         define(createSymbol("copypass", TypeClassification.FunctionSpecifier_));
+        define(createSymbol("autodestroy",  TypeClassification.StorageClassSpecifier_));
+        define(createSymbol("manual",       TypeClassification.StorageClassSpecifier_));
 
         define(createSymbol("inline",       TypeClassification.FunctionSpecifier_));
         define(createSymbol("__inline__",   TypeClassification.FunctionSpecifier_));

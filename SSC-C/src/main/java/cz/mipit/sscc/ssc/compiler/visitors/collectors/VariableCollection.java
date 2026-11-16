@@ -1,4 +1,4 @@
-package cz.mipit.sscc.ssc.compiler.visitors;
+package cz.mipit.sscc.ssc.compiler.visitors.collectors;
 
 import antlr.ssc.SSCParser;
 import cz.mipit.sscc.Main;
@@ -7,8 +7,7 @@ import cz.mipit.sscc.ssc.compiler.data.var.LiteralVariable;
 import cz.mipit.sscc.ssc.compiler.data.var.Pointer;
 import cz.mipit.sscc.ssc.compiler.data.var.SuperstructVariable;
 import cz.mipit.sscc.ssc.compiler.data.var.Typedef;
-import cz.mipit.sscc.ssc.compiler.visitors.convertors.AbstractConvertor;
-import cz.mipit.sscc.ssc.compiler.visitors.convertors.Convertor;
+import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.ssc.exceptions.SSCTranspilerException;
 import cz.mipit.sscc.util.Either;
 import cz.mipit.sscc.util.SSCCUtil;
@@ -20,27 +19,25 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
 
-public final class VariableCollector {
-    private VariableCollector() { /* utility class */ }
+public final class VariableCollection {
+    private VariableCollection() { /* utility class */ }
 
-    public static List<Convertor<? extends ParserRuleContext>> collectors(final VisitorDispatcher dis) {
+    public static List<Collector<? extends ParserRuleContext>> collectors(final VisitorDispatcher dis) {
         return List.of(
                 new DeclarationCollector(dis),
                 new ParameterCollector(dis)
         );
     }
 
-    private static class ParameterCollector extends AbstractConvertor<SSCParser.ParameterDeclarationContext> {
+    private static class ParameterCollector extends AbstractCollector<SSCParser.ParameterDeclarationContext> {
         private ParameterCollector(VisitorDispatcher dispatcher) {
             super(dispatcher, SSCParser.ParameterDeclarationContext.class);
         }
 
         @Override
-        public String convert(SSCParser.ParameterDeclarationContext ctx) {
-            final String s = dispatcher.visitSuper(ctx);
+        public void collect(SSCParser.ParameterDeclarationContext ctx) {
             if (!dispatcher.state.inAnInterface)
                 _collect(ctx);
-            return s;
         }
 
         private void _collect(SSCParser.ParameterDeclarationContext ctx) {
@@ -62,19 +59,13 @@ public final class VariableCollector {
         }
     }
 
-    private static class DeclarationCollector extends AbstractConvertor<SSCParser.DeclarationContext> {
+    private static class DeclarationCollector extends AbstractCollector<SSCParser.DeclarationContext> {
         private DeclarationCollector(final VisitorDispatcher dispatcher) {
             super(dispatcher, SSCParser.DeclarationContext.class);
         }
 
         @Override
-        public String convert(SSCParser.DeclarationContext ctx) {
-            final String visited = dispatcher.visitSuper(ctx);
-            _collect(ctx);
-            return visited;
-        }
-
-        private void _collect(final SSCParser.DeclarationContext ctx) {
+        public void collect(SSCParser.DeclarationContext ctx) {
             if (ctx.staticAssertDeclaration() != null) {
                 assert ctx.declarationSpecifiers() == null;
                 return;

@@ -7,6 +7,7 @@ import cz.mipit.sscc.ssc.compiler.visitors.convertors.TemplateDefinitionConverto
 import cz.mipit.sscc.ssc.exceptions.SSCTranspilerException;
 import cz.mipit.sscc.util.SSCCUtil;
 import cz.mipit.sscc.util.annotations.NotNull;
+import cz.mipit.sscc.util.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,6 +33,8 @@ public class SuperStruct {
 
     private WhereDefined def;
 
+    private @Nullable SuperstructMethod destructor;
+
     public SuperStruct(
             @NotNull final String name,
             @NotNull final String prettyName
@@ -42,9 +45,19 @@ public class SuperStruct {
         fields = new ArrayList<>();
         methods = new ArrayList<>();
         templates = new ArrayList<>();
+        destructor = null;
 
         def = WhereDefined.NOT_YET_DEFINED;
     }
+
+    public void setDestructor(SuperstructMethod destructor) {
+        this.destructor = destructor;
+    }
+
+    public Optional<SuperstructMethod> getDestructor() {
+        return Optional.ofNullable(destructor);
+    }
+
 
     public boolean isComplete() {
         return isDefined() && !fields.isEmpty();
@@ -215,13 +228,17 @@ public class SuperStruct {
         final String fields = this.fields.stream().map(Field::toString).collect(Collectors.joining("; "));
         final String methods = this.methods.stream().map(SuperstructMethod::toString).collect(Collectors.joining("; "));
         final String templates = this.templates.stream().map(Template::toString).collect(Collectors.joining("; "));
+        final String destructor = getDestructor()
+                .map(SuperstructMethod::name)
+                .map(s -> " destructor='" + s + "'")
+                .orElse("");
         return String.format("""
-                        SuperStruct: '%s'
+                        SuperStruct: '%s'%s
                             fields:  %s
                             methods: %s
                             tmpl methods: %s
                         """,
-                name, fields, methods, templates
+                name, destructor, fields, methods, templates
         );
     }
 }

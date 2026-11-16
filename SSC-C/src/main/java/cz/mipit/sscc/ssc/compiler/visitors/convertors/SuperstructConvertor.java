@@ -3,12 +3,14 @@ package cz.mipit.sscc.ssc.compiler.visitors.convertors;
 import antlr.ssc.SSCParser;
 import cz.mipit.sscc.Main;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
+import cz.mipit.sscc.ssc.compiler.data.ss.SuperstructMethod;
 import cz.mipit.sscc.ssc.compiler.data.tmpl.ReplacementsFrame;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.StringJoiner;
 
 public class SuperstructConvertor extends AbstractConvertor<SSCParser.SuperStructSpecifierContext> {
@@ -99,7 +101,32 @@ public class SuperstructConvertor extends AbstractConvertor<SSCParser.SuperStruc
 
         assert superStruct.isComplete();
 
+        registerDestructor(ctx, superStruct);
+
         return structDeclaration;
+    }
+
+    private void registerDestructor(SSCParser.SuperStructSpecifierContext ctx, SuperStruct ss) {
+        final SSCParser.SuperstructDestructorSpecifierContext destructorCtx = ctx.superstructDestructorSpecifier();
+        if (destructorCtx == null) {
+            return;
+        }
+
+        Main.logger.printDebug(() ->
+                "Superstruct '" + ss.prettyName() + "' has a destructor \"" + dispatcher.getLiteral(destructorCtx) + "\"");
+
+        final String methodName = dispatcher.visit(destructorCtx.Identifier());
+        final Optional<SuperstructMethod> maybeMethod = ss.findMethod(methodName);
+        if (maybeMethod.isEmpty()) {
+            throw dispatcher.getSSCLanguageException(
+                    "Superstruct '" + ss.prettyName() + "' has no method called \"" + methodName + "\"",
+                    destructorCtx
+            );
+        }
+
+        ss.setDestructor(
+                maybeMethod.get()
+        );
     }
 
     private String getPrettyName(TerminalNode identifier) {

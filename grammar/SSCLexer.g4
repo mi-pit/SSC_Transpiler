@@ -91,6 +91,10 @@ Auto
     : 'auto'
     ;
 
+AutoDestroy
+    : 'autodestroy'
+    ;
+
 Bool
     : 'bool'
     | '_Bool'
@@ -202,6 +206,10 @@ Label
 
 Long
     : 'long'
+    ;
+
+Manual
+    : 'manual'
     ;
 
 Nulptr
