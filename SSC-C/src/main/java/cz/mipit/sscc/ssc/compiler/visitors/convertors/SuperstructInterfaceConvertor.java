@@ -128,6 +128,8 @@ public class SuperstructInterfaceConvertor extends AbstractConvertor<SSCParser.S
             );
         }
 
+        SuperstructConvertor.registerDestructor(dispatcher, ctx.superstructDestructorSpecifier(), interfaceOf);
+
         dispatcher.state.popSuperstruct();
         dispatcher.state.inAnInterface = false;
 

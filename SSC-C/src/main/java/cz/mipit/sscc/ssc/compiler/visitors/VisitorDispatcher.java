@@ -10,6 +10,7 @@ import cz.mipit.sscc.ssc.compiler.visitors.collectors.Collector;
 import cz.mipit.sscc.ssc.compiler.visitors.collectors.VariableCollection;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.Convertor;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.CustomDeclSpecConvertor;
+import cz.mipit.sscc.ssc.compiler.visitors.convertors.DeclarationConvertor;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.FlagsConvertor;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.FunctionDefinitionConvertor;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.LambdaConvertor;
@@ -73,6 +74,8 @@ public class VisitorDispatcher extends FormattingConvertor {
         final List<Convertor<? extends ParserRuleContext>> convertorsList = List
                 .of(
                         new TypeSpecifierConvertor(this),
+
+                        new DeclarationConvertor(this),
 
                         new PostfixExpressionConvertor(this),
                         new PrimaryExpressionConvertor(this),
@@ -151,11 +154,12 @@ public class VisitorDispatcher extends FormattingConvertor {
                 yield text;
             }
 
-            case Token.EOF,
+            case SSCParser.Pure,
                  SSCParser.Classwide,
-                 SSCParser.Pure,
                  SSCParser.Private,
-                 SSCParser.CopyPass -> "";
+                 SSCParser.CopyPass,
+                 SSCParser.Manual,
+                 Token.EOF -> "";
 
             case SSCParser.Superstruct -> "struct";
             case SSCParser.FlagsSet -> "enum";

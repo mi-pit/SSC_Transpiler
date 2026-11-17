@@ -165,6 +165,11 @@ public class SuperStruct {
         final String name = fn.name();
         assert name != null;
 
+        if (destructor != null && destructor.name().equals(name)) {
+            assert destructor.definition().isEmpty();
+            destructor = fn;
+        }
+
         for (int i = 0; i < methods.size(); i++) {
             final SuperstructMethod m = methods.get(i);
             if (name.equals(m.name())) {

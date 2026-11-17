@@ -101,13 +101,16 @@ public class SuperstructConvertor extends AbstractConvertor<SSCParser.SuperStruc
 
         assert superStruct.isComplete();
 
-        registerDestructor(ctx, superStruct);
+        registerDestructor(dispatcher, ctx.superstructDestructorSpecifier(), superStruct);
 
         return structDeclaration;
     }
 
-    private void registerDestructor(SSCParser.SuperStructSpecifierContext ctx, SuperStruct ss) {
-        final SSCParser.SuperstructDestructorSpecifierContext destructorCtx = ctx.superstructDestructorSpecifier();
+    public static void registerDestructor(
+            VisitorDispatcher dispatcher,
+            final SSCParser.SuperstructDestructorSpecifierContext destructorCtx,
+            SuperStruct ss
+    ) {
         if (destructorCtx == null) {
             return;
         }
@@ -132,15 +135,15 @@ public class SuperstructConvertor extends AbstractConvertor<SSCParser.SuperStruc
     private String getPrettyName(TerminalNode identifier) {
         final String literal = dispatcher.getLiteral(identifier);
         final StringBuilder builder = new StringBuilder(literal);
-        final StringJoiner tmplJoiner = new StringJoiner(", ", "<", ">");
         if (dispatcher.state.isInATemplate()) {
             for (final ReplacementsFrame replacementFrame : dispatcher.getReplacementsStack()) {
+                final StringJoiner tmplJoiner = new StringJoiner(", ", "<", ">");
                 for (final Map.Entry<String, String> repl : replacementFrame) {
                     tmplJoiner.add(repl.getKey());
                 }
+                builder.append(tmplJoiner);
             }
         }
-        builder.append(tmplJoiner);
         return builder.toString();
     }
 }

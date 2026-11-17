@@ -1,6 +1,8 @@
 package cz.mipit.sscc.util;
 
 import antlr.ssc.SSCParser;
+import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
+import cz.mipit.sscc.ssc.compiler.data.var.Typedef;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.util.color.ConsoleColor;
 import cz.mipit.sscc.util.color.ConsoleColorFactory;
@@ -385,6 +387,38 @@ public final class SSCCUtil {
         }
         if (type.superStructSpecifier() != null) {
             return Optional.of(dispatcher.visit(type.superStructSpecifier().Identifier()));
+        }
+        return Optional.empty();
+    }
+
+    public static Optional<Either<String, Typedef<SuperStruct>>> findSSNameInDeclSpecs(
+            final VisitorDispatcher dispatcher,
+            final List<SSCParser.DeclarationSpecifierContext> declSpecs
+    ) {
+        for (final SSCParser.DeclarationSpecifierContext declSpec : declSpecs) {
+            if (declSpec.typeSpecifier() == null) {
+                continue;
+            }
+
+            final SSCParser.TypeSpecifierContext typeSpec = declSpec.typeSpecifier();
+            if (typeSpec.superStructSpecifier() != null) {
+                final String ssName = dispatcher.visit(typeSpec.superStructSpecifier().Identifier());
+                return Optional.of(Either.left(ssName));
+            }
+
+            if (typeSpec.templateDispatch() != null) {
+                final String ssName = dispatcher.visit(typeSpec.templateDispatch());
+                return Optional.of(Either.left(ssName));
+            }
+
+            final Typedef<SuperStruct> typedef = dispatcher.state.getSuperstructTypedef(
+                    dispatcher.visit(typeSpec)
+            );
+            if (typedef != null) {
+                return Optional.of(Either.right(typedef));
+            }
+
+            return Optional.empty();
         }
         return Optional.empty();
     }
