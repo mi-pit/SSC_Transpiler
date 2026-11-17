@@ -454,7 +454,7 @@ superStructSpecifier
     ;
 
 superstructDestructorSpecifier
-    : 'autodestroy' '=' Identifier '(' argumentExpressionList? ')'
+    : 'autodestroy' '=' Identifier
     ;
 
 // SSC

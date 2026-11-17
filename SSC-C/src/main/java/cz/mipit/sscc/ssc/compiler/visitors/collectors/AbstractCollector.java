@@ -117,7 +117,7 @@ public abstract class AbstractCollector<T extends ParserRuleContext> implements 
             return Optional.empty();
         }
 
-        final List<Pointer> declaratorPointers = Pointer.fromDeclarator(dispatcher::visit, declarator);
+        final List<Pointer> declaratorPointers = Pointer.fromDeclarator(dispatcher, declarator);
         final String varName = dispatcher.visit(directDecl.Identifier());
 
         final SuperstructVariable ssVar = new SuperstructVariable(
@@ -160,7 +160,7 @@ public abstract class AbstractCollector<T extends ParserRuleContext> implements 
             final TerminalNode ident = SSCCUtil.getIdentifierFromDeclarator(declarator);
             final String identifier = dispatcher.visit(ident);
 
-            final List<Pointer> pointers = Pointer.fromDeclarator(dispatcher::visit, declarator);
+            final List<Pointer> pointers = Pointer.fromDeclarator(dispatcher, declarator);
 
             final LiteralVariable var = new LiteralVariable(
                     dispatcher,

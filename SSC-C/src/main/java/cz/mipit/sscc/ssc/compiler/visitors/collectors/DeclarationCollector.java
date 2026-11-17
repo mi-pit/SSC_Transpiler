@@ -99,7 +99,7 @@ class DeclarationCollector extends AbstractCollector<SSCParser.DeclarationContex
 
             final Typedef<SuperStruct> typedef = new Typedef<>(
                     typedeffedName,
-                    Pointer.fromDeclarator(dispatcher::visit, typedefDeclarator),
+                    Pointer.fromDeclarator(dispatcher, typedefDeclarator),
                     ss
             );
 

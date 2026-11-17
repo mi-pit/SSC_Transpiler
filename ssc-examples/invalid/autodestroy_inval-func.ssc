@@ -1,0 +1,45 @@
+#include <stdlib.h>
+#include <assert.h>
+
+
+tmpl<T>
+autodestroy = nonexistent()
+object Array {
+    private T *items;
+    private int len;
+
+    meta Array<T> *sized( int size )
+    {
+        T *items = malloc( size * sizeof( T ) );
+        if ( items == null )
+            exit( 1 );
+
+        manual Array<T> *new = calloc( 1, sizeof( object Array<T> ) );
+        if ( new == null )
+            exit( 1 );
+
+        new->items = items;
+        new->len = size;
+
+        return new;
+    }
+
+    void destroy() {
+        free( .items );
+        free( this );
+    }
+};
+
+
+int main()
+{
+    manual Array<int> *manual1 = Array<int>::sized( 69 );
+    manual Array<int> *manual2 = Array<int>::sized( 609 );
+    manual Array<int> *ptr = Array<int>::sized( 123 );
+    assert( ptr != null && manual1 != null && manual2 != null );
+
+    Array<int> automatic = *ptr;
+
+    manual1->destroy();
+    manual2->destroy();
+}

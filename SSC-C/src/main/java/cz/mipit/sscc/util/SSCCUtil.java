@@ -3,6 +3,7 @@ package cz.mipit.sscc.util;
 import antlr.ssc.SSCParser;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.data.var.Typedef;
+import cz.mipit.sscc.ssc.compiler.visitors.CompilerState;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.util.color.ConsoleColor;
 import cz.mipit.sscc.util.color.ConsoleColorFactory;
@@ -68,7 +69,7 @@ public final class SSCCUtil {
         return declarator.directDeclarator().Identifier();
     }
 
-    public static List<ParseTree> allMatching(ParseTree node, Predicate<ParseTree> matcher) {
+    public static List<ParseTree> allMatchingChildren(ParseTree node, Predicate<ParseTree> matcher) {
         if (node == null) {
             return Collections.emptyList();
         }
@@ -84,7 +85,7 @@ public final class SSCCUtil {
         final List<ParseTree> result = new ArrayList<>();
         for (int i = 0; i < node.getChildCount(); i++) {
             result.addAll(
-                    allMatching(node.getChild(i), matcher)
+                    allMatchingChildren(node.getChild(i), matcher)
             );
         }
         return result;
@@ -124,6 +125,44 @@ public final class SSCCUtil {
                 continue;
             }
             joiner.add(dispatcher.visit(child));
+        }
+
+        return joiner.toString();
+    }
+
+    public static String _c(
+            final VisitorDispatcher dispatcher,
+            final SSCParser.DeclaratorContext declarator,
+            final String newIdentifier
+    ) {
+        final StringJoiner joiner = new StringJoiner(" ");
+
+        loop:
+        for (final ParseTree child : declarator.children) {
+            switch (child) {
+                case null:
+                    throw new AssertionError();
+
+                case SSCParser.DirectDeclaratorContext directDeclarator:
+                    final String got = _getDeclaratorForLambdaPassover(
+                            dispatcher,
+                            getIdentifierFromDeclarator(declarator),
+                            directDeclarator,
+                            newIdentifier
+                    );
+                    joiner.add(got);
+                    break loop;
+
+                case SSCParser.PointerContext ignored:
+                    continue;
+
+                default:
+                    break;
+            }
+
+            joiner.add(
+                    dispatcher.visit(child)
+            );
         }
 
         return joiner.toString();
@@ -307,8 +346,28 @@ public final class SSCCUtil {
             final String sscIdentifier,
             final String surroundingFunctionName
     ) {
-        return String.format("%s_id%d_%s", sscIdentifier, IDS.getAndIncrement(), surroundingFunctionName);
+        Text.verifyStringCanBeIdentifier(sscIdentifier).ifPresent(i -> {
+            throw new IllegalArgumentException(
+                    String.format("Invalid character '%c' (idx %d)", sscIdentifier.charAt(i), i)
+            );
+        });
+        return String.format("%s_id%d%s",
+                sscIdentifier,
+                IDS.getAndIncrement(),
+                Optional
+                        .ofNullable(surroundingFunctionName)
+                        .map(str -> "_" + str)
+                        .orElse("")
+        );
     }
+
+    public static String createNameWithID(
+            final String sscIdentifier,
+            final CompilerState.FunctionName surroundingFunctionName
+    ) {
+        return createNameWithID(sscIdentifier, surroundingFunctionName == null ? null : surroundingFunctionName.canonical());
+    }
+
 
     // specifierQualifierList abstractDeclarator?
     public static String createTypedef(
@@ -322,7 +381,7 @@ public final class SSCCUtil {
             return "void";
         }
 
-        final List<ParseTree> identifier = allMatching(
+        final List<ParseTree> identifier = allMatchingChildren(
                 typeName.abstractDeclarator(),
                 node -> node instanceof TerminalNode t && t.getSymbol().getType() == SSCParser.Identifier
         );

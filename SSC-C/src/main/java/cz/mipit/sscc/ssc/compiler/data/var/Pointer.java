@@ -1,12 +1,14 @@
 package cz.mipit.sscc.ssc.compiler.data.var;
 
 import antlr.ssc.SSCParser;
+import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
+import org.antlr.v4.runtime.tree.ParseTree;
+import org.antlr.v4.runtime.tree.TerminalNode;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
-import java.util.function.Function;
 
 public class Pointer {
     private static final Pointer CONST = new Pointer(List.of("const"));
@@ -63,22 +65,53 @@ public class Pointer {
         return result;
     }
 
+    public static int getPointerLevelFromDeclarator(
+            final SSCParser.DeclaratorContext declarator
+    ) {
+        int level = 0;
+
+        for (final SSCParser.PointerContext pointerCtx : declarator.pointer()) {
+            for (final ParseTree child : pointerCtx.children) {
+                if (child instanceof TerminalNode t) {
+                    assert t.getText().equals("*") || t.getText().equals("^");
+                    level++;
+                }
+            }
+        }
+
+        return level;
+    }
+
     public static List<Pointer> fromDeclarator(
-            Function<SSCParser.TypeQualifierContext, String> qualifierStringizer,
+            VisitorDispatcher dispatcher,
             SSCParser.DeclaratorContext declarator
     ) {
-        return declarator
-                .pointer()
-                .stream()
-                .map(pointerCtx -> pointerCtx
-                        .typeQualifierList()
-                        .stream()
-                        .flatMap(tqLs -> tqLs.typeQualifier().stream())
-                        .map(qualifierStringizer)
-                        .toList()
-                )
-                .map(Pointer::qualified)
-                .toList();
+        final List<Pointer> result = new ArrayList<>();
+
+        for (final SSCParser.PointerContext pointerCtx : declarator.pointer()) {
+            List<String> prevQuals = null;
+
+            for (final ParseTree child : pointerCtx.children) {
+                if (child instanceof TerminalNode t) {
+                    assert t.getText().equals("*") || t.getText().equals("^");
+                    if (prevQuals != null) {
+                        result.add(
+                                Pointer.qualified(prevQuals)
+                        );
+                    } else {
+                        result.add(
+                                Pointer.normal()
+                        );
+                    }
+                    prevQuals = new ArrayList<>();
+                } else if (child instanceof SSCParser.TypeQualifierContext typeQualCtx) {
+                    assert prevQuals != null : "* | ^ always precedes type qualifier";
+                    prevQuals.add(dispatcher.visit(typeQualCtx));
+                }
+            }
+        }
+
+        return result;
     }
 
 

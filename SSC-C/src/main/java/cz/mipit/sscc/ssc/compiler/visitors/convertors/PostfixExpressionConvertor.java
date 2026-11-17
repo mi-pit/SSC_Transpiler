@@ -192,7 +192,7 @@ public class PostfixExpressionConvertor extends AbstractConvertor<SSCParser.Post
                     .simpleDeclaration()
                     .declarationSpecifiers();
             final List<Pointer> pointers = Pointer.fromDeclarator(
-                    dispatcher::visit,
+                    dispatcher,
                     tmplCtx.functionDefinition().simpleDeclaration().declarator()
             );
             final Optional<SuperstructVariable> returnType = SuperstructMethod.getSuperstructReturnType(

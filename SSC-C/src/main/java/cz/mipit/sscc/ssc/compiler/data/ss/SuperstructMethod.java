@@ -70,7 +70,7 @@ public class SuperstructMethod {
                 getSuperstructReturnType(
                         dispatcher,
                         headerCtx.declarationSpecifiers(),
-                        Pointer.fromDeclarator(dispatcher::visit, headerCtx.declarator())
+                        Pointer.fromDeclarator(dispatcher, headerCtx.declarator())
                 ).orElse(null),
                 headerCtx
         );
@@ -93,7 +93,7 @@ public class SuperstructMethod {
                 getSuperstructReturnType(
                         dispatcher,
                         context.simpleDeclaration().declarationSpecifiers(),
-                        Pointer.fromDeclarator(dispatcher::visit, context.simpleDeclaration().declarator())
+                        Pointer.fromDeclarator(dispatcher, context.simpleDeclaration().declarator())
                 ).orElse(null),
                 context);
     }
