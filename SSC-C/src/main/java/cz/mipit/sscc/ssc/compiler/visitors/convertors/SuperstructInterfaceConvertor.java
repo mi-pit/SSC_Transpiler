@@ -16,7 +16,7 @@ import java.util.Objects;
 import java.util.StringJoiner;
 import java.util.concurrent.atomic.AtomicInteger;
 
-public class SuperstructInterfaceConvertor extends AbstractConvertor<SSCParser.SuperStructInterfaceContext> {
+public class SuperstructInterfaceConvertor extends Convertor<SSCParser.SuperStructInterfaceContext> {
     private static final AtomicInteger counter = new AtomicInteger();
     private final Map<String, SSCParser.SuperStructInterfaceContext> interfaceContexts = new HashMap<>();
 

@@ -15,7 +15,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
-public class PrimaryExpressionConvertor extends AbstractConvertor<SSCParser.PrimaryExpressionContext> {
+public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpressionContext> {
     public PrimaryExpressionConvertor(VisitorDispatcher dispatcher) {
         super(dispatcher, SSCParser.PrimaryExpressionContext.class);
     }

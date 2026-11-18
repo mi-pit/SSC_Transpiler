@@ -7,7 +7,8 @@ import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.data.tmpl.ReplacementsFrame;
 import cz.mipit.sscc.ssc.compiler.data.tmpl.Template;
 import cz.mipit.sscc.ssc.compiler.visitors.collectors.Collector;
-import cz.mipit.sscc.ssc.compiler.visitors.collectors.VariableCollection;
+import cz.mipit.sscc.ssc.compiler.visitors.collectors.DeclarationCollector;
+import cz.mipit.sscc.ssc.compiler.visitors.collectors.ParameterCollector;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.Convertor;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.CustomDeclSpecConvertor;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.DeclarationConvertor;
@@ -58,10 +59,8 @@ public class VisitorDispatcher extends FormattingConvertor {
     private final Deque<ReplacementsFrame> replacementsStack = new ArrayDeque<>();
     private final Map<TerminalNode, String> terminalReplacements = new HashMap<>();
 
-    private final Map<Class<? extends ParserRuleContext>, Convertor<? extends ParserRuleContext>> convertors =
-            new HashMap<>();
-    private final Map<Class<? extends ParserRuleContext>, Collector<? extends ParserRuleContext>> collectors =
-            new HashMap<>();
+    private final Map<Class<? extends ParserRuleContext>, Convertor<? extends ParserRuleContext>> convertors = new HashMap<>();
+    private final Map<Class<? extends ParserRuleContext>, Collector<? extends ParserRuleContext>> collectors = new HashMap<>();
 
 
     public VisitorDispatcher(VisitorInput input) {
@@ -69,34 +68,36 @@ public class VisitorDispatcher extends FormattingConvertor {
 
         state = new CompilerState(input.symbolTable(), this);
 
-        final List<Collector<? extends ParserRuleContext>> collectorsList = VariableCollection.collectors(this);
+        final List<Collector<? extends ParserRuleContext>> collectorsList = List.of(
+                new DeclarationCollector(this),
+                new ParameterCollector(this)
+        );
 
-        final List<Convertor<? extends ParserRuleContext>> convertorsList = List
-                .of(
-                        new TypeSpecifierConvertor(this),
+        final List<Convertor<? extends ParserRuleContext>> convertorsList = List.of(
+                new TypeSpecifierConvertor(this),
 
-                        new DeclarationConvertor(this),
+                new DeclarationConvertor(this),
 
-                        new PostfixExpressionConvertor(this),
-                        new PrimaryExpressionConvertor(this),
-                        new TernaryOperatorConvertor(this),
+                new PostfixExpressionConvertor(this),
+                new PrimaryExpressionConvertor(this),
+                new TernaryOperatorConvertor(this),
 
-                        new FlagsConvertor(this),
-                        new LambdaConvertor(this),
-                        new SwitchExpressionConvertor(this),
+                new FlagsConvertor(this),
+                new LambdaConvertor(this),
+                new SwitchExpressionConvertor(this),
 
-                        new SimpleDeclarationConvertor(this),
-                        new FunctionDefinitionConvertor(this),
-                        new CustomDeclSpecConvertor(this),
-                        new SuperstructMemberConvertor(this),
-                        new ParameterTypeListConvertor(this),
+                new SimpleDeclarationConvertor(this),
+                new FunctionDefinitionConvertor(this),
+                new CustomDeclSpecConvertor(this),
+                new SuperstructMemberConvertor(this),
+                new ParameterTypeListConvertor(this),
 
-                        new SuperstructInterfaceConvertor(this),
-                        new SuperstructConvertor(this),
+                new SuperstructInterfaceConvertor(this),
+                new SuperstructConvertor(this),
 
-                        new TemplateDispatchConvertor(this),
-                        new TemplateDefinitionConvertor(this)
-                );
+                new TemplateDispatchConvertor(this),
+                new TemplateDefinitionConvertor(this)
+        );
 
         for (final Collector<? extends ParserRuleContext> collector : collectorsList) {
             if (collectors.put(collector.getContextClass(), collector) != null) {
@@ -235,8 +236,7 @@ public class VisitorDispatcher extends FormattingConvertor {
 
     @Override
     public String visitCompoundStatement(SSCParser.CompoundStatementContext ctx) {
-
-        state.pushScope();
+        state.pushScope("<compound statement in " + getCurrentFunctionName().pretty() + ">");
         final String s = super.visitCompoundStatement(ctx);
         state.popScope();
 

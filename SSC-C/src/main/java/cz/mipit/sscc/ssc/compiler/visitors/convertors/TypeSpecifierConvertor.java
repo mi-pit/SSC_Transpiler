@@ -3,7 +3,7 @@ package cz.mipit.sscc.ssc.compiler.visitors.convertors;
 import antlr.ssc.SSCParser;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 
-public class TypeSpecifierConvertor extends AbstractConvertor<SSCParser.TypeSpecifierContext> {
+public class TypeSpecifierConvertor extends Convertor<SSCParser.TypeSpecifierContext> {
     public TypeSpecifierConvertor(VisitorDispatcher dispatcher) {
         super(dispatcher, SSCParser.TypeSpecifierContext.class);
     }

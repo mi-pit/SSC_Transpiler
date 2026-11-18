@@ -3,7 +3,7 @@ package cz.mipit.sscc.ssc.compiler.visitors.convertors;
 import antlr.ssc.SSCParser;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 
-public class CustomDeclSpecConvertor extends AbstractConvertor<SSCParser.SuperstructMemberDeclarationSpecifierContext> {
+public class CustomDeclSpecConvertor extends Convertor<SSCParser.SuperstructMemberDeclarationSpecifierContext> {
     public CustomDeclSpecConvertor(VisitorDispatcher dispatcher) {
         super(dispatcher, SSCParser.SuperstructMemberDeclarationSpecifierContext.class);
     }

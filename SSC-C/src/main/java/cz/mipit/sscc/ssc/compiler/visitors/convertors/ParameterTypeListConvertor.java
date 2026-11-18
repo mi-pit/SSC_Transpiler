@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
-public class ParameterTypeListConvertor extends AbstractConvertor<SSCParser.ParameterTypeListContext> {
+public class ParameterTypeListConvertor extends Convertor<SSCParser.ParameterTypeListContext> {
     public ParameterTypeListConvertor(VisitorDispatcher dispatcher) {
         super(dispatcher, SSCParser.ParameterTypeListContext.class);
     }

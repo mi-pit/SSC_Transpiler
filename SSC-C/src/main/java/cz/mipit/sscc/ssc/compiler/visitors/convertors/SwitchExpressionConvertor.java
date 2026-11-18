@@ -20,7 +20,7 @@ import java.util.Set;
 import java.util.StringJoiner;
 import java.util.stream.Collectors;
 
-public class SwitchExpressionConvertor extends AbstractConvertor<SSCParser.SwitchExpressionContext> {
+public class SwitchExpressionConvertor extends Convertor<SSCParser.SwitchExpressionContext> {
     public SwitchExpressionConvertor(VisitorDispatcher dispatcher) {
         super(dispatcher, SSCParser.SwitchExpressionContext.class);
     }

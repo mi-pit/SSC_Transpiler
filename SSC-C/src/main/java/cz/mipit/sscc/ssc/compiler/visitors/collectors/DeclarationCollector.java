@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-class DeclarationCollector extends AbstractCollector<SSCParser.DeclarationContext> {
+public class DeclarationCollector extends Collector<SSCParser.DeclarationContext> {
     public DeclarationCollector(final VisitorDispatcher dispatcher) {
         super(dispatcher, SSCParser.DeclarationContext.class);
     }
@@ -137,6 +137,6 @@ class DeclarationCollector extends AbstractCollector<SSCParser.DeclarationContex
                 .map(SSCParser.InitDeclaratorContext::declarator)
                 .toList();
 
-        AbstractCollector.collectVariables(dispatcher, declSpecs, declarators);
+        collectVariables(dispatcher, declSpecs, declarators);
     }
 }

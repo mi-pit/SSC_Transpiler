@@ -8,7 +8,7 @@ import org.antlr.v4.runtime.tree.TerminalNode;
 
 import static cz.mipit.sscc.util.SSCCUtil.simpleDeclarationIsFunction;
 
-public class SimpleDeclarationConvertor extends AbstractConvertor<SSCParser.SimpleDeclarationContext> {
+public class SimpleDeclarationConvertor extends Convertor<SSCParser.SimpleDeclarationContext> {
     public SimpleDeclarationConvertor(VisitorDispatcher dispatcher) {
         super(dispatcher, SSCParser.SimpleDeclarationContext.class);
     }

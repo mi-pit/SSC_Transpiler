@@ -41,7 +41,7 @@ public final class CompilerState {
     }
 
     private record Scope(
-            Optional<String> name,
+            String name,
             Map<String, WithContext<SuperStruct>> superstructs,
             Map<String, WithContext<Typedef<SuperStruct>>> superstructTypedefs,
             Map<String, WithContext<SuperstructVariable>> superstructVariables,
@@ -49,7 +49,7 @@ public final class CompilerState {
     ) {
         static Scope empty(String name) {
             return new Scope(
-                    Optional.ofNullable(name),
+                    name,
                     new HashMap<>(),
                     new HashMap<>(),
                     new HashMap<>(),
@@ -70,7 +70,8 @@ public final class CompilerState {
                             %s%s
                             %s{
                             """,
-                    deep, name.map(s -> s + ": ").orElse("<unnamed> @" + depth),
+                    deep,
+                    name + ": ",
                     deep
             );
         }
@@ -97,6 +98,7 @@ public final class CompilerState {
         }
     }
 
+    private final VisitorDispatcher dispatcher;
     private final SymbolTable symbolTable;
 
     private final Deque<Scope> scopes;
@@ -115,8 +117,6 @@ public final class CompilerState {
     private final Deque<FunctionName> functionCallStack;
 
     private final Deque<Disableable<FunctionSSCData>> functionSSCData;
-
-    private final VisitorDispatcher dispatcher;
 
     public boolean inAnInterface = false;
 
@@ -142,10 +142,6 @@ public final class CompilerState {
 
         debugScopesStack
                 .append(scope.start(debugScopesStack_currentDepth++));
-    }
-
-    public void pushScope() {
-        pushScope(null);
     }
 
     public void popScope() {
@@ -391,8 +387,8 @@ public final class CompilerState {
     }
 
     private <T> void addToScope(
-            boolean checkDuplicate,
-            Scope scope,
+            final boolean checkDuplicate,
+            final Scope scope,
             final Function<Scope, Map<String, WithContext<T>>> mapGetter,
             final String name,
             final WithContext<T> val
@@ -405,7 +401,7 @@ public final class CompilerState {
         if (checkDuplicate && old != null) {
             throw dispatcher.getSSCCallbackException(
                     old.kind() + " '" + old.identifier() + "' already exists in scope"
-                    + (scope.name.map(s -> " '" + s + "'").orElse("")),
+                    + " '" + scope.name + "'",
                     val.ctx,
                     old.ctx
             );
@@ -416,7 +412,7 @@ public final class CompilerState {
     private Scope getGlobalScope() {
         final Scope global = scopes.getLast();
 
-        if (global.name.isEmpty() || !GLOBAL_SCOPE_NAME.equals(global.name.get()))
+        if (!GLOBAL_SCOPE_NAME.equals(global.name))
             throw new AssertionError();
 
         return global;

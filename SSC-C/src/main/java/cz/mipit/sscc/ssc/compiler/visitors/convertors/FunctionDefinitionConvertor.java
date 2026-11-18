@@ -8,7 +8,7 @@ import org.antlr.v4.runtime.tree.TerminalNode;
 
 import java.util.Optional;
 
-public class FunctionDefinitionConvertor extends AbstractConvertor<SSCParser.FunctionDefinitionContext> {
+public class FunctionDefinitionConvertor extends Convertor<SSCParser.FunctionDefinitionContext> {
     public FunctionDefinitionConvertor(VisitorDispatcher dispatcher) {
         super(dispatcher, SSCParser.FunctionDefinitionContext.class);
     }

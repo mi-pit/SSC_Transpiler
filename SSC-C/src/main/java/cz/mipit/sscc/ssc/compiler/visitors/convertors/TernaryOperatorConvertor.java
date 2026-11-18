@@ -3,7 +3,7 @@ package cz.mipit.sscc.ssc.compiler.visitors.convertors;
 import antlr.ssc.SSCParser;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 
-public class TernaryOperatorConvertor extends AbstractConvertor<SSCParser.ConditionalExpressionContext> {
+public class TernaryOperatorConvertor extends Convertor<SSCParser.ConditionalExpressionContext> {
     // // ISO C: conditional-expression (6.5.16)
     // conditionalExpression
     //     : logicalOrExpression ('?' expression ':' conditionalExpression)?

@@ -22,7 +22,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 @SuppressWarnings("OptionalUsedAsFieldOrParameterType")
-public class PostfixExpressionConvertor extends AbstractConvertor<SSCParser.PostfixExpressionContext> {
+public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpressionContext> {
     private final Set<String> emittedMethodTemplates = new HashSet<>();
 
     public PostfixExpressionConvertor(VisitorDispatcher dispatcher) {

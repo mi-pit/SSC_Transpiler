@@ -18,7 +18,7 @@ import java.util.StringJoiner;
 
 import static java.util.Optional.empty;
 
-public class DeclarationConvertor extends AbstractConvertor<SSCParser.DeclarationContext> {
+public class DeclarationConvertor extends Convertor<SSCParser.DeclarationContext> {
     public DeclarationConvertor(VisitorDispatcher dispatcher) {
         super(dispatcher, SSCParser.DeclarationContext.class);
     }

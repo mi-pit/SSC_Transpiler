@@ -9,7 +9,7 @@ import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.util.SSCCUtil;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
-public class SuperstructMemberConvertor extends AbstractConvertor<SSCParser.SuperStructMemberContext> {
+public class SuperstructMemberConvertor extends Convertor<SSCParser.SuperStructMemberContext> {
     public SuperstructMemberConvertor(VisitorDispatcher dispatcher) {
         super(dispatcher, SSCParser.SuperStructMemberContext.class);
     }

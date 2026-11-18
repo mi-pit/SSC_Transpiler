@@ -13,7 +13,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.StringJoiner;
 
-public class SuperstructConvertor extends AbstractConvertor<SSCParser.SuperStructSpecifierContext> {
+public class SuperstructConvertor extends Convertor<SSCParser.SuperStructSpecifierContext> {
     public SuperstructConvertor(VisitorDispatcher dispatcher) {
         super(dispatcher, SSCParser.SuperStructSpecifierContext.class);
     }

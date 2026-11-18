@@ -18,7 +18,7 @@ import java.util.stream.Collectors;
 import static java.lang.System.lineSeparator;
 
 
-public class FlagsConvertor extends AbstractConvertor<SSCParser.FlagsSpecifierContext> {
+public class FlagsConvertor extends Convertor<SSCParser.FlagsSpecifierContext> {
     private static final long MAXIMUM_FLAG_VALUE = 0b1000000000000000_0000000000000000_0000000000000000_0000000000000000L;
 
     private record PossibleEnumType(String pre, String post) {

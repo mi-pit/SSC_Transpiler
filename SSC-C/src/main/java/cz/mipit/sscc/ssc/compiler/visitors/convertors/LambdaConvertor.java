@@ -14,7 +14,7 @@ import java.util.Optional;
 
 import static cz.mipit.sscc.util.SSCCUtil.createTypedef;
 
-public class LambdaConvertor extends AbstractConvertor<SSCParser.LambdaFunctionContext> {
+public class LambdaConvertor extends Convertor<SSCParser.LambdaFunctionContext> {
     public LambdaConvertor(VisitorDispatcher dispatcher) {
         super(dispatcher, SSCParser.LambdaFunctionContext.class);
     }

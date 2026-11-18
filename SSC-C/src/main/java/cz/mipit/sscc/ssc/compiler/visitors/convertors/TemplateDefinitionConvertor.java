@@ -8,7 +8,7 @@ import org.antlr.v4.runtime.RuleContext;
 
 import java.util.stream.Collectors;
 
-public class TemplateDefinitionConvertor extends AbstractConvertor<SSCParser.TemplateDefinitionContext> {
+public class TemplateDefinitionConvertor extends Convertor<SSCParser.TemplateDefinitionContext> {
     public TemplateDefinitionConvertor(VisitorDispatcher dispatcher) {
         super(dispatcher, SSCParser.TemplateDefinitionContext.class);
     }

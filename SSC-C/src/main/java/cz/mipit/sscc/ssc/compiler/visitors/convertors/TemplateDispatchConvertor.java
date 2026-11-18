@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-public class TemplateDispatchConvertor extends AbstractConvertor<SSCParser.TemplateDispatchContext> {
+public class TemplateDispatchConvertor extends Convertor<SSCParser.TemplateDispatchContext> {
     private final Set<String> alreadyEmitted;
 
     public TemplateDispatchConvertor(VisitorDispatcher dispatcher) {
