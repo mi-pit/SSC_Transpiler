@@ -107,7 +107,7 @@ public final class SSCCUtil {
 
         for (final ParseTree child : declarator.children) {
             if (child instanceof SSCParser.DirectDeclaratorContext directDeclarator) {
-                final String got = _getDeclaratorForLambdaPassover(
+                final String got = renameDeclarator(
                         dispatcher,
                         getIdentifierFromDeclarator(declarator),
                         directDeclarator,
@@ -130,43 +130,6 @@ public final class SSCCUtil {
         return joiner.toString();
     }
 
-    public static String _c(
-            final VisitorDispatcher dispatcher,
-            final SSCParser.DeclaratorContext declarator,
-            final String newIdentifier
-    ) {
-        final StringJoiner joiner = new StringJoiner(" ");
-
-        loop:
-        for (final ParseTree child : declarator.children) {
-            switch (child) {
-                case null:
-                    throw new AssertionError();
-
-                case SSCParser.DirectDeclaratorContext directDeclarator:
-                    final String got = _getDeclaratorForLambdaPassover(
-                            dispatcher,
-                            getIdentifierFromDeclarator(declarator),
-                            directDeclarator,
-                            newIdentifier
-                    );
-                    joiner.add(got);
-                    break loop;
-
-                case SSCParser.PointerContext ignored:
-                    continue;
-
-                default:
-                    break;
-            }
-
-            joiner.add(
-                    dispatcher.visit(child)
-            );
-        }
-
-        return joiner.toString();
-    }
 
     private static String removeConstFromPointer(
             final VisitorDispatcher dispatcher,
@@ -208,7 +171,7 @@ public final class SSCCUtil {
     //      | '[' typeQualifierList? '*' ']' attributeSpecifierSequence?
     //      | '(' parameterTypeList ')' attributeSpecifierSequence?
     //    )*
-    private static String _getDeclaratorForLambdaPassover(
+    public static String renameDeclarator(
             final VisitorDispatcher dispatcher,
             final TerminalNode identifierNode,
             final SSCParser.DirectDeclaratorContext directDeclarator,
@@ -248,9 +211,7 @@ public final class SSCCUtil {
             }
         }
 
-        if (hasAnyBrackets) {
-            dispatcher.removeTerminalReplacement(identifierNode);
-        }
+        dispatcher.removeTerminalReplacement(identifierNode);
 
         return s.toString();
     }

@@ -6,12 +6,12 @@ import cz.mipit.sscc.ssc.compiler.data.ss.SuperstructMethod;
 import cz.mipit.sscc.ssc.compiler.data.var.Pointer;
 import cz.mipit.sscc.ssc.compiler.data.var.Typedef;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
+import cz.mipit.sscc.ssc.exceptions.SSCTranspilerException;
 import cz.mipit.sscc.util.Either;
 import cz.mipit.sscc.util.SSCCUtil;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.StringJoiner;
@@ -26,14 +26,14 @@ public class DeclarationConvertor extends AbstractConvertor<SSCParser.Declaratio
     @Override
     public String convert(SSCParser.DeclarationContext ctx) {
         final String visitedSuper = dispatcher.visitSuper(ctx);
-        return _convert(ctx, visitedSuper)
+        return addAutomaticDeallocation(ctx, visitedSuper)
                 .orElse(visitedSuper);
     }
 
     // declarationSpecifiers initDeclaratorList? ';'
-    private Optional<String> _convert(
+    private Optional<String> addAutomaticDeallocation(
             final SSCParser.DeclarationContext ctx,
-            String visitedSuper
+            final String visitedSuper
     ) {
         final SSCParser.InitDeclaratorListContext initDeclListCtx = ctx.initDeclaratorList();
         final SSCParser.DeclarationSpecifiersContext declSpecsCtx = ctx.declarationSpecifiers();
@@ -93,7 +93,7 @@ public class DeclarationConvertor extends AbstractConvertor<SSCParser.Declaratio
         }
         final SuperstructMethod destructor = maybeDestructor.get();
         final String unqual = destructor.name();
-        final String qualified = ss.qualifyName(unqual);
+        final String qualifiedDestructorName = ss.qualifyName(unqual);
 
 
         // declarator ('=' initializer)?
@@ -104,11 +104,13 @@ public class DeclarationConvertor extends AbstractConvertor<SSCParser.Declaratio
                 .toList();
 
         final String declSpecs = dispatcher.visit(declSpecsCtx);
-        final List<String> newDeclarations = new ArrayList<>();
 
-        final String cleanupAttr = String.format("__attribute__(( cleanup( %s ) ))", qualified);
+        final String cleanupAttr = String.format("__attribute__(( cleanup( %s ) ))", qualifiedDestructorName);
 
         final StringBuilder visitedSuperBuilder = new StringBuilder(visitedSuper);
+
+        boolean hasPointers = false;
+        boolean hasLocals = false;
 
         // (gnuAttribute? pointer declarationSpecifiers?)* (gnuAttribute* directDeclarator gccDeclaratorExtension*)
         for (final SSCParser.DeclaratorContext declaratorCtx : declarators) {
@@ -123,47 +125,87 @@ public class DeclarationConvertor extends AbstractConvertor<SSCParser.Declaratio
             );
 
             final int nPointers = Pointer.getPointerLevelFromDeclarator(declaratorCtx);
-            if (nPointers > 0) {
-                assert Pointer.fromDeclarator(dispatcher, declaratorCtx).size() == nPointers;
-                final String declaration = String.format("%s %s %s = %s%s",
-                        cleanupAttr,
-                        declSpecs,
-                        SSCCUtil._c(dispatcher, declaratorCtx, newIdentifier),
-                        "*".repeat(nPointers),
-                        oldIdentifier
-                );
-                newDeclarations.add(declaration);
-            } else {
+            try {
+                if (nPointers > 0) {
+                    if (hasLocals) {
+                        throw getLocalAndPointerMixingException(declaratorCtx, declarators);
+                    }
+
+                    assert Pointer.fromDeclarator(dispatcher, declaratorCtx).size() == nPointers;
+                    final String declaration = String.format("%s %s %s = %s%s;",
+                            cleanupAttr,
+                            declSpecs,
+                            getDeclaratorRenamedWithNoPointers(dispatcher, declaratorCtx, newIdentifier),
+                            "*".repeat(nPointers),
+                            oldIdentifier
+                    );
+                    dispatcher.addBlockItemToEmitAfter(declaration);
+                    hasPointers = true;
+                    continue;
+                }
+
                 // if the variable is not a pointer to an object, attr cleanup throws a tantrum (double free):
                 //  test(35532,0x20b208800) malloc: *** error for object 0x85f400000: pointer being freed was not allocated
                 // and removing this entirely leads to memory leaks
-                if (!newDeclarations.isEmpty()) {
-                    throw dispatcher.getSSCCallbackException(
-                            "Cannot mix local and pointer declarations for cleanup", declaratorCtx,
-                            declarators.get(declarators.indexOf(declaratorCtx) - 1)
-                    );
+                if (hasPointers) {
+                    throw getLocalAndPointerMixingException(declaratorCtx, declarators);
                 }
 
                 final String woIndent = visitedSuper.stripLeading();
                 final int nIndents = visitedSuper.length() - woIndent.length();
                 final String newIndent = " ".repeat(nIndents);
-                //visitedSuperBuilder.delete(0, nIndents);
                 visitedSuperBuilder.insert(0, newIndent + cleanupAttr + " ");
+                break;
+            } finally {
+                dispatcher.removeTerminalReplacement(oldIdentifierNode);
+            }
+        }
+        return Optional.of(visitedSuperBuilder.toString());
+    }
+
+    private SSCTranspilerException getLocalAndPointerMixingException(SSCParser.DeclaratorContext declaratorCtx, List<SSCParser.DeclaratorContext> declarators) {
+        return dispatcher.getSSCCallbackException(
+                "Cannot mix local and pointer declarations for cleanup",
+                declaratorCtx,
+                declarators.get(declarators.indexOf(declaratorCtx) - 1)
+        );
+    }
+
+    public static String getDeclaratorRenamedWithNoPointers(
+            final VisitorDispatcher dispatcher,
+            final SSCParser.DeclaratorContext declarator,
+            final String newIdentifier
+    ) {
+        final StringJoiner joiner = new StringJoiner(" ");
+
+        loop:
+        for (final ParseTree child : declarator.children) {
+            switch (child) {
+                case null:
+                    throw new AssertionError();
+
+                case SSCParser.DirectDeclaratorContext directDeclarator:
+                    final String got = SSCCUtil.renameDeclarator(
+                            dispatcher,
+                            SSCCUtil.getIdentifierFromDeclarator(declarator),
+                            directDeclarator,
+                            newIdentifier
+                    );
+                    joiner.add(got);
+                    break loop;
+
+                case SSCParser.PointerContext ignored:
+                    continue;
+
+                default:
+                    break;
             }
 
-            dispatcher.removeTerminalReplacement(oldIdentifierNode);
-        }
-        visitedSuper = visitedSuperBuilder.toString();
-
-        if (newDeclarations.isEmpty()) {
-            return Optional.of(visitedSuper);
+            joiner.add(
+                    dispatcher.visit(child)
+            );
         }
 
-        final StringJoiner joiner = new StringJoiner(";\n    ", "    ", ";\n");
-        for (final String declaration : newDeclarations) {
-            joiner.add(declaration);
-        }
-
-        return Optional.of(visitedSuper + joiner);
+        return joiner.toString();
     }
 }
