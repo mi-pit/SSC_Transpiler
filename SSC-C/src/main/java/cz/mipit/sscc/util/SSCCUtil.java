@@ -35,18 +35,15 @@ public final class SSCCUtil {
             ConsoleColorFactory.Color.GREEN
     );
 
-    public static boolean not(boolean b) {
-        return !b;
-    }
 
     public static boolean simpleDeclarationIsFunction(SSCParser.SimpleDeclarationContext simpleDecl) {
-        if (simpleDecl.declarator().directDeclarator().parameterTypeList().isEmpty()) {
-            return false;
-        }
-
-        // todo
-        return true;
+        return declaratorIsFunction(simpleDecl.declarator());
     }
+
+    public static boolean declaratorIsFunction(SSCParser.DeclaratorContext declarator) {
+        return !declarator.directDeclarator().parameterTypeList().isEmpty();
+    }
+
 
     public static boolean declarationSpecifiersContain(
             final List<SSCParser.DeclarationSpecifierContext> declSpecs,
@@ -59,6 +56,7 @@ public final class SSCCUtil {
                 .map(declSpecGetter)
                 .anyMatch(Objects::nonNull);
     }
+
 
     public static TerminalNode getIdentifierFromDeclarator(SSCParser.DeclaratorContext declarator) {
         // declarator: (pointer declarationSpecifiers?)* directDeclarator

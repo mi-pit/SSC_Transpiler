@@ -35,6 +35,10 @@ public class DeclarationConvertor extends Convertor<SSCParser.DeclarationContext
             final SSCParser.DeclarationContext ctx,
             final String visitedSuper
     ) {
+        if (dispatcher.getCurrentFunctionName() == null) {
+            return empty();
+        }
+
         final SSCParser.InitDeclaratorListContext initDeclListCtx = ctx.initDeclaratorList();
         final SSCParser.DeclarationSpecifiersContext declSpecsCtx = ctx.declarationSpecifiers();
         if (declSpecsCtx == null || initDeclListCtx == null) {
@@ -114,11 +118,20 @@ public class DeclarationConvertor extends Convertor<SSCParser.DeclarationContext
 
         // (gnuAttribute? pointer declarationSpecifiers?)* (gnuAttribute* directDeclarator gccDeclaratorExtension*)
         for (final SSCParser.DeclaratorContext declaratorCtx : declarators) {
+            if (SSCCUtil.declaratorIsFunction(declaratorCtx)) {
+                throw dispatcher.getSSCCallbackException(
+                        "Destructor can only be applied to variables",
+                        declaratorCtx,
+                        declarators.get(declarators.indexOf(declaratorCtx) - 1)
+                );
+            }
+
             final TerminalNode oldIdentifierNode = SSCCUtil.getIdentifierFromDeclarator(declaratorCtx);
             final String oldIdentifier = dispatcher.visit(oldIdentifierNode);
             final String newIdentifier = SSCCUtil.createNameWithID(
-                    "__ssc_cleanup_var_" + oldIdentifier, dispatcher.getCurrentFunctionName()
+                    "__ssc_cleanup_var__" + oldIdentifier, dispatcher.getCurrentFunctionName()
             );
+
             dispatcher.addTerminalReplacement(
                     oldIdentifierNode,
                     newIdentifier

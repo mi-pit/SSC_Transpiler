@@ -3,6 +3,7 @@ package cz.mipit.sscc.ssc.compiler.visitors.convertors;
 import antlr.ssc.SSCParser;
 import cz.mipit.sscc.ssc.compiler.data.lambda.LambdaFunction;
 import cz.mipit.sscc.ssc.compiler.data.var.LambdaVariable;
+import cz.mipit.sscc.ssc.compiler.visitors.CompilerState;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.util.SSCCUtil;
 import org.antlr.v4.runtime.tree.TerminalNode;
@@ -21,7 +22,9 @@ public class LambdaConvertor extends Convertor<SSCParser.LambdaFunctionContext> 
 
     @Override
     public String convert(SSCParser.LambdaFunctionContext ctx) {
-        final String surroundingFunctionName = dispatcher.getCurrentFunctionName().canonical();
+        final String surroundingFunctionName = Optional.ofNullable(dispatcher.getCurrentFunctionName())
+                .map(CompilerState.FunctionName::canonical)
+                .orElse("global");
         final String lambdaName = SSCCUtil.createNameWithID("__ssc_lambda", surroundingFunctionName);
 
         dispatcher.pushFunction(
@@ -30,7 +33,6 @@ public class LambdaConvertor extends Convertor<SSCParser.LambdaFunctionContext> 
                 null
         );
 
-        //final List<LiteralVariable> captures = dispatcher.state.nonGlobalVariables();
         final List<TerminalNode> captureIdentifiers = Optional.ofNullable(ctx.identifierList())
                 .map(SSCParser.IdentifierListContext::Identifier)
                 .map(ls ->

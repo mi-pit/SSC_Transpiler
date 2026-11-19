@@ -8,6 +8,7 @@ import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperstructMethod;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.util.SSCCUtil;
+import cz.mipit.sscc.util.Util;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
 import java.util.HashMap;
@@ -73,7 +74,7 @@ public class SuperstructInterfaceConvertor extends Convertor<SSCParser.SuperStru
                 .map(SSCParser.SuperStructInterfaceMemberContext::simpleDeclaration)
                 .filter(Objects::nonNull)
                 .map(SSCCUtil::simpleDeclarationIsFunction)
-                .anyMatch(SSCCUtil::not)) {
+                .anyMatch(Util::not)) {
             if (interfaceOf.isComplete()) {
                 throw dispatcher.getSSCLanguageException(
                         "Layout of superstruct '" + interfaceOf.name() + "' is already defined", ctx

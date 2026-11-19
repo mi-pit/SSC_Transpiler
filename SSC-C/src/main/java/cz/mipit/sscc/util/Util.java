@@ -372,4 +372,8 @@ public final class Util {
     private static void die(String foa) {
         throw new IllegalArgumentException(foa);
     }
+
+    public static boolean not(boolean b) {
+        return !b;
+    }
 }
