@@ -17,7 +17,7 @@ public class TernaryOperatorConvertor extends Convertor<SSCParser.ConditionalExp
     @Override
     public String convert(SSCParser.ConditionalExpressionContext ctx) {
         if (ctx.Else() == null) {
-            return dispatcher.visitSuper(ctx);
+            return dispatcher.visitNonSSC(ctx);
         }
         assert ctx.Else() != null;
         assert ctx.logicalOrExpression() != null;

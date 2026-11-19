@@ -25,7 +25,7 @@ public class DeclarationConvertor extends Convertor<SSCParser.DeclarationContext
 
     @Override
     public String convert(SSCParser.DeclarationContext ctx) {
-        final String visitedSuper = dispatcher.visitSuper(ctx);
+        final String visitedSuper = dispatcher.visitNonSSC(ctx);
         return addAutomaticDeallocation(ctx, visitedSuper)
                 .orElse(visitedSuper);
     }

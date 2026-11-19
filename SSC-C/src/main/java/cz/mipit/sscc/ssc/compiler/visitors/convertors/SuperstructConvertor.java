@@ -31,7 +31,7 @@ public class SuperstructConvertor extends Convertor<SSCParser.SuperStructSpecifi
         );
 
         if (ctx.superStructBody() == null) {
-            return dispatcher.visitSuper(ctx);
+            return dispatcher.visitNonSSC(ctx);
         }
 
         final SuperStruct superStruct = Objects.requireNonNull(

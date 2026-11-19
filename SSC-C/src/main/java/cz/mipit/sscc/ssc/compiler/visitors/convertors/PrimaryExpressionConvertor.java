@@ -32,7 +32,7 @@ public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpre
         if (ctx.selfReferenceMemberAccess() != null) {
             return convertDot(ctx);
         }
-        return dispatcher.visitSuper(ctx);
+        return dispatcher.visitNonSSC(ctx);
     }
 
     private String convertDot(SSCParser.PrimaryExpressionContext ctx) {

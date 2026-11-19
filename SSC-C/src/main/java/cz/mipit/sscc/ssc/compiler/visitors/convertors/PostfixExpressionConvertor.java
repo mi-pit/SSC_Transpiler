@@ -71,7 +71,7 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
         /* compound literal */
         if (ctx.typeName() != null) {
             // TODO: check private fields?
-            return new TypedExpression(dispatcher.visitSuper(ctx), Optional.empty());
+            return new TypedExpression(dispatcher.visitNonSSC(ctx), Optional.empty());
         }
 
         final TypedExpression prev = convertRecursive(ctx.postfixExpression());
@@ -258,7 +258,7 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
             TypedExpression prev
     ) {
         if (ctx.PlusPlus() != null || ctx.MinusMinus() != null) {
-            return new TypedExpression(dispatcher.visitSuper(ctx), prev.superstructVariable());
+            return new TypedExpression(dispatcher.visitNonSSC(ctx), prev.superstructVariable());
         }
 
         if (ctx.LeftParen() != null) {
@@ -401,7 +401,7 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
                     "Cannot access private field '" + methodName + "' from outside the superstruct", ctx
             );
         }
-        return dispatcher.visitSuper(ctx);
+        return dispatcher.visitNonSSC(ctx);
     }
 
     private boolean isIllegallyAccessingPrivateMember(

@@ -49,15 +49,33 @@ public abstract class BaseConvertorVisitor extends SSCParserBaseVisitor<String> 
 
     abstract public void debugPrintDump();
 
+    /**
+     * Default method for visiting nodes.
+     * Any visitor extending this one must
+     *
+     * @param node non-null parse tree
+     * @return string of converted ssc code
+     */
+    @Override
     abstract public String visit(ParseTree node);
 
 
+    /**
+     * Visits the node, bypassing any overrides of {@link BaseConvertorVisitor#visit(ParseTree)}.
+     * <p>
+     * This method is final to ensure this is always the case
+     * and is not meant to be used from outside because of it's slightly confusing semantics.
+     * </p>
+     *
+     * @param node non-null parse tree
+     * @return string of converted ssc code
+     */
     protected final String visitDefault(ParseTree node) {
         return super.visit(node);
     }
 
     @Override
-    protected String defaultResult() {
+    protected final String defaultResult() {
         return "";
     }
 
@@ -108,13 +126,8 @@ public abstract class BaseConvertorVisitor extends SSCParserBaseVisitor<String> 
         return "";
     }
 
-    public SSCTranspilerException getSSCLanguageException(String message, ParseTree ctx) {
-        if (ctx instanceof ParserRuleContext prc)
-            return new SSCLanguageException(message, prc, tokens);
-        if (ctx instanceof TerminalNode t)
-            return new SSCLanguageException(message, t, tokens);
-
-        throw new IllegalStateException("Invalid parse root: " + ctx.getClass().getName());
+    public SSCTranspilerException getSSCLanguageException(String message, ParseTree node) {
+        return new SSCLanguageException(message, node, tokens);
     }
 
     public SSCTranspilerException getSSCCallbackException(
@@ -138,34 +151,27 @@ public abstract class BaseConvertorVisitor extends SSCParserBaseVisitor<String> 
         );
     }
 
-    public void warn(String message, ParseTree current, ParseTree old) {
-        warn(message, List.of(current, old));
-    }
 
-    public void warn(String message, ParseTree node) {
-        warn(message, List.of(node));
-    }
-
+    private static final String SHIFT_OPERATOR_STRING = ">>";
 
     // ('<<' | '>' '>')
     @Override
     final public String visitShiftOperator(SSCParser.ShiftOperatorContext ctx) {
         if (ctx.Greater().isEmpty()) {
-            return this.visitChildren(ctx);
+            return visitChildren(ctx);
         }
 
-        final String validString = ">>";
 
         final List<TerminalNode> rightShiftTokens = ctx.Greater();
-        final String literal = this.getLiteral(ctx);
+        final String literal = getLiteral(ctx);
 
-        if (rightShiftTokens.size() != 2 || !validString.equals(literal)) {
-            throw this.getSSCLanguageException(
+        if (rightShiftTokens.size() != 2 || !SHIFT_OPERATOR_STRING.equals(literal)) {
+            throw getSSCLanguageException(
                     "Invalid operator: '" + literal + "'",
                     ctx
             );
         }
 
-        return validString;
+        return SHIFT_OPERATOR_STRING;
     }
 }

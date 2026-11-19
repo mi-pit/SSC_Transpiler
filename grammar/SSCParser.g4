@@ -472,10 +472,10 @@ superStructMember
 // ISO C: struct-or-union-specifier (6.7.3.2)
 structOrUnionSpecifier
     : structOrUnion attributeSpecifierSequence? gnuAttributes?
-	( Identifier? '{' ( {this.IsNullStructDeclarationListExtension()}? | memberDeclarationList) '}'
-	| Identifier
-	)
-	{this.EnterDeclaration();}
+	(
+	    Identifier? '{' ( {this.IsNullStructDeclarationListExtension()}? | memberDeclarationList) '}'
+	    | Identifier
+	)	{this.EnterDeclaration();}
     ;
 
 // ISO C: struct-or-union (6.7.3.2)

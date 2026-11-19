@@ -29,18 +29,18 @@ public class ParameterTypeListConvertor extends Convertor<SSCParser.ParameterTyp
     public String convert(SSCParser.ParameterTypeListContext ctx) {
         final Optional<Disableable<FunctionSSCData>> optSSCFuncData = dispatcher.state.getCurrentFunctionSSCData();
         if (dispatcher.getCurrentFunctionName() == null || optSSCFuncData.isEmpty()) {
-            return dispatcher.visitSuper(ctx);
+            return dispatcher.visitNonSSC(ctx);
         }
         final Disableable<FunctionSSCData> currentFunctionSSCData = optSSCFuncData.get();
 
         final Optional<SuperStruct> maybeCurrentSuperstruct = dispatcher.state.currentSuperstruct();
         if (maybeCurrentSuperstruct.isEmpty()) {
-            return dispatcher.visitSuper(ctx);
+            return dispatcher.visitNonSSC(ctx);
         }
         final SuperStruct superstruct = maybeCurrentSuperstruct.get();
 
         if (currentFunctionSSCData.item().isMeta()) {
-            return dispatcher.visitSuper(ctx);
+            return dispatcher.visitNonSSC(ctx);
         }
 
         final List<String> parameterListList = new ArrayList<>();

@@ -11,7 +11,7 @@ public class TypeSpecifierConvertor extends Convertor<SSCParser.TypeSpecifierCon
     @Override
     public String convert(SSCParser.TypeSpecifierContext ctx) {
         if (ctx.templateDispatch() == null) {
-            return dispatcher.visitSuper(ctx);
+            return dispatcher.visitNonSSC(ctx);
         }
 
         final StringBuilder result = new StringBuilder();
@@ -20,7 +20,7 @@ public class TypeSpecifierConvertor extends Convertor<SSCParser.TypeSpecifierCon
             result.append("struct ");
         }
         result.append(
-                dispatcher.visitSuper(ctx)
+                dispatcher.visitNonSSC(ctx)
         );
 
         return result.toString();

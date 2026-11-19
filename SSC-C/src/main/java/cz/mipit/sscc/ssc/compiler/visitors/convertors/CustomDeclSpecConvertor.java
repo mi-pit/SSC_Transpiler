@@ -15,6 +15,6 @@ public class CustomDeclSpecConvertor extends Convertor<SSCParser.SuperstructMemb
                     "Cannot use '" + dispatcher.getLiteral(ctx) + "' declaration specifier outside of a superstruct", ctx
             );
         }
-        return dispatcher.visitSuper(ctx);
+        return dispatcher.visitNonSSC(ctx);
     }
 }

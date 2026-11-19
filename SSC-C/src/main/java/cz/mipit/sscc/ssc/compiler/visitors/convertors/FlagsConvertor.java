@@ -53,7 +53,7 @@ public class FlagsConvertor extends Convertor<SSCParser.FlagsSpecifierContext> {
     @Override
     public String convert(SSCParser.FlagsSpecifierContext ctx) {
         if (ctx.flagsInitializerList() == null) {
-            return dispatcher.visitSuper(ctx);
+            return dispatcher.visitNonSSC(ctx);
         }
 
         final String identifier = ctx.Identifier() == null ? "" : dispatcher.visit(ctx.Identifier());

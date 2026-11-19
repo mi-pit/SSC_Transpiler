@@ -1,0 +1,64 @@
+#include <stdlib.h>
+#include <assert.h>
+
+
+tmpl<T>
+autodestroy = destroy
+object Array {
+    private T *items;
+    private int len;
+
+    void destroy() {
+        free( .items );
+        free( this );
+    }
+
+    meta Array<T> *sized( int size )
+    {
+        T *items = malloc( size * sizeof( T ) );
+        if ( items == null )
+            exit( 1 );
+
+        manual Array<T> *new = calloc( 1, sizeof( object Array<T> ) );
+        if ( new == null )
+            exit( 1 );
+
+        new->items = items;
+        new->len = size;
+
+        return new;
+    }
+
+    meta Array<T> local( int size ) {
+        T *items = malloc( size * sizeof( T ) );
+        if ( items == null )
+            exit( 1 );
+
+        manual Array<T> new = {
+            .items      = items,
+            .len        = size,
+        };
+
+        return new;
+    }
+};
+
+
+int main()
+{
+    manual Array<int> *man = Array<int>::sized( 69 );
+    manual Array<int> *man2 = Array<int>::sized( 609 );
+    manual Array<int> **at_man = &man;
+    manual Array<int> ***at2_man = &at_man;
+    Array<int>
+        ****at3_man = &at2_man,
+        //manual_from_init_list = Array<int>::local( 1 ),
+        *manual_from_init_list_ptr = Array<int>::sized( 33 ),
+        **manual_from_init_list_ptr2 = &man2;
+
+    Array<int> *automatic = Array<int>::sized( 123 );
+
+    Array<bool> local = Array<bool>::local( 1'000'000'000 );
+
+    Array<int> a, b, c, d, e, f;
+}

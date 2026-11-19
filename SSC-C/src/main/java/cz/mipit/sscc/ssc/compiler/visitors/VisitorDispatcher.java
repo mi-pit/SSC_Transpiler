@@ -116,7 +116,7 @@ public class VisitorDispatcher extends FormattingConvertor {
     @Override
     public String visit(ParseTree tree) {
         if (!(tree instanceof ParserRuleContext prc)) {
-            return visitSuper(tree);
+            return visitNonSSC(tree);
         }
 
         final Class<? extends ParserRuleContext> treeClass = prc.getClass();
@@ -125,7 +125,7 @@ public class VisitorDispatcher extends FormattingConvertor {
         if (convertors.containsKey(treeClass)) {
             result = applyConvertor(convertors.get(treeClass), prc);
         } else {
-            result = visitSuper(tree);
+            result = visitNonSSC(tree);
         }
 
         if (collectors.containsKey(treeClass)) {
@@ -171,7 +171,7 @@ public class VisitorDispatcher extends FormattingConvertor {
         };
     }
 
-    public String visitSuper(ParseTree tree) {
+    public String visitNonSSC(ParseTree tree) {
         return super.visitDefault(tree);
     }
 
@@ -193,10 +193,11 @@ public class VisitorDispatcher extends FormattingConvertor {
             final ParserRuleContext ctx
     ) {
         final Class<T> cnvClass = collector.getContextClass();
+        final Class<? extends ParserRuleContext> ctxClass = ctx.getClass();
 
-        if (ctx.getClass() != cnvClass)
+        if (ctxClass != cnvClass)
             throw new AssertionError("Trying to collect '"
-                                     + ctx.getClass() + "' using collector of class '" + cnvClass + "'");
+                                     + ctxClass + "' using collector of class '" + cnvClass + "'");
 
         collector.collect(
                 cnvClass.cast(ctx)
@@ -206,7 +207,7 @@ public class VisitorDispatcher extends FormattingConvertor {
     @Override
     public String visitExternalDeclaration(SSCParser.ExternalDeclarationContext ctx) {
         // visit first
-        final String external = super.visitChildren(ctx);
+        final String external = visitChildren(ctx);
 
         final StringJoiner joiner = new StringJoiner(System.lineSeparator(), System.lineSeparator(), System.lineSeparator());
 

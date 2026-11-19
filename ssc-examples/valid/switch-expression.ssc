@@ -1,4 +1,4 @@
-#include <ssclib/headers.ssch>
+#include <ssclib/headers.h>
 
 
 int swex_int( void )

@@ -42,7 +42,7 @@ public class FunctionDefinitionConvertor extends Convertor<SSCParser.FunctionDef
                 ctx
         );
 
-        final String functionDefinitionString = dispatcher.visitSuper(ctx);
+        final String functionDefinitionString = dispatcher.visitNonSSC(ctx);
 
         dispatcher.popFunction();
 

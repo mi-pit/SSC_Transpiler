@@ -18,7 +18,7 @@ public class SimpleDeclarationConvertor extends Convertor<SSCParser.SimpleDeclar
     public String convert(SSCParser.SimpleDeclarationContext ctx) {
         if (!simpleDeclarationIsFunction(ctx)) {
             // only convert functions
-            return dispatcher.visitSuper(ctx);
+            return dispatcher.visitNonSSC(ctx);
         }
 
         final String tmplStatic = dispatcher.state.isInATemplate() ? "static " : "";
