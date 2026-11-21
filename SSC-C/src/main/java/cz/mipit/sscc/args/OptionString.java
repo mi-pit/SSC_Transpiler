@@ -1,12 +1,13 @@
 package cz.mipit.sscc.args;
 
-import cz.mipit.sscc.util.color.ConsoleColorFactory;
-
-import java.util.Arrays;
+import java.util.List;
 import java.util.Objects;
 import java.util.SequencedSet;
 import java.util.StringJoiner;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
+
+import static cz.mipit.sscc.util.color.ConsoleColorFactory.COLOR_DEFAULT;
 
 class OptionString {
     private final SequencedSet<String> values;
@@ -17,16 +18,18 @@ class OptionString {
         }
 
         // throw if an element is null
-        this.values = new TreeSet<>(Arrays.asList(values));
+        this.values = new TreeSet<>(List.of(values)).reversed();
     }
 
-    public String formatted(final int nArgs) {
-        final String argString = nArgs > 0
-                ? (" " + Colors.ARGUMENT + "‹arg›" + ConsoleColorFactory.COLOR_DEFAULT).repeat(nArgs)
-                : "";
+    public String formatted(final List<Option.Argument> args) {
+        final String argString = args.stream()
+                .map(Option.Argument::formattedShortName)
+                .map(" "::concat)
+                .collect(Collectors.joining(""));
+
         final StringJoiner joiner = new StringJoiner(", ");
         for (String value : values) {
-            value = Colors.OPTION + value + ConsoleColorFactory.COLOR_DEFAULT;
+            value = Colors.OPTION + value + COLOR_DEFAULT;
             joiner.add(value + argString);
         }
 

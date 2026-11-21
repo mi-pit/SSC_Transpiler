@@ -449,7 +449,8 @@ typeSpecifier
 
 // SSC: superstruct
 superStructSpecifier
-    : superstructDestructorSpecifier? Superstruct Identifier {this.RegisterSuperstructAsType();} '{' superStructBody '}'
+    : superstructDestructorSpecifier? // TODO: allow attributes
+      Superstruct Identifier {this.RegisterSuperstructAsType();} '{' superStructBody '}'
     | Superstruct Identifier
     ;
 

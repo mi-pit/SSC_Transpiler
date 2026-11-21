@@ -40,7 +40,7 @@ public final class Logger {
     public static void errExit(final ExitValue exitCode, String fmt, Object... args) {
         errReturn(exitCode, fmt, args);
         errReturn(exitCode, "Exiting with code %d", exitCode.ordinal());
-        throw Exit.withCode(exitCode.ordinal());
+        throw Exit.withCode(exitCode);
     }
 
     public static void errExit(final ExitValue exitCode, String message) {

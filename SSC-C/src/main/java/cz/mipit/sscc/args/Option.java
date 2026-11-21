@@ -4,14 +4,16 @@ import cz.mipit.sscc.util.annotations.Nullable;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 import static cz.mipit.sscc.util.SSCCUtil.Text.INDENT;
 import static cz.mipit.sscc.util.color.ConsoleColorFactory.COLOR_DEFAULT;
 
-final class Option<T> {
+public final class Option<T> {
     private final OptionString strings;
-    private final String name, description;
-    private final List<String> argumentDescription;
+    private final String name;
+    private final String description;
+    private final List<Argument> arguments;
 
     private final Class<T> type;
     private final T defaultValue;
@@ -21,11 +23,17 @@ final class Option<T> {
 
     private final boolean isUnstable;
 
-    public Option(
+    record Argument(String shortName, String description) {
+        String formattedShortName() {
+            return Colors.ARGUMENT + "‹" + shortName + "›" + COLOR_DEFAULT;
+        }
+    }
+
+    Option(
             final OptionString optstr,
             final String name,
             final String description,
-            final List<String> arguments,
+            final List<Argument> arguments,
             final Class<T> type,
             final @Nullable T defaultValue,
             final NextOperation nextOperation,
@@ -34,7 +42,7 @@ final class Option<T> {
         this.strings = Objects.requireNonNull(optstr, "option string");
         this.name = Objects.requireNonNull(name, "name");
         this.description = Objects.requireNonNull(description, "description");
-        this.argumentDescription = Objects.requireNonNull(arguments, "arguments");
+        this.arguments = Objects.requireNonNull(arguments, "arguments");
 
         this.type = Objects.requireNonNull(type, "type class");
         this.defaultValue = value = defaultValue;
@@ -55,14 +63,14 @@ final class Option<T> {
         if (isUnstable) {
             sBuilder
                     .append(" ")
-                    .append(Colors.GRAY)
+                    .append(Colors.FORE_GRAY)
                     .append("(unstable)")
                     .append(COLOR_DEFAULT);
         }
         sBuilder.append(System.lineSeparator())
 
                 .append(INDENT)
-                .append( strings.formatted( argumentDescription.size() ) )
+                .append(strings.formatted(arguments))
                 .append(System.lineSeparator())
 
                 .append(INDENT)
@@ -71,7 +79,7 @@ final class Option<T> {
                 .append(description)
                 .append(System.lineSeparator());
 
-        if (!argumentDescription.isEmpty()) {
+        if (!arguments.isEmpty()) {
             sBuilder
                     .append(INDENT)
                     .append(INDENT)
@@ -80,7 +88,11 @@ final class Option<T> {
                     .append("argument")
                     //.append(COLOR_DEFAULT)
                     .append(" description: ")
-                    .append(String.join(", ", argumentDescription))
+                    .append(
+                            arguments.stream()
+                                    .map(Argument::description)
+                                    .collect(Collectors.joining(", "))
+                    )
                     .append(System.lineSeparator());
         }
 
@@ -112,7 +124,7 @@ final class Option<T> {
         return strings.matches(value);
     }
 
-    public NextOperation nextOperation() {
+    NextOperation nextOperation() {
         return nextOperation;
     }
 }

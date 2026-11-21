@@ -25,7 +25,7 @@ public final class Main {
 
             final SSCCompiler compiler = new SSCCompiler(options);
             final ExitValue ev = compiler.run();
-            throw Exit.withCode(ev.ordinal());
+            throw Exit.withCode(ev);
         } catch (Throwable e) {
             logger.printException(e);
             throw Exit.withCode(1);

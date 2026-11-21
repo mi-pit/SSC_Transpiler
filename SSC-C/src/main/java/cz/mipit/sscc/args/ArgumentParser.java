@@ -10,7 +10,6 @@ import cz.mipit.sscc.ssc.exceptions.data.EnumeratedLine;
 import cz.mipit.sscc.ssc.exceptions.data.ErrorContext;
 import cz.mipit.sscc.util.Exit;
 import cz.mipit.sscc.util.ExitValue;
-import cz.mipit.sscc.util.exception.UnreachableCodeException;
 import org.antlr.v4.runtime.CommonToken;
 import org.antlr.v4.runtime.Token;
 
@@ -28,16 +27,11 @@ import static cz.mipit.sscc.util.color.ConsoleColorFactory.COLOR_DEFAULT;
 public final class ArgumentParser {
     private final SSCCOptions options;
 
-    private static final String HELP_STRING = """
-            Usage: %ssscc [options|files]%s
-            Options: %s// output of options marked as "unstable" is not guaranteed to stay consistent%s
-            """
-            .formatted(
-                    Colors.GREEN,
-                    COLOR_DEFAULT,
-                    Colors.GRAY,
-                    COLOR_DEFAULT
-            );
+    private static final String HELP_STRING =
+            "Usage: " + Colors.FORE_GREEN + "sscc [options|files]" + COLOR_DEFAULT + "\n" +
+            "Options: " + Colors.FORE_GRAY + "// output of options marked as \"unstable\" is not guaranteed to stay consistent" + COLOR_DEFAULT + "\n";
+
+    private static final List<Character> POSSIBLE_NONDIGIT_OPTIMIZATION_VALUES = List.of('s', 'z', 'g');
 
     private static void printHelpAndExit() {
         System.out.print(HELP_STRING);
@@ -80,7 +74,7 @@ public final class ArgumentParser {
                 case FilesOnly -> {
                     options.addFile(verifyInputFilePath(
                             Path.of(arg),
-                            (msg) -> invalidArgException(msg, args, arg)
+                            msg -> invalidArgException(msg, args, arg)
                     ));
                     yield NextOperation.FilesOnly;
                 }
@@ -99,8 +93,7 @@ public final class ArgumentParser {
                         files = DirectoryTreeParser.getFilesInDirectory(Path.of(arg), Set.of("ssc", "c"));
                     } catch (final IOException io) {
                         logger.printException(io);
-                        Logger.errExit(ExitValue.IO_EXCEPTION, io.getMessage());
-                        throw new UnreachableCodeException();
+                        throw Exit.withCode(ExitValue.IO_EXCEPTION);
                     }
                     options.addFiles(files);
                     yield NextOperation.None;
@@ -135,7 +128,7 @@ public final class ArgumentParser {
                     }
                     if (arg.startsWith("--cc")) {
                         if (arg.length() == 4 || arg.charAt(4) != '=') {
-                            throw invalidArgException("Expected '=' after '--cc'", args, arg);
+                            throw invalidArgException("Expected '='", args, arg);
                         }
                         final String sub = arg.substring("--cc=".length());
                         final String[] spl = sub.split(",");
@@ -144,9 +137,27 @@ public final class ArgumentParser {
                     }
                     if (arg.startsWith("-D")) {
                         if ("-D".equals(arg)) {
-                            throw invalidArgException("'-D': No macro to define", args, arg);
+                            throw invalidArgException("No macro to define", args, arg);
                         }
                         options.addPreprocessorDefinition(arg.trim());
+                        yield NextOperation.None;
+                    }
+                    if (arg.startsWith("-O")) {
+                        final String sliced = arg.substring(2);
+                        if (sliced.isEmpty()) {
+                            throw invalidArgException("Optimization level required", args, arg);
+                        }
+                        if (sliced.length() != 1) {
+                            throw invalidArgException("Too many characters", args, arg);
+                        }
+                        final char asChar = sliced.charAt(0);
+                        if (!Character.isDigit(asChar) && !POSSIBLE_NONDIGIT_OPTIMIZATION_VALUES.contains(asChar)) {
+                            throw invalidArgException(
+                                    "Invalid optimization level; expected digit or one of " + POSSIBLE_NONDIGIT_OPTIMIZATION_VALUES,
+                                    args, arg
+                            );
+                        }
+                        options.setOptimizationLevel(asChar);
                         yield NextOperation.None;
                     }
 
@@ -159,7 +170,8 @@ public final class ArgumentParser {
                             yield opt.nextOperation();
                         }
                     }
-                    throw invalidArgException("Unknown option: '" + arg + "'", args, arg);
+
+                    throw invalidArgException("Unknown option", args, arg);
                 }
 
                 case OutputFile -> {
@@ -202,7 +214,7 @@ public final class ArgumentParser {
 
         return new SSCTranspilerException(
                 SSCTranspilerException.Type.Compiler,
-                "Invalid command line argument: " + message,
+                "Invalid command line argument: \"" + offendingArg + "\": " + message,
                 errorContextFromArgs(args),
                 createDummyToken(start, start + offendingArg.length() - 1)
         );
