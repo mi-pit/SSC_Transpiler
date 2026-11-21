@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.StringJoiner;
 
+import static cz.mipit.sscc.util.SSCCUtil.findSuperstructNameInDeclarationSpecifiers;
 import static java.util.Optional.empty;
 
 public class DeclarationConvertor extends Convertor<SSCParser.DeclarationContext> {
@@ -47,7 +48,7 @@ public class DeclarationConvertor extends Convertor<SSCParser.DeclarationContext
 
         TerminalNode manualNode = null;
         SuperStruct ss = null;
-        ParseTree ssDeclSpec = null;
+        SSCParser.DeclarationSpecifierContext ssDeclSpec = null;
 
         final List<SSCParser.DeclarationSpecifierContext> declSpecLs = declSpecsCtx.declarationSpecifier();
         for (final SSCParser.DeclarationSpecifierContext declSpecCtx : declSpecLs) {
@@ -64,7 +65,7 @@ public class DeclarationConvertor extends Convertor<SSCParser.DeclarationContext
             }
 
             final Optional<Either<String, Typedef<SuperStruct>>> maybeEither =
-                    SSCCUtil.findSSNameInDeclSpecs(dispatcher, declSpecLs);
+                    findSuperstructNameInDeclarationSpecifiers(dispatcher, declSpecLs);
             if (maybeEither.isEmpty()) {
                 continue;
             }

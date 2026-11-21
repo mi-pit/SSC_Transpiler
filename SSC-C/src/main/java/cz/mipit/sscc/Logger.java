@@ -2,6 +2,7 @@ package cz.mipit.sscc;
 
 import cz.mipit.sscc.args.SSCCOptions;
 import cz.mipit.sscc.ssc.exceptions.SSCTranspilerException;
+import cz.mipit.sscc.util.Exit;
 import cz.mipit.sscc.util.ExitValue;
 import cz.mipit.sscc.util.color.ConsoleColor;
 
@@ -39,7 +40,7 @@ public final class Logger {
     public static void errExit(final ExitValue exitCode, String fmt, Object... args) {
         errReturn(exitCode, fmt, args);
         errReturn(exitCode, "Exiting with code %d", exitCode.ordinal());
-        System.exit(exitCode.ordinal());
+        throw Exit.withCode(exitCode.ordinal());
     }
 
     public static void errExit(final ExitValue exitCode, String message) {

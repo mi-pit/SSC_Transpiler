@@ -2,6 +2,7 @@ package cz.mipit.sscc.util;
 
 import antlr.ssc.SSCParser;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
+import cz.mipit.sscc.ssc.compiler.data.tmpl.ReplacementsFrame;
 import cz.mipit.sscc.ssc.compiler.data.var.Typedef;
 import cz.mipit.sscc.ssc.compiler.visitors.CompilerState;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
@@ -18,6 +19,7 @@ import org.antlr.v4.runtime.tree.TerminalNode;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -375,10 +377,10 @@ public final class SSCCUtil {
      * @param parser parser
      */
     public static void ASTPrint(ParseTree tree, Parser parser) {
-        _astPrint(tree, parser, 0);
+        recursiveASTPrint(tree, parser, 0);
     }
 
-    private static void _astPrint(ParseTree node, Parser parser, int indentation) {
+    private static void recursiveASTPrint(ParseTree node, Parser parser, int indentation) {
         final String indent = "  ".repeat(indentation);
 
         final String nodeName;
@@ -393,7 +395,7 @@ public final class SSCCUtil {
         System.out.println(indent + nodeName);
 
         for (int i = 0; i < node.getChildCount(); i++) {
-            _astPrint(node.getChild(i), parser, indentation + 1);
+            recursiveASTPrint(node.getChild(i), parser, indentation + 1);
         }
     }
 
@@ -409,7 +411,7 @@ public final class SSCCUtil {
         return Optional.empty();
     }
 
-    public static Optional<Either<String, Typedef<SuperStruct>>> findSSNameInDeclSpecs(
+    public static Optional<Either<String, Typedef<SuperStruct>>> findSuperstructNameInDeclarationSpecifiers(
             final VisitorDispatcher dispatcher,
             final List<SSCParser.DeclarationSpecifierContext> declSpecs
     ) {
@@ -439,6 +441,21 @@ public final class SSCCUtil {
             return Optional.empty();
         }
         return Optional.empty();
+    }
+
+    public static String getPrettyName(VisitorDispatcher dispatcher, TerminalNode identifier) {
+        final String literal = dispatcher.getLiteral(identifier);
+        final StringBuilder builder = new StringBuilder(literal);
+        if (dispatcher.state.isInATemplate()) {
+            for (final ReplacementsFrame replacementFrame : dispatcher.getReplacementsStack()) {
+                final StringJoiner tmplJoiner = new StringJoiner(", ", "<", ">");
+                for (final Map.Entry<String, String> repl : replacementFrame) {
+                    tmplJoiner.add(repl.getKey());
+                }
+                builder.append(tmplJoiner);
+            }
+        }
+        return builder.toString();
     }
 
 

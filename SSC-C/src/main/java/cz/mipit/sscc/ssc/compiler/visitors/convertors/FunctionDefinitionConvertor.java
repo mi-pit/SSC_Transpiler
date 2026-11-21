@@ -15,6 +15,27 @@ public class FunctionDefinitionConvertor extends Convertor<SSCParser.FunctionDef
 
     @Override
     public String convert(SSCParser.FunctionDefinitionContext ctx) {
+        beforeVisit(ctx);
+        final String functionDefinitionString = dispatcher.visitNonSSC(ctx);
+        afterVisit();
+
+        return allowUnusedIfTemplate() + functionDefinitionString;
+    }
+
+    /**
+     * Since (superstruct) templates of different specializations may not get much use
+     * out of specific methods, let them go unused
+     *
+     * @return GCC/Clang's "attribute unused" if not in a template
+     */
+    private String allowUnusedIfTemplate() {
+        if (!dispatcher.state.isInATemplate())
+            return "";
+
+        return "__attribute__(( unused )) ";
+    }
+
+    private void beforeVisit(final SSCParser.FunctionDefinitionContext ctx) {
         final SSCParser.DeclarationSpecifiersContext declSpecsCtx = ctx.simpleDeclaration().declarationSpecifiers();
         if (declSpecsCtx == null) {
             throw dispatcher.getSSCLanguageException(
@@ -34,18 +55,16 @@ public class FunctionDefinitionConvertor extends Convertor<SSCParser.FunctionDef
 
         final String prettyName = currentSuperstruct
                 .map(ss -> ss.prettyName() + "::" + unqualifiedName)
-                .orElseGet(() -> dispatcher.getLiteral(identifier) + (dispatcher.state.isInATemplate() ? "<>" : ""));
+                .orElseGet(() -> SSCCUtil.getPrettyName(dispatcher, identifier));
 
         dispatcher.pushFunction(
                 prettyName,
                 qualifiedName,
                 ctx
         );
+    }
 
-        final String functionDefinitionString = dispatcher.visitNonSSC(ctx);
-
+    private void afterVisit() {
         dispatcher.popFunction();
-
-        return functionDefinitionString;
     }
 }

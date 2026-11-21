@@ -24,7 +24,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import static cz.mipit.sscc.Logger.errReturn;
 import static cz.mipit.sscc.Main.logger;
@@ -59,10 +58,11 @@ public final class SSCCompiler {
     private final SSCCOptions options;
 
     private static final List<String> CC_OPTIONS = List.of(
+            "--std=c2x",
+
             "-Wall",
             "-Wextra",
-
-            "-Wno-unused-function",
+            "-Wpedantic",
 
             /* Things like `object Template<void *> var = {};`
              * turns into
@@ -78,26 +78,16 @@ public final class SSCCompiler {
             "-Werror"
     );
 
-    private final List<String> ccProcessArgBase;
+    private final List<String> ccProcessArgBase = ListBuilder
+            .with("cc")
+            .plus("-I" + SSCLIB_HOME + "/include/")
+            .plusMany(CC_OPTIONS);
 
     public SSCCompiler(final SSCCOptions options) {
         this.options = options;
-
-        ccProcessArgBase = ListBuilder
-                .with("cc")
-                .plus("-I" + SSCLIB_HOME + "/include/")
-                .plusMany(CC_OPTIONS)
-                .plus("--std=c2x")
-                .plusMany(options.getCCOptions()) // from argv
-                .build();
-    }
-
-    private static Stream<File> getSimpleFileStream(Set<File> files) {
-        return files.stream();
-    }
-
-    private static Stream<File> getParallelFileStream(Set<File> files) {
-        return files.parallelStream();
+        ccProcessArgBase.addAll(
+                options.getCCOptions()
+        );
     }
 
     public ExitValue run() {
@@ -140,13 +130,6 @@ public final class SSCCompiler {
         return ExitValue.SUCCESS;
     }
 
-    private static Stream<File> getFileStream(SSCCOptions options) {
-        if (options.debug())
-            return getSimpleFileStream(options.filesToProcess());
-
-        return getParallelFileStream(options.filesToProcess());
-    }
-
     /**
      * Input sets must support concurrency
      *
@@ -158,7 +141,7 @@ public final class SSCCompiler {
     ) {
         final Map<File, ExitValue> exitValues = new ConcurrentHashMap<>();
 
-        getFileStream(options).forEach(fileArg -> {
+        options.fileStream().forEach(fileArg -> {
             if (fileArg.getFileType() != FileType.SSC) {
                 logger.printVerboseFilename("Skipping processing of file", fileArg.fullName());
                 filesToCompile.add(fileArg.toAbsolutePath());

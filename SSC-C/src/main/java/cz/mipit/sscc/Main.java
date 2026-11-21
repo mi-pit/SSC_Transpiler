@@ -3,6 +3,7 @@ package cz.mipit.sscc;
 import cz.mipit.sscc.args.ArgumentParser;
 import cz.mipit.sscc.args.SSCCOptions;
 import cz.mipit.sscc.ssc.compiler.SSCCompiler;
+import cz.mipit.sscc.util.Exit;
 import cz.mipit.sscc.util.ExitValue;
 
 public final class Main {
@@ -24,10 +25,10 @@ public final class Main {
 
             final SSCCompiler compiler = new SSCCompiler(options);
             final ExitValue ev = compiler.run();
-            System.exit(ev.ordinal());
+            throw Exit.withCode(ev.ordinal());
         } catch (Throwable e) {
             logger.printException(e);
-            System.exit(1);
+            throw Exit.withCode(1);
         }
     }
 }

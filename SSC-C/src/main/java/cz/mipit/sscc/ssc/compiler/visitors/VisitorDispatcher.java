@@ -38,11 +38,14 @@ import org.antlr.v4.runtime.tree.TerminalNode;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.StringJoiner;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 
 public class VisitorDispatcher extends FormattingConvertor {
@@ -209,30 +212,70 @@ public class VisitorDispatcher extends FormattingConvertor {
         // visit first
         final String external = visitChildren(ctx);
 
-        final StringJoiner joiner = new StringJoiner(System.lineSeparator(), System.lineSeparator(), System.lineSeparator());
+        final StringJoiner joiner = new StringJoiner("\n", "\n", "\n");
 
-        final List<Token> tokensToLeft = tokens.getHiddenTokensToLeft(
-                ctx.getStart().getTokenIndex(),
-                SSCLexer.LINEDIRECTIVECHANNEL
-        );
-
-        if (tokensToLeft != null && !tokensToLeft.isEmpty()) {
-            Token lastDirectiveBeforeThisDecl = tokensToLeft.getLast();
-
-            String rawText = lastDirectiveBeforeThisDecl.getText();
-
-            final String lineDirective = rawText.replaceAll(
-                    "^#\\s*(?:line\\s+)?(?<num>\\d+)(?:\\s+\"(?<file>[^\"]+)\")?.*",
-                    "#line ${num} \"${file}\""
-            );
-            joiner.add(lineDirective);
-        }
+        processDirectives(ctx, joiner);
 
         dumpListToJoiner(externalDeclarationsToEmitBefore, joiner, "");
         joiner.add(external);
         dumpListToJoiner(externalDeclarationsToEmitAfter, joiner, "");
 
         return joiner.toString();
+    }
+
+
+    private static final Pattern LINE_DIRECTIVE_PATTERN = Pattern.compile(
+            "^\\s*#\\s*(?:line\\s+)?(?<num>\\d+)(?:\\s+\"(?<file>(?:\\\\.|[^\"\\\\])*)\")?(?:\\s+(?<flags>.*))?\\s*$"
+    );
+
+    private String currentFilenameFromDirectives = null;
+    private boolean hasAlreadyPushedPragma = false;
+
+    public void processDirectives(SSCParser.ExternalDeclarationContext ctx, StringJoiner joiner) {
+        final List<Token> tokensToLeft = tokens.getHiddenTokensToLeft(
+                ctx.getStart().getTokenIndex(),
+                SSCLexer.LINEDIRECTIVECHANNEL
+        );
+
+        if (tokensToLeft == null || tokensToLeft.isEmpty()) {
+            return;
+        }
+
+        final Token lastDirectiveBeforeThisDecl = tokensToLeft.getLast();
+        final String rawText = lastDirectiveBeforeThisDecl.getText();
+
+        final Matcher matcher = LINE_DIRECTIVE_PATTERN.matcher(rawText);
+        if (!matcher.matches()) {
+            return;
+        }
+
+        final String num = matcher.group("num");
+        final String parsedFile = matcher.group("file");
+        final String flags = matcher.group("flags");
+        final boolean isSystemHeader = Arrays.asList(flags.split(" ")).contains("3");
+
+        // Update activeFilename only if the directive actually specified one
+        if (parsedFile != null) {
+            currentFilenameFromDirectives = parsedFile;
+        }
+
+        final boolean isForeign = isSystemHeader;
+
+        if (isForeign && !hasAlreadyPushedPragma) {
+            joiner.add("#pragma GCC diagnostic push");
+            joiner.add("#pragma GCC diagnostic ignored \"-Wunused\"");
+            joiner.add("#pragma GCC diagnostic ignored \"-Wpedantic\"");
+            hasAlreadyPushedPragma = true;
+        } else if (!isForeign && hasAlreadyPushedPragma) {
+            joiner.add("#pragma GCC diagnostic pop");
+            hasAlreadyPushedPragma = false;
+        }
+
+        if (currentFilenameFromDirectives != null) {
+            joiner.add("#line " + num + " \"" + currentFilenameFromDirectives + "\"");
+        } else {
+            joiner.add("#line " + num);
+        }
     }
 
     @Override

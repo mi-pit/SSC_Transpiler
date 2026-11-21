@@ -8,6 +8,7 @@ import cz.mipit.sscc.file.FileType;
 import cz.mipit.sscc.ssc.exceptions.SSCTranspilerException;
 import cz.mipit.sscc.ssc.exceptions.data.EnumeratedLine;
 import cz.mipit.sscc.ssc.exceptions.data.ErrorContext;
+import cz.mipit.sscc.util.Exit;
 import cz.mipit.sscc.util.ExitValue;
 import cz.mipit.sscc.util.exception.UnreachableCodeException;
 import org.antlr.v4.runtime.CommonToken;
@@ -43,7 +44,7 @@ public final class ArgumentParser {
         for (final Option<?> option : SSCCOptions.newWithDefaults()) {
             option.print();
         }
-        System.exit(0);
+        throw Exit.withCode(0);
     }
 
     public static SSCCOptions parse(String[] args) {

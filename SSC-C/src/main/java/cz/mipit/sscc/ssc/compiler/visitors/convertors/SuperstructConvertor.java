@@ -4,14 +4,12 @@ import antlr.ssc.SSCParser;
 import cz.mipit.sscc.Main;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperstructMethod;
-import cz.mipit.sscc.ssc.compiler.data.tmpl.ReplacementsFrame;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
+import cz.mipit.sscc.util.SSCCUtil;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.StringJoiner;
 
 public class SuperstructConvertor extends Convertor<SSCParser.SuperStructSpecifierContext> {
     public SuperstructConvertor(VisitorDispatcher dispatcher) {
@@ -22,7 +20,7 @@ public class SuperstructConvertor extends Convertor<SSCParser.SuperStructSpecifi
     public String convert(SSCParser.SuperStructSpecifierContext ctx) {
         final TerminalNode identifier = ctx.Identifier();
         final String thisSSName = dispatcher.visit(identifier);
-        final String prettyName = getPrettyName(identifier);
+        final String prettyName = SSCCUtil.getPrettyName(dispatcher, identifier);
 
         dispatcher.state.registerSuperstructIfNotDefined(
                 thisSSName,
@@ -130,20 +128,5 @@ public class SuperstructConvertor extends Convertor<SSCParser.SuperStructSpecifi
         ss.setDestructor(
                 maybeMethod.get()
         );
-    }
-
-    private String getPrettyName(TerminalNode identifier) {
-        final String literal = dispatcher.getLiteral(identifier);
-        final StringBuilder builder = new StringBuilder(literal);
-        if (dispatcher.state.isInATemplate()) {
-            for (final ReplacementsFrame replacementFrame : dispatcher.getReplacementsStack()) {
-                final StringJoiner tmplJoiner = new StringJoiner(", ", "<", ">");
-                for (final Map.Entry<String, String> repl : replacementFrame) {
-                    tmplJoiner.add(repl.getKey());
-                }
-                builder.append(tmplJoiner);
-            }
-        }
-        return builder.toString();
     }
 }
