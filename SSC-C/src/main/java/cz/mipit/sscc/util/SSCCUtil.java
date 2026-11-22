@@ -303,6 +303,13 @@ public final class SSCCUtil {
 
     private static final AtomicLong IDS = new AtomicLong();
 
+
+    public static String createNameWithID(
+            final String sscIdentifier
+    ) {
+        return createNameWithID(sscIdentifier, (String) null);
+    }
+
     public static String createNameWithID(
             final String sscIdentifier,
             final String surroundingFunctionName
