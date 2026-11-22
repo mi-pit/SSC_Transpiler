@@ -457,7 +457,7 @@ public final class SSCCUtil {
             for (final ReplacementsFrame replacementFrame : dispatcher.getReplacementsStack()) {
                 final StringJoiner tmplJoiner = new StringJoiner(", ", "<", ">");
                 for (final Map.Entry<String, String> repl : replacementFrame) {
-                    tmplJoiner.add(repl.getKey());
+                    tmplJoiner.add(repl.getValue());
                 }
                 builder.append(tmplJoiner);
             }

@@ -394,6 +394,13 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
             final String methodName
     ) {
         final Optional<Field> mField = superStruct.findField(methodName);
+        if (mField.isEmpty()) {
+            throw dispatcher.getSSCLanguageException(
+                    "No field named '" + methodName + "' in superstruct '" + superStruct.prettyName() + "'",
+                    ctx
+            );
+        }
+
         assert mField.isPresent();
         final Field field = mField.get();
         if (isIllegallyAccessingPrivateMember(field.isPrivate(), superStruct.name())) {
