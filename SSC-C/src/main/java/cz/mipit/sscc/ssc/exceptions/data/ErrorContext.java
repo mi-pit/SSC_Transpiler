@@ -2,9 +2,7 @@ package cz.mipit.sscc.ssc.exceptions.data;
 
 import antlr.ssc.SSCLexer;
 import cz.mipit.sscc.Main;
-import cz.mipit.sscc.util.color.ConsoleColor;
-import cz.mipit.sscc.util.color.ConsoleColorFactory;
-import cz.mipit.sscc.util.color.UnixTerminalColor;
+import cz.mipit.sscc.util.Either;
 import org.antlr.v4.runtime.CommonTokenStream;
 import org.antlr.v4.runtime.ParserRuleContext;
 import org.antlr.v4.runtime.Token;
@@ -18,21 +16,14 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-public class ErrorContext {
-    private static final ConsoleColor COLOR_CODE = ConsoleColorFactory.create(ConsoleColorFactory.Ground.FORE, ConsoleColorFactory.Color.WHITE);
+import static cz.mipit.sscc.args.Colors.COLOR_CODE_BOLD;
+import static cz.mipit.sscc.args.Colors.FILENAME_COLOR;
+import static cz.mipit.sscc.util.color.ConsoleColorFactory.COLOR_DEFAULT;
 
-    private static final ConsoleColor COLOR_CODE_BOLD;
+public class ErrorContext {
     private static final Pattern LINE_NUM_PATTERN = Pattern.compile(
             "^#\\s*(?:line\\s+)?(?<num>\\d+)(?:\\s+\"(?<file>[^\"]+)\")?"
     );
-
-    static {
-        if (ConsoleColorFactory.FROM_OS == ConsoleColorFactory.UNIX) {
-            COLOR_CODE_BOLD = new UnixTerminalColor("\u001B[1m" + COLOR_CODE);
-        } else {
-            COLOR_CODE_BOLD = COLOR_CODE;
-        }
-    }
 
     private final List<EnumeratedLine> enumeratedLines;
     private final String filename;
@@ -40,10 +31,13 @@ public class ErrorContext {
 
     public ErrorContext(
             List<EnumeratedLine> enumeratedLines,
-            String filename
+            Either<String, String> filenameOrIdentifier
     ) {
         this.enumeratedLines = enumeratedLines;
-        this.filename = filename;
+        this.filename = filenameOrIdentifier.map(
+                filename -> "file '" + FILENAME_COLOR + filename + COLOR_DEFAULT + "'",
+                other -> other
+        );
     }
 
     public static ErrorContext getApparentContext(
@@ -118,7 +112,7 @@ public class ErrorContext {
             ls.add(new EnumeratedLine(apparentLineNumber, line));
         }
 
-        return new ErrorContext(ls, apparentFilename);
+        return new ErrorContext(ls, Either.left(apparentFilename));
     }
 
     private static Set<Integer> getVisibleDirectiveLines(
@@ -165,16 +159,19 @@ public class ErrorContext {
         throw new IllegalArgumentException("Unrecognized ParseTree type: " + ctx.getClass().getName());
     }
 
-    public String filename() {
-        return filename;
+    public String filenameMessage() {
+        return "in " + filename;
+    }
+
+    public String codeContextMessage() {
+        return EnumeratedLine.formatLines(enumeratedLines, COLOR_CODE_BOLD);
     }
 
     public int lastLineNumber() {
-        return enumeratedLines.getLast().lineNumber();
-    }
-
-    @Override
-    public String toString() {
-        return EnumeratedLine.formatLines(enumeratedLines, COLOR_CODE_BOLD);
+        return enumeratedLines
+                .stream()
+                .mapToInt(EnumeratedLine::lineNumber)
+                .max()
+                .orElse(-1);
     }
 }

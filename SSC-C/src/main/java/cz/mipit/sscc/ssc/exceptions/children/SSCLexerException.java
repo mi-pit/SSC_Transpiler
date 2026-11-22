@@ -4,6 +4,7 @@ import cz.mipit.sscc.file.File;
 import cz.mipit.sscc.ssc.exceptions.SSCTranspilerException;
 import cz.mipit.sscc.ssc.exceptions.data.EnumeratedLine;
 import cz.mipit.sscc.ssc.exceptions.data.ErrorContext;
+import cz.mipit.sscc.util.Either;
 import cz.mipit.sscc.util.exception.InternalErrorException;
 import org.antlr.v4.runtime.CommonToken;
 import org.antlr.v4.runtime.Token;
@@ -42,6 +43,6 @@ public class SSCLexerException extends SSCTranspilerException {
             lineContent = lines.get(line - 1);
         }
         List<EnumeratedLine> enumLines = List.of(new EnumeratedLine(line, lineContent));
-        return new ErrorContext(enumLines, file.fullName());
+        return new ErrorContext(enumLines, Either.left(file.fullName()));
     }
 }

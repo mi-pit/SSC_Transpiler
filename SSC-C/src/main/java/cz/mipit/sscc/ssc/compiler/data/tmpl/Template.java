@@ -26,7 +26,7 @@ public class Template {
             final VisitorDispatcher dispatcher
     ) {
         this.name = name;
-        contexts = ListBuilder.with(ctx).build();
+        contexts = ListBuilder.with(ctx);
 
         this.dispatcher = dispatcher;
 

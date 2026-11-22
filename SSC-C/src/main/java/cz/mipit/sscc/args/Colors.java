@@ -1,26 +1,35 @@
 package cz.mipit.sscc.args;
 
 import cz.mipit.sscc.util.color.ConsoleColor;
-import cz.mipit.sscc.util.color.ConsoleColorFactory;
 import cz.mipit.sscc.util.color.UnixTerminalColor;
 
-interface Colors {
-    ConsoleColor NAME = ConsoleColorFactory.create(
-            ConsoleColorFactory.Ground.FORE,
-            ConsoleColorFactory.Color.YELLOW
+import static cz.mipit.sscc.util.color.ConsoleColorFactory.Color;
+import static cz.mipit.sscc.util.color.ConsoleColorFactory.Ground;
+import static cz.mipit.sscc.util.color.ConsoleColorFactory.create;
+
+public interface Colors {
+    ConsoleColor NAME = create(
+            Ground.FORE,
+            Color.YELLOW
     );
-    ConsoleColor OPTION = ConsoleColorFactory.create(
-            ConsoleColorFactory.Ground.FORE,
-            ConsoleColorFactory.Color.CYAN
+    ConsoleColor OPTION = create(
+            Ground.FORE,
+            Color.CYAN
     );
-    ConsoleColor ARGUMENT = ConsoleColorFactory.create(
-            ConsoleColorFactory.Ground.FORE,
-            ConsoleColorFactory.Color.RED
+    ConsoleColor ARGUMENT = create(
+            Ground.FORE,
+            Color.RED
     );
 
-    ConsoleColor FORE_GREEN = ConsoleColorFactory.create(
-            ConsoleColorFactory.Ground.FORE,
-            ConsoleColorFactory.Color.GREEN
+    ConsoleColor FORE_GREEN = create(
+            Ground.FORE,
+            Color.GREEN
     );
     ConsoleColor FORE_GRAY = new UnixTerminalColor("\033[90m");
+
+    ConsoleColor FILENAME_COLOR = create(Ground.FORE, Color.WHITE);
+    ConsoleColor COLOR_CODE = create(Ground.FORE, Color.WHITE);
+
+
+    ConsoleColor COLOR_CODE_BOLD = new UnixTerminalColor("\u001B[1m" + Colors.COLOR_CODE);
 }

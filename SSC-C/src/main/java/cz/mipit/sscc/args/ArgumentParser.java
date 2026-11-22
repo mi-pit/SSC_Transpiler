@@ -8,6 +8,7 @@ import cz.mipit.sscc.file.FileType;
 import cz.mipit.sscc.ssc.exceptions.SSCTranspilerException;
 import cz.mipit.sscc.ssc.exceptions.data.EnumeratedLine;
 import cz.mipit.sscc.ssc.exceptions.data.ErrorContext;
+import cz.mipit.sscc.util.Either;
 import cz.mipit.sscc.util.Exit;
 import cz.mipit.sscc.util.ExitValue;
 import org.antlr.v4.runtime.CommonToken;
@@ -15,10 +16,10 @@ import org.antlr.v4.runtime.Token;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
-import java.util.function.Function;
 
 import static cz.mipit.sscc.Main.logger;
 import static cz.mipit.sscc.args.SSCCOptions.OPTION_HELP;
@@ -28,16 +29,14 @@ public final class ArgumentParser {
     private final SSCCOptions options;
 
     private static final String HELP_STRING =
-            "Usage: " + Colors.FORE_GREEN + "sscc [options|files]" + COLOR_DEFAULT + "\n" +
+            "Usage: " + Colors.FORE_GREEN + "sscc (option|file)*" + COLOR_DEFAULT + "\n" +
             "Options: " + Colors.FORE_GRAY + "// output of options marked as \"unstable\" is not guaranteed to stay consistent" + COLOR_DEFAULT + "\n";
 
     private static final List<Character> POSSIBLE_NONDIGIT_OPTIMIZATION_VALUES = List.of('s', 'z', 'g');
 
     private static void printHelpAndExit() {
         System.out.print(HELP_STRING);
-        for (final Option<?> option : SSCCOptions.newWithDefaults()) {
-            option.print();
-        }
+        SSCCOptions.newWithDefaults().forEach(Option::print);
         throw Exit.withCode(0);
     }
 
@@ -72,10 +71,9 @@ public final class ArgumentParser {
         for (final String arg : args) {
             nextOperation = switch (nextOperation) {
                 case FilesOnly -> {
-                    options.addFile(verifyInputFilePath(
-                            Path.of(arg),
-                            msg -> invalidArgException(msg, args, arg)
-                    ));
+                    options.addFile(
+                            inputFilePathVerified(arg, args)
+                    );
                     yield NextOperation.FilesOnly;
                 }
 
@@ -117,8 +115,7 @@ public final class ArgumentParser {
 
                 case None -> {
                     if (!arg.startsWith("-")) {
-                        final Path path = Path.of(arg);
-                        final File file = verifyInputFilePath(path, (msg) -> invalidArgException(msg, args, arg));
+                        final File file = inputFilePathVerified(arg, args);
 
                         options.addFile(file);
                         yield NextOperation.None;
@@ -148,7 +145,7 @@ public final class ArgumentParser {
                             throw invalidArgException("Optimization level required", args, arg);
                         }
                         if (sliced.length() != 1) {
-                            throw invalidArgException("Too many characters", args, arg);
+                            throw invalidArgException("Too many characters for optimization option", args, arg);
                         }
                         final char asChar = sliced.charAt(0);
                         if (!Character.isDigit(asChar) && !POSSIBLE_NONDIGIT_OPTIMIZATION_VALUES.contains(asChar)) {
@@ -213,8 +210,8 @@ public final class ArgumentParser {
         }
 
         return new SSCTranspilerException(
-                SSCTranspilerException.Type.Compiler,
-                "Invalid command line argument: \"" + offendingArg + "\": " + message,
+                SSCTranspilerException.Type.Command_line,
+                "Invalid command line argument '" + offendingArg + "': " + message,
                 errorContextFromArgs(args),
                 createDummyToken(start, start + offendingArg.length() - 1)
         );
@@ -225,25 +222,32 @@ public final class ArgumentParser {
                 List.of(
                         new EnumeratedLine(-1, Main.SSCC_NAME + " " + String.join(" ", args))
                 ),
-                "<command line arguments>"
+                Either.right("<command line arguments>")
         );
     }
 
-    private static File verifyInputFilePath(
-            final Path path,
-            final Function<String, SSCTranspilerException> exceptionGetter
+    private static File inputFilePathVerified(
+            final String arg,
+            final String[] args
     ) {
+        final Path path;
+        try {
+            path = Path.of(arg);
+        } catch (InvalidPathException e) {
+            throw invalidArgException("Invalid path: \"" + e.getMessage() + "\"", args, arg);
+        }
+
         if (!Files.exists(path)) {
-            throw exceptionGetter.apply("File '" + path + "' does not exist");
+            throw invalidArgException("File does not exist", args, arg);
         }
         if (!Files.isRegularFile(path)) {
-            throw exceptionGetter.apply("File '" + path + "' is not a regular file");
+            throw invalidArgException("File is not a regular file", args, arg);
         }
 
         final File file = File.fromPath(path.toAbsolutePath());
 
         if (file.suffix() == null) {
-            throw exceptionGetter.apply("Could not verify type of file '" + file.absolutePathString() + "'");
+            throw invalidArgException("Could not verify type of file", args, arg);
         }
 
         return file;

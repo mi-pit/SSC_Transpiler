@@ -55,15 +55,15 @@ public final class ListBuilder<T>
     }
 
     /**
-     * Returns an immutable list, built from the original by using {@link ListBuilder#listCopy(List)}.
+     * Returns a list, built from the original by using {@link ListBuilder#listCopy(List)}.
      * This operation is idempotent, and has no effect on the original collection.
      *
-     * @return a new immutable list
+     * @return a new list
      */
     @Override
     public List<T> build() {
         // overridden for docs
-        return super.build();
+        return super.build(); // todo? return this
     }
 
 
@@ -88,7 +88,7 @@ public final class ListBuilder<T>
         for (T item : _collection) {
             joiner.add(item.toString());
         }
-        return "ListBuilder{" + joiner + "}";
+        return "[" + joiner + "]";
     }
 
     @Override

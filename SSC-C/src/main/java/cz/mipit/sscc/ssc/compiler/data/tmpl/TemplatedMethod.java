@@ -3,12 +3,10 @@ package cz.mipit.sscc.ssc.compiler.data.tmpl;
 import antlr.ssc.SSCParser;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 
-public class TemplatedMethod {
-    private final SuperStruct superstructOf;
-    private final SSCParser.TemplateDefinitionContext tmplDefCtx;
-
-    public TemplatedMethod(SuperStruct superstructOf, SSCParser.TemplateDefinitionContext tmplDefCtx) {
-        this.superstructOf = superstructOf;
-        this.tmplDefCtx = tmplDefCtx;
+public record TemplatedMethod(SuperStruct superstruct, SSCParser.TemplateDefinitionContext definitionContext) {
+    public TemplatedMethod {
+        if (definitionContext.functionDefinition() == null) {
+            throw new IllegalArgumentException("Template definition must not be null");
+        }
     }
 }

@@ -89,6 +89,16 @@ abstract class AbstractCollectionBuilder<
         return self();
     }
 
+    public SELF plusIf(
+            final boolean shouldAdd,
+            final ITEM item
+    ) {
+        if (shouldAdd) {
+            add(item);
+        }
+        return self();
+    }
+
     /**
      * @return {@code this}
      */

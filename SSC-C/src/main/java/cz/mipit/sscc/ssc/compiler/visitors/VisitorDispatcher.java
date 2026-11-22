@@ -259,14 +259,12 @@ public class VisitorDispatcher extends FormattingConvertor {
             currentFilenameFromDirectives = parsedFile;
         }
 
-        final boolean isForeign = isSystemHeader;
-
-        if (isForeign && !hasAlreadyPushedPragma) {
+        if (isSystemHeader && !hasAlreadyPushedPragma) {
             joiner.add("#pragma GCC diagnostic push");
             joiner.add("#pragma GCC diagnostic ignored \"-Wunused\"");
             joiner.add("#pragma GCC diagnostic ignored \"-Wpedantic\"");
             hasAlreadyPushedPragma = true;
-        } else if (!isForeign && hasAlreadyPushedPragma) {
+        } else if (!isSystemHeader && hasAlreadyPushedPragma) {
             joiner.add("#pragma GCC diagnostic pop");
             hasAlreadyPushedPragma = false;
         }

@@ -27,8 +27,8 @@ public final class CompilerState {
     private static final String GLOBAL_SCOPE_NAME = "<global>";
 
     private static abstract class WithContext<T> {
-        T var;
-        ParseTree ctx;
+        final T var;
+        final ParseTree ctx;
 
         WithContext(T var, ParseTree ctx) {
             this.var = Objects.requireNonNull(var);

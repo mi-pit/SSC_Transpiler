@@ -267,7 +267,6 @@ public final class SSCCompiler {
                         "-x", "c", inFile.absolutePathString(),
                         "-o", outputFile.toString()
                 )
-                .build()
         );
     }
 
@@ -276,12 +275,11 @@ public final class SSCCompiler {
                 .from(ccProcessArgBase)
                 .plus("-fsyntax-only")
                 .plus(file.toString())
-                .build()
         );
     }
 
     private int compileCBatch(String binaryName, Set<Path> files) {
-        final ListBuilder<String> argsBuilder = ListBuilder
+        return doProcess(ListBuilder
                 .from(ccProcessArgBase)
                 .plusMapped(files, Path::toString)
 
@@ -290,12 +288,9 @@ public final class SSCCompiler {
 
                 .plus("-L" + SSCLIB_HOME + "/dylib/")
                 .plus("-lssclib")
-                .plus("-Wl,-rpath," + SSCLIB_HOME + "/dylib/");
-        if (options.debug()) {
-            argsBuilder.plus("-v");
-        }
-
-        return doProcess(argsBuilder.build());
+                .plus("-Wl,-rpath," + SSCLIB_HOME + "/dylib/")
+                .plusIf(options.debug(), "-v")
+        );
     }
 
     public synchronized static int doProcess(final List<String> args) {

@@ -16,10 +16,6 @@ public final class ErrorMessage {
 
     private final ConsoleColor messageColor;
 
-    private static final ConsoleColor FILENAME_COLOR = COLOR_DEFAULT;
-
-    private static final String SEP = System.lineSeparator();
-
 
     private ErrorMessage(
             @Nullable String message,
@@ -36,10 +32,10 @@ public final class ErrorMessage {
     @Override
     public String toString() {
         return messageColor
-               + INDENT + message + COLOR_DEFAULT + SEP
-               + INDENT + "in file '" + FILENAME_COLOR + context.filename() + messageColor + "'" + SEP
-               + context + SEP
-               + locator + SEP;
+               + INDENT + message + COLOR_DEFAULT + "\n"
+               + INDENT + context.filenameMessage() + messageColor + "\n"
+               + context.codeContextMessage() + "\n"
+               + locator + "\n";
     }
 
     public static ErrorMessage fromErrorContext(
