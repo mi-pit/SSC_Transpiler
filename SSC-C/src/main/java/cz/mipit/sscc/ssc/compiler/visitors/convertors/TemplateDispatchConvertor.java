@@ -116,7 +116,7 @@ public class TemplateDispatchConvertor extends Convertor<SSCParser.TemplateDispa
         final String tmplConverted = getTemplateConverted(tmplContext);
         dispatcher.state.leaveTemplate();
 
-        dispatcher.addExternalDeclarationToEmitBefore(tmplConverted);
+        dispatcher.externalDeclarations.before().add(tmplConverted);
 
         dispatcher.removeTerminalReplacement(identifier);
         Main.logger.printDebug(() -> "\tRemoved identifier replacement: `" + dispatcher.getLiteral(identifier) + "`");

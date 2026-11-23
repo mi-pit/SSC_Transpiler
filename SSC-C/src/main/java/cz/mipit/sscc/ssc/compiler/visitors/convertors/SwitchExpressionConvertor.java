@@ -36,9 +36,7 @@ public class SwitchExpressionConvertor extends Convertor<SSCParser.SwitchExpress
             );
         }
 
-        {
-            dispatcher.addExternalDeclarationToEmitBefore("\n#include <ssclib/.internal/hash.h>\n");
-        }
+        dispatcher.externalDeclarations.before().add("\n#include <ssclib/.internal/hash.h>\n");
 
         final SSCParser.TypeNameContext typeName = ctx.typeName();
 
@@ -83,8 +81,8 @@ public class SwitchExpressionConvertor extends Convertor<SSCParser.SwitchExpress
         );
         assert lambda.getName().equals(swexFunctionName);
 
-        dispatcher.addExternalDeclarationToEmitBefore(lambda.getHeader() + ";");
-        dispatcher.addExternalDeclarationToEmitAfter(lambda.getDefinition());
+        dispatcher.externalDeclarations.before().add(lambda.getHeader() + ";");
+        dispatcher.externalDeclarations.after().add(lambda.getDefinition());
 
         final String expression = dispatcher.visit(ctx.expression());
         final String hashedExpression = type.getPassedValue(expression);
@@ -411,8 +409,8 @@ public class SwitchExpressionConvertor extends Convertor<SSCParser.SwitchExpress
                 true
         );
 
-        dispatcher.addExternalDeclarationToEmitBefore(subLambda.getHeader() + ";");
-        dispatcher.addExternalDeclarationToEmitAfter(subLambda.getDefinition());
+        dispatcher.externalDeclarations.before().add(subLambda.getHeader() + ";");
+        dispatcher.externalDeclarations.after().add(subLambda.getDefinition());
 
         return subLambda.getName() + "( " + capturesAsArgs + " );";
     }

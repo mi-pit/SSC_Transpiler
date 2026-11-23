@@ -83,7 +83,7 @@ public class LambdaConvertor extends Convertor<SSCParser.LambdaFunctionContext> 
         );
 
         dispatcher.popFunction();
-        dispatcher.addExternalDeclarationToEmitBefore(lambda.getDefinition());
+        dispatcher.externalDeclarations.before().add(lambda.getDefinition());
 
         return lambda.getName();
     }

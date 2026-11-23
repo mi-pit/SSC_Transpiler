@@ -76,20 +76,20 @@ public class SuperstructConvertor extends Convertor<SSCParser.SuperStructSpecifi
                 )
         );
 
-        dispatcher.addExternalDeclarationToEmitBefore("""
+        dispatcher.externalDeclarations.before().add("""
                 /* SuperstructSpecifier -- definition; START */
                 %s
                 /* SuperstructSpecifier -- definition; END */
                 """.formatted(structDefinition)
         );
-        dispatcher.addExternalDeclarationToEmitBefore("""
+        dispatcher.externalDeclarations.before().add("""
                 /* SuperstructSpecifier -- method declarations; START */
                 %s
                 /* SuperstructSpecifier -- method declarations; END */
                 """.formatted(methodDeclarations)
         );
 
-        dispatcher.addExternalDeclarationToEmitAfter(
+        dispatcher.externalDeclarations.after().add(
                 """
                         /* SuperstructSpecifier -- method definitions; START */
                         %s

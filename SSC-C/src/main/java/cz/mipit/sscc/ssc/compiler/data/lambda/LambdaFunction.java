@@ -84,7 +84,7 @@ public final class LambdaFunction {
         );
 
         for (final String assignment : assignmentsBeforeLambda) {
-            dispatcher.addBlockItemToEmitBefore(assignment);
+            dispatcher.blockItems.before().add(assignment);
         }
 
         return lambdaFunction;
@@ -115,7 +115,7 @@ public final class LambdaFunction {
 
             final String staticDecl = "static " + staticVariable
                                       + " = " + getStaticVariableInitializer(variable.isCompound()) + ";";
-            dispatcher.addExternalDeclarationToEmitBefore(staticDecl);
+            dispatcher.externalDeclarations.before().add(staticDecl);
 
             final String un = capturesMayBeUnused ? "__attribute__((unused)) " : "";
             final String localDecl = un + localVariable + " = " + staticCaptureIdent + ";";

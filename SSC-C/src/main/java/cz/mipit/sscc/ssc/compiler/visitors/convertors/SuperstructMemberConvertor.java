@@ -78,7 +78,7 @@ public class SuperstructMemberConvertor extends Convertor<SSCParser.SuperStructM
 
         if (declarationCtx.staticAssertDeclaration() != null) {
             final String s = dispatcher.visitChildren(ctx);
-            dispatcher.addExternalDeclarationToEmitAfter(s);
+            dispatcher.externalDeclarations.after().add(s);
             return;
         }
 

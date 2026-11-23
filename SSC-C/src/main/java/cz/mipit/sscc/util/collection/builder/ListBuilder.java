@@ -9,20 +9,20 @@ import java.util.StringJoiner;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-public final class ListBuilder<T>
+public class ListBuilder<T>
         extends AbstractCollectionBuilder<ListBuilder<T>, List<T>, T>
         implements List<T> {
     public static final int DEFAULT_CAPACITY = 16;
 
-    private ListBuilder(Supplier<List<T>> supplier) {
+    protected ListBuilder(Supplier<List<T>> supplier) {
         super(supplier, ListBuilder::listCopy);
     }
 
-    private ListBuilder() {
+    protected ListBuilder() {
         this(DEFAULT_CAPACITY);
     }
 
-    private ListBuilder(int capacity) {
+    protected ListBuilder(int capacity) {
         this(() -> new ArrayList<>(capacity));
     }
 

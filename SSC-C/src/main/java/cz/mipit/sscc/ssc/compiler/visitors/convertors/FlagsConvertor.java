@@ -100,7 +100,7 @@ public class FlagsConvertor extends Convertor<SSCParser.FlagsSpecifierContext> {
 
         if (!hasIncludedTypes) {
             Main.logger.printDebug("Adding ssclib types.h include");
-            dispatcher.addExternalDeclarationToEmitBefore(
+            dispatcher.externalDeclarations.before().add(
                     "#include <ssclib/headers/core/types.h>"
             );
             hasIncludedTypes = true;

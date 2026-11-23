@@ -363,7 +363,7 @@ public final class SSCCUtil {
         final String typedefDeclarator = insertIdentifierIntoDeclarator(dispatcher, typeName.abstractDeclarator(), typedefIdentifier);
         final String typedefSpecifiersQualifiers = dispatcher.visit(typeName.specifierQualifierList());
         final String typedef = "typedef " + typedefSpecifiersQualifiers + " " + typedefDeclarator + ";";
-        dispatcher.addExternalDeclarationToEmitBefore(typedef);
+        dispatcher.externalDeclarations.before().add(typedef);
         return typedefIdentifier;
     }
 

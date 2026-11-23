@@ -37,7 +37,6 @@ import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
 import java.util.ArrayDeque;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Deque;
 import java.util.HashMap;
@@ -51,13 +50,8 @@ import java.util.regex.Pattern;
 public class VisitorDispatcher extends FormattingConvertor {
     public final CompilerState state;
 
-
-    private final List<String> externalDeclarationsToEmitBefore = new ArrayList<>();
-    private final List<String> externalDeclarationsToEmitAfter = new ArrayList<>();
-
-    private final List<String> blockItemsToEmitBefore = new ArrayList<>();
-    private final List<String> blockItemsToEmitAfter = new ArrayList<>();
-
+    public final Dumpable externalDeclarations = new Dumpable();
+    public final Dumpable blockItems = new Dumpable();
 
     private final Deque<ReplacementsFrame> replacementsStack = new ArrayDeque<>();
     private final Map<TerminalNode, String> terminalReplacements = new HashMap<>();
@@ -208,6 +202,18 @@ public class VisitorDispatcher extends FormattingConvertor {
     }
 
     @Override
+    public String visitCompilationUnit(SSCParser.CompilationUnitContext ctx) {
+        final String sup = super.visitCompilationUnit(ctx);
+
+        // here is the end of the compilation process
+        if (!externalDeclarations.before().isEmpty() || !externalDeclarations.after().isEmpty()) {
+            throw new IllegalStateException("There are still external declarations to be emitted");
+        }
+
+        return sup;
+    }
+
+    @Override
     public String visitExternalDeclaration(SSCParser.ExternalDeclarationContext ctx) {
         // visit first
         final String external = visitChildren(ctx);
@@ -216,9 +222,9 @@ public class VisitorDispatcher extends FormattingConvertor {
 
         processDirectives(ctx, joiner);
 
-        dumpListToJoiner(externalDeclarationsToEmitBefore, joiner, "");
+        externalDeclarations.before().dumpTo(joiner);
         joiner.add(external);
-        dumpListToJoiner(externalDeclarationsToEmitAfter, joiner, "");
+        externalDeclarations.after().dumpTo(joiner);
 
         return joiner.toString();
     }
@@ -285,42 +291,19 @@ public class VisitorDispatcher extends FormattingConvertor {
         return s;
     }
 
-    private static void dumpListToJoiner(List<String> ls, StringJoiner joiner, String indent) {
-        for (final String item : ls) {
-            joiner.add(indent + item);
-        }
-        ls.clear();
-    }
-
     @Override
     public String visitBlockItem(SSCParser.BlockItemContext ctx) {
         final String s = super.visitBlockItem(ctx);
 
         final StringJoiner joiner = new StringJoiner(System.lineSeparator());
-        dumpListToJoiner(blockItemsToEmitBefore, joiner, SSCCUtil.Text.INDENT);
+        blockItems.before().dumpTo(joiner, SSCCUtil.Text.INDENT);
         joiner.add(s);
-        dumpListToJoiner(blockItemsToEmitAfter, joiner, SSCCUtil.Text.INDENT);
+        blockItems.after().dumpTo(joiner, SSCCUtil.Text.INDENT);
 
         return joiner.toString();
     }
 
     /* ==== DATA ==== */
-
-    public void addExternalDeclarationToEmitAfter(String code) {
-        externalDeclarationsToEmitAfter.add(code);
-    }
-
-    public void addExternalDeclarationToEmitBefore(String code) {
-        externalDeclarationsToEmitBefore.add(code);
-    }
-
-    public void addBlockItemToEmitBefore(String code) {
-        blockItemsToEmitBefore.add(code);
-    }
-
-    public void addBlockItemToEmitAfter(String code) {
-        blockItemsToEmitAfter.add(code);
-    }
 
 
     public boolean hasSymbol(String typeName) {

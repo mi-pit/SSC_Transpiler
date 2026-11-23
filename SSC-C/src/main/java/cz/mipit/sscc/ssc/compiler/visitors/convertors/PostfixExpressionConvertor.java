@@ -385,7 +385,7 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
 
         dispatcher.removeTerminalReplacement(methodNameIdentifier);
 
-        dispatcher.addExternalDeclarationToEmitBefore(funcDef);
+        dispatcher.externalDeclarations.before().add(funcDef);
     }
 
     private String getFieldAccessOrThrowIfPrivate(

@@ -147,7 +147,7 @@ public class DeclarationConvertor extends Convertor<SSCParser.DeclarationContext
                             : "&",
                     oldIdentifier
             );
-            dispatcher.addBlockItemToEmitAfter(declaration);
+            dispatcher.blockItems.after().add(declaration);
 
             dispatcher.removeTerminalReplacement(oldIdentifierNode);
         }
@@ -164,7 +164,7 @@ public class DeclarationConvertor extends Convertor<SSCParser.DeclarationContext
 
         final String funcHeader = String.format("static inline void %s( void *param )", wrapperName);
 
-        dispatcher.addExternalDeclarationToEmitBefore(funcHeader + ";\n");
+        dispatcher.externalDeclarations.before().add(funcHeader + ";\n");
 
         final String structSpecifier = ss.emitStructSpecifier();
         final String definition = String.format(
@@ -181,7 +181,7 @@ public class DeclarationConvertor extends Convertor<SSCParser.DeclarationContext
                 structSpecifier,
                 qualifiedDestructorName
         );
-        dispatcher.addExternalDeclarationToEmitAfter(definition);
+        dispatcher.externalDeclarations.after().add(definition);
 
         superstructForWhichDestructorWrappersAreAlreadyEmitted.add(ss.name());
 
