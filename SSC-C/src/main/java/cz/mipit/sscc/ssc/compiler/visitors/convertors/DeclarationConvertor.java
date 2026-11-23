@@ -11,13 +11,17 @@ import cz.mipit.sscc.util.SSCCUtil;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.StringJoiner;
 
 import static cz.mipit.sscc.util.SSCCUtil.findSuperstructNameInDeclarationSpecifiers;
 
 public class DeclarationConvertor extends Convertor<SSCParser.DeclarationContext> {
+    private final Set<String> superstructForWhichDestructorWrappersAreAlreadyEmitted = new HashSet<>();
+
     public DeclarationConvertor(VisitorDispatcher dispatcher) {
         super(dispatcher, SSCParser.DeclarationContext.class);
     }
@@ -49,7 +53,8 @@ public class DeclarationConvertor extends Convertor<SSCParser.DeclarationContext
 
         final List<SSCParser.DeclarationSpecifierContext> declSpecLs = declSpecsCtx.declarationSpecifier();
         for (final SSCParser.DeclarationSpecifierContext declSpecCtx : declSpecLs) {
-            if (declSpecCtx.storageClassSpecifier() != null && declSpecCtx.storageClassSpecifier().Typedef() != null) {
+            if (declSpecCtx.storageClassSpecifier() != null
+                && declSpecCtx.storageClassSpecifier().Auto() == null) {
                 return;
             }
 
@@ -107,18 +112,17 @@ public class DeclarationConvertor extends Convertor<SSCParser.DeclarationContext
 
         final String declSpecs = dispatcher.visit(declSpecsCtx);
 
-        final String destructorWrapperName = createDestructorWrapper(qualifiedDestructorName, ss);
+        if (declarators.stream().allMatch(SSCCUtil::declaratorIsFunction)) {
+            return;
+        }
 
+        final String destructorWrapperName = createDestructorWrapper(qualifiedDestructorName, ss);
         final String cleanupAttr = String.format("__attribute__(( cleanup( %s ) ))", destructorWrapperName);
 
         // (gnuAttribute? pointer declarationSpecifiers?)* (gnuAttribute* directDeclarator gccDeclaratorExtension*)
         for (final SSCParser.DeclaratorContext declaratorCtx : declarators) {
             if (SSCCUtil.declaratorIsFunction(declaratorCtx)) {
-                throw dispatcher.getSSCCallbackException(
-                        "Destructor can only be applied to variables",
-                        declaratorCtx,
-                        declarators.get(declarators.indexOf(declaratorCtx) - 1)
-                );
+                continue;
             }
 
             final TerminalNode oldIdentifierNode = SSCCUtil.getIdentifierFromDeclarator(declaratorCtx);
@@ -153,26 +157,33 @@ public class DeclarationConvertor extends Convertor<SSCParser.DeclarationContext
             final String qualifiedDestructorName,
             final SuperStruct ss
     ) {
-        final String wrapperName = SSCCUtil.createNameWithID("__ssc_destructor_wrapper");
+        final String wrapperName = "__ssc_destructor_wrapper_" + qualifiedDestructorName + ss.name();
+        if (superstructForWhichDestructorWrappersAreAlreadyEmitted.contains(ss.name())) {
+            return wrapperName;
+        }
 
-        final String funcHeader = String.format("void %s( void *param )", wrapperName);
+        final String funcHeader = String.format("static inline void %s( void *param )", wrapperName);
 
         dispatcher.addExternalDeclarationToEmitBefore(funcHeader + ";\n");
 
+        final String structSpecifier = ss.emitStructSpecifier();
         final String definition = String.format(
                 """
                         %s {
-                            void **vpp = param;
-                            void *vp = *vpp;
-                            %s *_obj = vp;
+                            %s *_obj = *(%s **)param;
+                            if ( _obj == nullptr )
+                                return;
                             %s( _obj );
                         }
                         """,
                 funcHeader,
-                ss.emitStructSpecifier(),
+                structSpecifier,
+                structSpecifier,
                 qualifiedDestructorName
         );
         dispatcher.addExternalDeclarationToEmitAfter(definition);
+
+        superstructForWhichDestructorWrappersAreAlreadyEmitted.add(ss.name());
 
         return wrapperName;
     }
