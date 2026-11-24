@@ -7,11 +7,11 @@ import java.util.stream.Collectors;
 /**
  * Represents stuff like `*const * ‹identifier›`, which is common between all kinds of variables
  */
-public class Variable {
+abstract public class AbstractVariable {
     protected final String identifier;
     protected final List<Pointer> pointers;
 
-    public Variable(String identifier, List<Pointer> pointers) {
+    public AbstractVariable(String identifier, List<Pointer> pointers) {
         this.identifier = identifier;
         this.pointers = pointers;
     }
@@ -21,7 +21,7 @@ public class Variable {
     }
 
     public List<Pointer> getPointers() {
-        return pointers;
+        return List.copyOf(pointers);
     }
 
     protected final String createAbstractDeclarator() {
@@ -33,8 +33,8 @@ public class Variable {
     public boolean equals(Object o) {
         if (o == null || getClass() != o.getClass())
             return false;
-        Variable variable = (Variable) o;
-        return Objects.equals(identifier, variable.identifier) && Objects.equals(pointers, variable.pointers);
+        final AbstractVariable v = (AbstractVariable) o;
+        return Objects.equals(identifier, v.identifier) && Objects.equals(pointers, v.pointers);
     }
 
     @Override

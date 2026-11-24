@@ -11,6 +11,7 @@ import org.antlr.v4.runtime.tree.TerminalNode;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 public abstract class SSCParserBase extends Parser {
@@ -379,6 +380,24 @@ public abstract class SSCParserBase extends Parser {
         }
 
         registerIdentifierAsType(identifier);
+    }
+
+    public void RegisterFunction() {
+        debugPrintln("Registering superstruct");
+        final ParserRuleContext context = this.getContext();
+        final SSCParser.SimpleDeclarationContext simple =
+                context instanceof SSCParser.SimpleDeclarationContext sd ? sd
+                        : context instanceof SSCParser.FunctionDefinitionContext fn ? fn.simpleDeclaration()
+                        : null;
+        Objects.requireNonNull(simple);
+
+        final TerminalNode identifier = simple.declarator().directDeclarator().Identifier();
+
+        final Symbol symbol = new Symbol();
+        symbol.setName(identifier.getText());
+        symbol.setClassification(new HashSet<>(List.of(TypeClassification.Function_)));
+
+        symbolTable.define(symbol);
     }
 
     private void registerIdentifierAsType(TerminalNode identifier) {

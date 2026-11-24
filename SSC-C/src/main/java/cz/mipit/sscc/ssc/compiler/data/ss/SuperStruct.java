@@ -124,13 +124,15 @@ public class SuperStruct {
         return resultBuilder.toString();
     }
 
-    public String emitMethodDefinitions(Function<SuperstructMethod, SSCTranspilerException> exceptionGetter) {
+    public String emitMethodDefinitions(
+            Function<SuperstructMethod, SSCTranspilerException> throwsIfMethodIsNotDefined
+    ) {
         final StringJoiner resultBuilder = new StringJoiner(System.lineSeparator());
         for (final SuperstructMethod fnDef : methods) {
             final Optional<String> def = fnDef.definition();
 
             if (def.isEmpty()) {
-                throw exceptionGetter.apply(fnDef);
+                throw throwsIfMethodIsNotDefined.apply(fnDef);
             }
 
             resultBuilder.add(def.get());
@@ -237,7 +239,8 @@ public class SuperStruct {
                 .map(SuperstructMethod::name)
                 .map(s -> " destructor='" + s + "'")
                 .orElse("");
-        return String.format("""
+        return String.format(
+                """
                         SuperStruct: '%s'%s
                             fields:  %s
                             methods: %s

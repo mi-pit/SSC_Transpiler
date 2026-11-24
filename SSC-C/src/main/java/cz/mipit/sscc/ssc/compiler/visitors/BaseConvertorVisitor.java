@@ -8,6 +8,7 @@ import cz.mipit.sscc.file.File;
 import cz.mipit.sscc.ssc.exceptions.SSCTranspilerException;
 import cz.mipit.sscc.ssc.exceptions.children.SSCCallbackException;
 import cz.mipit.sscc.ssc.exceptions.children.SSCLanguageException;
+import cz.mipit.sscc.ssc.exceptions.data.ErrorContext;
 import cz.mipit.sscc.util.SSCCUtil;
 import org.antlr.v4.runtime.CommonTokenStream;
 import org.antlr.v4.runtime.ParserRuleContext;

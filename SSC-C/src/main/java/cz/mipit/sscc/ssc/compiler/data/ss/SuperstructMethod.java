@@ -26,18 +26,17 @@ public class SuperstructMethod {
     private final ParserRuleContext context;
 
 
-    private SuperstructMethod(
+    SuperstructMethod(
             FunctionSSCData metadata,
             String name,
             String header,
             String definition,
-            SuperstructVariable returnType,
+            @Nullable SuperstructVariable returnType,
             ParserRuleContext context
     ) {
         Objects.requireNonNull(metadata);
         Objects.requireNonNull(name);
         Objects.requireNonNull(header);
-        Objects.requireNonNull(context);
 
         this.metadata = metadata;
         this.name = name;
@@ -48,7 +47,7 @@ public class SuperstructMethod {
         this.returnType = returnType;
         if (returnType != null) {
             Main.logger.printDebug(
-                    () -> "Return type of '" + name + "' is 'object " + returnType.superstruct().name() + "'"
+                    () -> "Return type of '" + name + "' is 'object " + returnType.getSuperstruct().name() + "'"
             );
         }
 
@@ -95,7 +94,8 @@ public class SuperstructMethod {
                         context.simpleDeclaration().declarationSpecifiers(),
                         Pointer.fromDeclarator(dispatcher, context.simpleDeclaration().declarator())
                 ).orElse(null),
-                context);
+                context
+        );
     }
 
     public static Optional<SuperstructVariable> getSuperstructReturnType(

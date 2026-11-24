@@ -6,7 +6,7 @@ import cz.mipit.sscc.util.collection.builder.ListBuilder;
 import java.util.List;
 import java.util.Objects;
 
-public class SuperstructVariable extends Variable {
+public class SuperstructVariable extends AbstractVariable {
     private final SuperStruct superstruct;
 
     public SuperstructVariable(SuperStruct superstruct, List<Pointer> pointer, String identifier) {
@@ -14,7 +14,7 @@ public class SuperstructVariable extends Variable {
         this.superstruct = Objects.requireNonNull(superstruct);
     }
 
-    public SuperStruct superstruct() {
+    public SuperStruct getSuperstruct() {
         return superstruct;
     }
 

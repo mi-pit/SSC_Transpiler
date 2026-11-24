@@ -2,8 +2,11 @@ package cz.mipit.sscc.ssc.compiler.visitors.convertors;
 
 import antlr.ssc.SSCParser;
 import cz.mipit.sscc.Main;
+import cz.mipit.sscc.ssc.compiler.data.ss.ArraySuperstruct;
+import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.data.tmpl.Template;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
+import cz.mipit.sscc.ssc.exceptions.SSCTranspilerException;
 import cz.mipit.sscc.util.SSCCUtil;
 import cz.mipit.sscc.util.collection.Enumerated;
 import cz.mipit.sscc.util.collection.Enumerator;
@@ -17,12 +20,11 @@ import java.util.Map;
 import java.util.Set;
 
 public class TemplateDispatchConvertor extends Convertor<SSCParser.TemplateDispatchContext> {
-    private final Set<String> alreadyEmitted;
+    private final Set<String> alreadyEmitted = new HashSet<>();
+    private final Map<String, SuperStruct> emittedSpecialSuperstructs = new HashMap<>();
 
     public TemplateDispatchConvertor(VisitorDispatcher dispatcher) {
         super(dispatcher, SSCParser.TemplateDispatchContext.class);
-
-        alreadyEmitted = new HashSet<>();
     }
 
     // Called `func<t1, t2>`
@@ -31,15 +33,23 @@ public class TemplateDispatchConvertor extends Convertor<SSCParser.TemplateDispa
         Main.logger.printDebug(() -> "Converting template dispatch: " + dispatcher.getLiteral(ctx));
         final List<SSCParser.TypeArgumentContext> typeArgs = ctx.templateDispatchTypeArguments().typeArgument();
 
+        final List<String> typeArgumentsAsStrings = typeArgs
+                .stream()
+                .map(o -> TemplateDispatchConvertor.convertTypeArgumentToShorthand(dispatcher, o))
+                .toList();
+
         final String nameRaw = dispatcher.getLiteral(ctx.Identifier());
         Main.logger.printDebug(() -> "\tRaw name: " + nameRaw);
+
+        if (ArraySuperstruct.isTypeOf(nameRaw)) {
+            return processArraySuperstructDispatch(ctx, typeArgumentsAsStrings);
+        }
+
         final String nameUnqualifiedMangled = mangleFunctionName(nameRaw);
         Main.logger.printDebug(() -> "\tUnqualified but mangled name: " + nameUnqualifiedMangled);
         final String nameTypeResolved = typeSpecifyTemplateName(
                 nameUnqualifiedMangled,
-                typeArgs.stream()
-                        .map(o -> TemplateDispatchConvertor.convertTypeArgumentToShorthand(dispatcher, o))
-                        .toList()
+                typeArgumentsAsStrings
         );
         Main.logger.printDebug(() -> "\tResolved template call name: " + nameTypeResolved);
 
@@ -68,6 +78,39 @@ public class TemplateDispatchConvertor extends Convertor<SSCParser.TemplateDispa
         return nameTypeResolved;
     }
 
+    private String processArraySuperstructDispatch(
+            SSCParser.TemplateDispatchContext ctx,
+            List<String> typeArgumentsAsStrings
+    ) {
+        if (typeArgumentsAsStrings.size() != 1) {
+            throw getInvalidNumberOfTypeArgumentsException(
+                    ctx, 1, typeArgumentsAsStrings.size()
+            );
+        }
+
+        final String typeName = typeArgumentsAsStrings.getFirst();
+        final String ssName = ArraySuperstruct.typeQualifyName(typeName);
+
+        if (emittedSpecialSuperstructs.containsKey(ssName)) {
+            final SuperStruct arraySuperstruct = emittedSpecialSuperstructs.get(ssName);
+            if (!ssName.equals(arraySuperstruct.name()))
+                throw new AssertionError();
+
+            return arraySuperstruct.name();
+        }
+        final ArraySuperstruct arraySuperstruct = new ArraySuperstruct(typeName, dispatcher);
+        if (!ssName.equals(arraySuperstruct.name()))
+            throw new AssertionError();
+        emittedSpecialSuperstructs.put(ssName, arraySuperstruct);
+        dispatcher.state.registerSuperstructIfNotDefined(arraySuperstruct, null);
+
+        dispatcher.externalDeclarations.before().add(arraySuperstruct.emitStructDefinition());
+        dispatcher.externalDeclarations.before().add(arraySuperstruct.emitMethodDeclarations());
+        dispatcher.externalDeclarations.after().add(arraySuperstruct.emitMethodDefinitions(null));
+
+        return arraySuperstruct.name();
+    }
+
     private void convertAndEmit(
             SSCParser.TemplateDispatchContext ctx,
             SSCParser.TemplateDefinitionContext tmplContext,
@@ -79,10 +122,7 @@ public class TemplateDispatchConvertor extends Convertor<SSCParser.TemplateDispa
         final int templateTypeArgs = tmplContext.templateHeader().templateTypes().Identifier().size();
         final int calledTypeArgs = typeArgs.size();
         if (templateTypeArgs != calledTypeArgs) {
-            throw dispatcher.getSSCLanguageException(
-                    "Invalid number of type arguments (expected %d, got %d)".formatted(templateTypeArgs, calledTypeArgs),
-                    ctx.templateDispatchTypeArguments()
-            );
+            throw getInvalidNumberOfTypeArgumentsException(ctx, templateTypeArgs, calledTypeArgs);
         }
 
         final List<TerminalNode> aliasIdentifiers = tmplContext.templateHeader().templateTypes().Identifier();
@@ -121,6 +161,21 @@ public class TemplateDispatchConvertor extends Convertor<SSCParser.TemplateDispa
         dispatcher.removeTerminalReplacement(identifier);
         Main.logger.printDebug(() -> "\tRemoved identifier replacement: `" + dispatcher.getLiteral(identifier) + "`");
         dispatcher.popReplacementsFrame();
+    }
+
+    private SSCTranspilerException getInvalidNumberOfTypeArgumentsException(
+            SSCParser.TemplateDispatchContext ctx,
+            int expected,
+            int got
+    ) {
+        return dispatcher.getSSCLanguageException(
+                String.format(
+                        "Invalid number of type arguments (expected %d, got %d)",
+                        expected,
+                        got
+                ),
+                ctx.templateDispatchTypeArguments()
+        );
     }
 
     private String getTemplateConverted(SSCParser.TemplateDefinitionContext tmplContext) {

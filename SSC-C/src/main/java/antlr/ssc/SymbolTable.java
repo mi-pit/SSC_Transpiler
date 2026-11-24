@@ -86,6 +86,9 @@ public class SymbolTable {
         define(createSymbol("__builtin_goacc_parlevel_id",          TypeClassification.TypeSpecifier_));
         define(createSymbol("__builtin_goacc_parlevel_size",        TypeClassification.TypeSpecifier_));
 
+        // SSC
+        define(createSymbol("array", TypeClassification.TypeSpecifier_, TypeClassification.TemplateTypeSpecifier_));
+
         /* SSC */
         define(createSymbol("pure",     TypeClassification.FunctionSpecifier_));
         define(createSymbol("private",  TypeClassification.FunctionSpecifier_));

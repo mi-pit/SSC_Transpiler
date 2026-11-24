@@ -2,6 +2,7 @@ package cz.mipit.sscc.ssc.compiler.visitors.convertors;
 
 import antlr.ssc.SSCParser;
 import cz.mipit.sscc.Main;
+import cz.mipit.sscc.ssc.compiler.data.ss.ArraySuperstruct;
 import cz.mipit.sscc.ssc.compiler.data.ss.Field;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperstructMethod;
@@ -24,6 +25,10 @@ import java.util.stream.Collectors;
 @SuppressWarnings("OptionalUsedAsFieldOrParameterType")
 public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpressionContext> {
     private final Set<String> emittedMethodTemplates = new HashSet<>();
+
+    private static final Set<Class<? extends SuperStruct>> ARRAY_TYPES = Set.of(
+            ArraySuperstruct.class
+    );
 
     public PostfixExpressionConvertor(VisitorDispatcher dispatcher) {
         super(dispatcher, SSCParser.PostfixExpressionContext.class);
@@ -56,6 +61,7 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
     //    | postfixExpression ('.' | '->') Identifier templateDispatchTypeArguments '(' argumentExpressionList? ')'
     //    | postfixExpression ('.' | '->') Identifier '(' argumentExpressionList? ')'
     //    | postfixExpression ('.' | '->') Identifier
+    //    | postfixExpression ('.' | '->') '[' expression ']' // SSC: array ss items access
     //    | postfixExpression '++'
     //    | postfixExpression '--'
     //    ;
@@ -70,11 +76,17 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
 
         /* compound literal */
         if (ctx.typeName() != null) {
-            // TODO: check private fields?
+            // TODO: check private fields?, check type?
             return new TypedExpression(dispatcher.visitNonSSC(ctx), Optional.empty());
         }
 
         final TypedExpression prev = convertRecursive(ctx.postfixExpression());
+
+        final Optional<ArrowOrDot> ad = ArrowOrDot.fromCtx(ctx);
+        if (ad.isEmpty()) {
+            return convertNonMethodCall(ctx, prev);
+        }
+        final ArrowOrDot arrowOrDot = ad.get();
 
         final Optional<SuperstructVariable> maybePrevSSVar = prev.superstructVariable();
         if (maybePrevSSVar.isEmpty()) {
@@ -84,11 +96,11 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
             );
         }
         final SuperstructVariable ssVar = maybePrevSSVar.get();
-        final SuperStruct ss = ssVar.superstruct();
+        final SuperStruct ss = ssVar.getSuperstruct();
 
-        final Optional<ArrowOrDot> ad = ArrowOrDot.fromCtx(ctx);
-        if (ad.isEmpty()) {
-            return convertNonMethodCall(ctx, prev);
+        if (ARRAY_TYPES.contains(ss.getClass()) && isSpecialArrayAccess(ctx)) {
+            assert ctx.LeftBracket() != null && ctx.RightBracket() != null && ctx.expression() != null;
+            return convertArraySuperstructAccess(ctx, ssVar, arrowOrDot);
         }
 
         final String unqualifiedMethodName = dispatcher.visit(ctx.Identifier());
@@ -118,7 +130,6 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
                     ctx.Identifier()
             );
         }
-        final ArrowOrDot arrowOrDot = ad.get();
         ensureExpressionPointerLevel(ssVar, ctx, arrowOrDot);
 
         if (isATemplateMethod) {
@@ -132,6 +143,41 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
                     Optional.empty()
             );
         }
+    }
+
+    private static boolean isSpecialArrayAccess(SSCParser.PostfixExpressionContext ctx) {
+        boolean b = ctx.Identifier() == null;
+        boolean c = ctx.LeftBracket() != null;
+        boolean d = ctx.RightBracket() != null;
+        assert b == c && c == d;
+
+        return b;
+    }
+
+    private TypedExpression convertArraySuperstructAccess(
+            final SSCParser.PostfixExpressionContext ctx,
+            final SuperstructVariable ssVar,
+            final ArrowOrDot arrowOrDot
+    ) {
+        final String indexExpression = dispatcher.visit(ctx.expression());
+        final SuperStruct ss = ssVar.getSuperstruct();
+
+        final String qualifiedMethodName = ss.qualifyName(ArraySuperstruct.INDEXER_METHOD_NAME);
+
+        ensureExpressionPointerLevel(ssVar, ctx, arrowOrDot);
+
+        final String addressOf = ssVar.getPointers().isEmpty() ? "&" : "";
+        final String finalExpression = String.format(
+                "(* %s( %s%s, %s ))",
+                qualifiedMethodName,
+                addressOf,
+                ssVar.getIdentifier(),
+                indexExpression
+        );
+        return new TypedExpression(
+                finalExpression,
+                Optional.empty()
+        );
     }
 
     private TypedExpression template(
@@ -178,7 +224,7 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
             assert prev.superstructVariable().isPresent();
             final String nameQualified = prev
                     .superstructVariable().get()
-                    .superstruct()
+                    .getSuperstruct()
                     .qualifyName(nameUnqualifiedTyped);
 
             assert !selfRef.isEmpty();
@@ -216,7 +262,7 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
         final String unqualifiedMethodName = method.name();
         assert prev.superstructVariable().isPresent();
         final SuperstructVariable ssVar = prev.superstructVariable().get();
-        final SuperStruct ss = ssVar.superstruct();
+        final SuperStruct ss = ssVar.getSuperstruct();
         final String qualifiedMethodName = ss.qualifyName(unqualifiedMethodName);
 
         final String selfRef = buildExpressionToPassToMethod(

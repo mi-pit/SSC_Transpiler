@@ -2,7 +2,7 @@ package cz.mipit.sscc.ssc.compiler.data.var;
 
 import java.util.List;
 
-public class Typedef<T> extends Variable {
+public class Typedef<T> extends AbstractVariable {
     private final T of;
 
     public Typedef(String name, List<Pointer> pointer, T of) {

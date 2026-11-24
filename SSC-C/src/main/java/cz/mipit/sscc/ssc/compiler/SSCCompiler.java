@@ -173,8 +173,10 @@ public final class SSCCompiler {
         return exitValues;
     }
 
-    private Optional<Path> transpileFile(final File file,
-                                         final File workingFile) {
+    private Optional<Path> transpileFile(
+            final File file,
+            final File workingFile
+    ) {
         logger.printVerboseFilename("Processing file", file.absolutePathString());
 
         final Path workingFileAbsolutePath = workingFile.toAbsolutePath();
@@ -182,7 +184,7 @@ public final class SSCCompiler {
         int errorCode;
 
         logger.printVerbose("Preprocessing file...");
-        errorCode = preprocessSSCCode(file, workingFileAbsolutePath);
+        errorCode = preprocessSSCCode(file, workingFile);
         if (errorCode != 0) {
             logger.printVerbose("Preprocessing failed with code: " + errorCode);
             return Optional.empty();
@@ -201,7 +203,7 @@ public final class SSCCompiler {
         final VisitorInput data = result.getRight().get();
 
         logger.printVerbose("Processing parsed SSC code...");
-        if (!processSSCCode(data, workingFileAbsolutePath)) {
+        if (!processSSCCode(data, workingFile)) {
             logger.printVerbose("Failed to process SSC code.");
             return Optional.empty();
         }
@@ -227,7 +229,7 @@ public final class SSCCompiler {
 
     private boolean processSSCCode(
             final VisitorInput data,
-            final Path outputFile
+            final File outputFile
     ) {
         final BaseConvertorVisitor visitor = options.formatOnly()
                 ? new FormattingConvertor(data.tokens(), data.file())
@@ -236,7 +238,8 @@ public final class SSCCompiler {
         final String visited = visitor.visit(data.root());
         final String result;
         if (options.formatOnly()) {
-            result = visited.lines()
+            result = visited
+                    .lines()
                     .map(line -> line.stripTrailing() + "\n")
                     .collect(Collectors.joining("\n"));
         } else if (!visited.endsWith("\n")) {
@@ -250,14 +253,16 @@ public final class SSCCompiler {
         }
 
         InternalErrorException.runAndWrap(() ->
-                Files.writeString(outputFile, result, StandardOpenOption.TRUNCATE_EXISTING)
+                Files.writeString(outputFile.toPath(), result, StandardOpenOption.TRUNCATE_EXISTING)
         );
 
         return visitor.hasNoErrors();
     }
 
-    private int preprocessSSCCode(final File inFile,
-                                  final Path outputFile) {
+    private int preprocessSSCCode(
+            final File inFile,
+            final File outputFile
+    ) {
         return doProcess(ListBuilder
                 .from(ccProcessArgBase)
                 .plus("-E")
@@ -265,7 +270,7 @@ public final class SSCCompiler {
                 .plusMany(
                         "-D" + SSC_DEF_MACRO_STRING_NAME + "=" + SSC_DEF_MACRO_STRING_VALUE,
                         "-x", "c", inFile.absolutePathString(),
-                        "-o", outputFile.toString()
+                        "-o", outputFile.absolutePathString()
                 )
         );
     }

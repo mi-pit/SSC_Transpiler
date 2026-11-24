@@ -225,6 +225,7 @@ postfixExpression
     | postfixExpression ('.' | '->') Identifier templateDispatchTypeArguments '(' argumentExpressionList? ')'
     | postfixExpression ('.' | '->') Identifier '(' argumentExpressionList? ')'
     | postfixExpression ('.' | '->') Identifier
+    | postfixExpression ('.' | '->') '[' expression ']' // SSC: array ss items access
     | postfixExpression '++'
     | postfixExpression '--'
     ;
@@ -927,7 +928,7 @@ simpleDeclaration
 
 // ISO C: function-definition (6.9.2) -- complete
 functionDefinition
-    : simpleDeclaration functionBody
+    : simpleDeclaration {this.RegisterFunction();} functionBody
     ;
 
 // K&R C: declarationList

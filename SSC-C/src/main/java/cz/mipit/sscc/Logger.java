@@ -1,5 +1,6 @@
 package cz.mipit.sscc;
 
+import cz.mipit.sscc.args.Colors;
 import cz.mipit.sscc.args.SSCCOptions;
 import cz.mipit.sscc.ssc.exceptions.SSCTranspilerException;
 import cz.mipit.sscc.util.Exit;
@@ -10,18 +11,8 @@ import java.io.PrintStream;
 import java.util.function.Supplier;
 
 import static cz.mipit.sscc.util.color.ConsoleColorFactory.COLOR_DEFAULT;
-import static cz.mipit.sscc.util.color.ConsoleColorFactory.Color;
-import static cz.mipit.sscc.util.color.ConsoleColorFactory.Ground;
-import static cz.mipit.sscc.util.color.ConsoleColorFactory.create;
 
 public final class Logger {
-    public static final ConsoleColor COLOR_WARN = create(Ground.FORE, Color.YELLOW);
-    public static final ConsoleColor COLOR_ERROR = create(Ground.FORE, Color.RED);
-
-    public static final ConsoleColor DEBUG_COLOR = create(Ground.FORE, Color.MAGENTA);
-    public static final ConsoleColor VERBOSE_COLOR = create(Ground.FORE, Color.YELLOW);
-
-
     private SSCCOptions options;
 
     public Logger(SSCCOptions opts) {
@@ -48,7 +39,7 @@ public final class Logger {
     }
 
     public static void warn(final String message, final Object... args) {
-        _log(COLOR_WARN, "warning", System.err, message, args);
+        _log(Colors.COLOR_WARN, "warning", System.err, message, args);
     }
 
     public static void warn(final String message) {
@@ -64,7 +55,7 @@ public final class Logger {
     }
 
     public static ExitValue errReturn(final ExitValue exitValue, String fmt, Object... args) {
-        _log(COLOR_ERROR, "error: " + exitValue.humanReadable(), System.err, fmt, args);
+        _log(Colors.COLOR_ERROR, "error: " + exitValue.humanReadable(), System.err, fmt, args);
         return exitValue;
     }
 
@@ -72,11 +63,13 @@ public final class Logger {
         return errReturn(exitValue, "%s", message);
     }
 
-    synchronized private static void _log(final ConsoleColor color,
-                                          final String typeString,
-                                          final PrintStream stream,
-                                          final String fmtstr,
-                                          Object... args) {
+    synchronized private static void _log(
+            final ConsoleColor color,
+            final String typeString,
+            final PrintStream stream,
+            final String fmtstr,
+            Object... args
+    ) {
         color.printf(stream, Main.SSCC_NAME + ": " + typeString + ": " + fmtstr, args);
         stream.println();
     }
@@ -93,8 +86,8 @@ public final class Logger {
         if (!options.debug()) {
             return;
         }
-        DEBUG_COLOR.print("[DEBUG] ");
-        DEBUG_COLOR.printf(fmt, objects);
+        Colors.DEBUG_COLOR.print("[DEBUG] ");
+        Colors.DEBUG_COLOR.printf(fmt, objects);
         System.out.println();
     }
 
@@ -102,18 +95,18 @@ public final class Logger {
         if (!options.verbose()) {
             return;
         }
-        VERBOSE_COLOR.printf(fmt, objects);
+        Colors.VERBOSE_COLOR.printf(fmt, objects);
         System.out.println();
     }
 
     public void printVerboseFilename(String message, String fileName) {
-        printVerbose("%s: '" + COLOR_DEFAULT + "%s" + VERBOSE_COLOR + "'", message, fileName);
+        printVerbose("%s: '" + COLOR_DEFAULT + "%s" + Colors.VERBOSE_COLOR + "'", message, fileName);
     }
 
     synchronized private void printException(final boolean isUnexpected, Throwable e) {
         System.out.flush();
 
-        COLOR_ERROR.setConsoleColor(System.err);
+        Colors.COLOR_ERROR.setConsoleColor(System.err);
         System.err.print(Main.SSCC_NAME + ": ");
 
         if (isUnexpected) {
@@ -128,7 +121,7 @@ public final class Logger {
         System.err.print(e.getMessage());
 
         if (options.verbose()) {
-            COLOR_ERROR.print(System.err, "\n    (for stack trace, run with debug option)");
+            Colors.COLOR_ERROR.print(System.err, "\n    (for stack trace, run with debug option)");
         }
 
         System.err.println();

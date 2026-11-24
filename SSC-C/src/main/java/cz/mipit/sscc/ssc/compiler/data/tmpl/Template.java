@@ -42,7 +42,7 @@ public class Template {
         return List.copyOf(contexts);
     }
 
-    public class Open implements AutoCloseable, java.lang.Iterable<SSCParser.TemplateDefinitionContext> {
+    public class Open implements AutoCloseable, Iterable<SSCParser.TemplateDefinitionContext> {
         private Open() {
             replacementsFrame.ifPresent(dispatcher::pushReplacementsFrame);
             superstruct.ifPresent(ss -> dispatcher.state.pushSuperstruct(ss, null));

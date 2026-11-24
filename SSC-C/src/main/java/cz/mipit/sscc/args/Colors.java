@@ -32,4 +32,8 @@ public interface Colors {
 
 
     ConsoleColor COLOR_CODE_BOLD = new UnixTerminalColor("\u001B[1m" + Colors.COLOR_CODE);
+    ConsoleColor COLOR_WARN = create(Ground.FORE, Color.YELLOW);
+    ConsoleColor COLOR_ERROR = create(Ground.FORE, Color.RED);
+    ConsoleColor DEBUG_COLOR = create(Ground.FORE, Color.MAGENTA);
+    ConsoleColor VERBOSE_COLOR = create(Ground.FORE, Color.YELLOW);
 }

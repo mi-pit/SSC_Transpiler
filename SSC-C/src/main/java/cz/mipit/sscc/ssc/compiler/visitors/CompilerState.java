@@ -26,6 +26,44 @@ import java.util.stream.Collectors;
 public final class CompilerState {
     private static final String GLOBAL_SCOPE_NAME = "<global>";
 
+    private final VisitorDispatcher dispatcher;
+    private final SymbolTable symbolTable;
+
+    private final Deque<Scope> scopes;
+
+    private final StringBuilder debugScopesStack = new StringBuilder();
+    private int debugScopesStack_currentDepth = 0;
+
+    private final Map<String, Template> templates = new HashMap<>();
+    private int templateStack;
+
+    private Deque<SuperStruct> superstructStack;
+
+    public record FunctionName(String pretty, String canonical) {
+    }
+
+    private final Deque<FunctionName> functionCallStack;
+
+    private final Deque<Disableable<FunctionSSCData>> functionSSCData;
+
+    public boolean inAnInterface = false;
+
+
+    public CompilerState(SymbolTable symbolTable, VisitorDispatcher dispatcher) {
+        this.symbolTable = symbolTable;
+        this.dispatcher = dispatcher;
+
+        scopes = new ArrayDeque<>();
+        pushScope(GLOBAL_SCOPE_NAME);
+
+        superstructStack = new ArrayDeque<>();
+        functionCallStack = new ArrayDeque<>();
+
+        functionSSCData = new ArrayDeque<>();
+
+        templateStack = 0;
+    }
+
     private static abstract class WithContext<T> {
         final T var;
         final ParseTree ctx;
@@ -66,7 +104,8 @@ public final class CompilerState {
 
         private String start(int depth) {
             final String deep = SSCCUtil.Text.INDENT.repeat(depth);
-            return String.format("""
+            return String.format(
+                    """
                             %s%s
                             %s{
                             """,
@@ -84,7 +123,8 @@ public final class CompilerState {
             final String typedefs = mapToString(superstructTypedefs.entrySet());
             final String vars = mapToString(superstructVariables.entrySet());
 
-            return String.format("""
+            return String.format(
+                    """
                             %s%s
                             %s%s
                             %s%s
@@ -96,44 +136,6 @@ public final class CompilerState {
                     deep
             );
         }
-    }
-
-    private final VisitorDispatcher dispatcher;
-    private final SymbolTable symbolTable;
-
-    private final Deque<Scope> scopes;
-
-    private final StringBuilder debugScopesStack = new StringBuilder();
-    private int debugScopesStack_currentDepth = 0;
-
-    private final Map<String, Template> templates = new HashMap<>();
-    private int templateStack;
-
-    private Deque<SuperStruct> superstructStack;
-
-    public record FunctionName(String pretty, String canonical) {
-    }
-
-    private final Deque<FunctionName> functionCallStack;
-
-    private final Deque<Disableable<FunctionSSCData>> functionSSCData;
-
-    public boolean inAnInterface = false;
-
-
-    public CompilerState(SymbolTable symbolTable, VisitorDispatcher dispatcher) {
-        this.symbolTable = symbolTable;
-        this.dispatcher = dispatcher;
-
-        scopes = new ArrayDeque<>();
-        pushScope(GLOBAL_SCOPE_NAME);
-
-        superstructStack = new ArrayDeque<>();
-        functionCallStack = new ArrayDeque<>();
-
-        functionSSCData = new ArrayDeque<>();
-
-        templateStack = 0;
     }
 
     public void pushScope(String name) {
@@ -242,7 +244,11 @@ public final class CompilerState {
     }
 
     public void registerSuperstructIfNotDefined(String name, String prettyName, ParseTree ctx) {
-        if (getSuperstruct(name) != null) {
+        registerSuperstructIfNotDefined(new SuperStruct(name, prettyName), ctx);
+    }
+
+    public void registerSuperstructIfNotDefined(final SuperStruct superstruct, ParseTree ctx) {
+        if (getSuperstruct(superstruct.name()) != null) {
             return;
         }
 
@@ -250,8 +256,8 @@ public final class CompilerState {
                 false,
                 getGlobalScope(),
                 Scope::superstructs,
-                name,
-                new SuperstructWithContext(new SuperStruct(name, prettyName), ctx)
+                superstruct.name(),
+                new SuperstructWithContext(superstruct, ctx)
         );
     }
 

@@ -3,7 +3,7 @@ package cz.mipit.sscc.ssc.compiler.visitors.convertors;
 import antlr.ssc.SSCParser;
 import cz.mipit.sscc.ssc.compiler.data.lambda.LambdaFunction;
 import cz.mipit.sscc.ssc.compiler.data.var.LambdaVariable;
-import cz.mipit.sscc.ssc.compiler.data.var.Variable;
+import cz.mipit.sscc.ssc.compiler.data.var.AbstractVariable;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.ssc.exceptions.SSCTranspilerException;
 import cz.mipit.sscc.util.Either;
@@ -52,7 +52,7 @@ public class SwitchExpressionConvertor extends Convertor<SSCParser.SwitchExpress
 
         final List<LambdaVariable> captures = dispatcher.state.nonGlobalVariables(); // TODO: only pass the used ones
         final String capturesAsParams = captures.stream()
-                .map(Variable::getIdentifier)
+                .map(AbstractVariable::getIdentifier)
                 .collect(Collectors.joining(", "));
 
         final ExpressionType type;
@@ -394,7 +394,7 @@ public class SwitchExpressionConvertor extends Convertor<SSCParser.SwitchExpress
                 .map(v -> "__attribute__((unused)) " + v.getDeclarationForLambda(false, v.getIdentifier()))
                 .collect(Collectors.joining(", "));
         final String capturesAsArgs = captures.stream()
-                .map(Variable::getIdentifier)
+                .map(AbstractVariable::getIdentifier)
                 .collect(Collectors.joining(", "));
 
         final LambdaFunction subLambda = LambdaFunction.withCaptures(

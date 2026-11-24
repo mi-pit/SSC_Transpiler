@@ -145,6 +145,7 @@ public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpre
                           "Available superstructs: " + dispatcher.state.visibleSuperstructs()
                                   .stream()
                                   .map(SuperStruct::name)
+                                  .map(s -> "\"" + s + "\"")
                                   .collect(Collectors.joining(", "))
             );
             throw dispatcher.getSSCLanguageException(
