@@ -240,7 +240,11 @@ public final class SSCCUtil {
                 ? dispatcher.visit(ctx.pointer()) + " "
                 : "";
 
-        return vcSpecMod + pointer + insertIdentifierIntoDeclarator(dispatcher, ctx.directAbstractDeclarator(), identifier);
+        return vcSpecMod + pointer + insertIdentifierIntoDeclarator(
+                dispatcher,
+                ctx.directAbstractDeclarator(),
+                identifier
+        );
     }
 
     // '(' abstractDeclarator ')' gccDeclaratorExtension*
@@ -268,7 +272,11 @@ public final class SSCCUtil {
         }
 
         if (ctx.directAbstractDeclarator() != null) {
-            final String dirAbsDecl = insertIdentifierIntoDeclarator(dispatcher, ctx.directAbstractDeclarator(), identifier);
+            final String dirAbsDecl = insertIdentifierIntoDeclarator(
+                    dispatcher,
+                    ctx.directAbstractDeclarator(),
+                    identifier
+            );
             return dirAbsDecl + getRestOfChildren(dispatcher, ctx, 1);
         }
 
@@ -319,7 +327,8 @@ public final class SSCCUtil {
                     String.format("Invalid character '%c' (idx %d)", sscIdentifier.charAt(i), i)
             );
         });
-        return String.format("%s_id%d%s",
+        return String.format(
+                "%s_id%d%s",
                 sscIdentifier,
                 IDS.getAndIncrement(),
                 Optional
@@ -333,7 +342,10 @@ public final class SSCCUtil {
             final String sscIdentifier,
             final CompilerState.FunctionName surroundingFunctionName
     ) {
-        return createNameWithID(sscIdentifier, surroundingFunctionName == null ? null : surroundingFunctionName.canonical());
+        return createNameWithID(
+                sscIdentifier,
+                surroundingFunctionName == null ? null : surroundingFunctionName.canonical()
+        );
     }
 
 
@@ -360,7 +372,11 @@ public final class SSCCUtil {
         });
 
         final String typedefIdentifier = createNameWithID(prefix, surroundingFunctionName);
-        final String typedefDeclarator = insertIdentifierIntoDeclarator(dispatcher, typeName.abstractDeclarator(), typedefIdentifier);
+        final String typedefDeclarator = insertIdentifierIntoDeclarator(
+                dispatcher,
+                typeName.abstractDeclarator(),
+                typedefIdentifier
+        );
         final String typedefSpecifiersQualifiers = dispatcher.visit(typeName.specifierQualifierList());
         final String typedef = "typedef " + typedefSpecifiersQualifiers + " " + typedefDeclarator + ";";
         dispatcher.externalDeclarations.before().add(typedef);
@@ -457,7 +473,7 @@ public final class SSCCUtil {
             for (final ReplacementsFrame replacementFrame : dispatcher.getReplacementsStack()) {
                 final StringJoiner tmplJoiner = new StringJoiner(", ", "<", ">");
                 for (final Map.Entry<String, String> repl : replacementFrame) {
-                    tmplJoiner.add(repl.getValue());
+                    tmplJoiner.add(repl.getKey() + "->" + repl.getValue());
                 }
                 builder.append(tmplJoiner);
             }

@@ -22,6 +22,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @SuppressWarnings("OptionalUsedAsFieldOrParameterType")
 public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpressionContext> {
@@ -147,12 +148,14 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
     }
 
     private static boolean isSpecialArrayAccess(SSCParser.PostfixExpressionContext ctx) {
-        boolean b = ctx.Identifier() == null;
-        boolean c = ctx.LeftBracket() != null;
-        boolean d = ctx.RightBracket() != null;
-        assert b == c && c == d;
+        boolean hasIdent = ctx.Identifier() == null;
 
-        return b;
+        assert Stream
+                .of(hasIdent, ctx.LeftBracket() != null, ctx.RightBracket() != null)
+                .reduce((fst, snd) -> fst == snd)
+                .orElse(false);
+
+        return hasIdent;
     }
 
     private TypedExpression convertArraySuperstructAccess(

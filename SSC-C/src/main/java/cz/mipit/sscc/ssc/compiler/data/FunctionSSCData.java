@@ -6,8 +6,17 @@ import java.util.List;
 import java.util.Objects;
 
 public record FunctionSSCData(
-        boolean isMeta, boolean isPure, boolean isPrivate, boolean isPassedByCopy
+        boolean isMeta,
+        boolean isPure,
+        boolean isPrivate,
+        boolean isPassedByCopy
 ) {
+    public FunctionSSCData {
+        if (isMeta)
+            if (isPure || isPassedByCopy)
+                throw new AssertionError();
+    }
+
     public static FunctionSSCData fromContext(SSCParser.FunctionDefinitionContext ctx) {
         return fromDeclarationSpecifiers(ctx.simpleDeclaration().declarationSpecifiers().declarationSpecifier());
     }

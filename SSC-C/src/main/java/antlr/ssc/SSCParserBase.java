@@ -1,6 +1,7 @@
 package antlr.ssc;
 
 import cz.mipit.sscc.args.SSCCOptions;
+import cz.mipit.sscc.util.SSCCUtil;
 import org.antlr.v4.runtime.CommonTokenStream;
 import org.antlr.v4.runtime.Parser;
 import org.antlr.v4.runtime.ParserRuleContext;
@@ -11,7 +12,6 @@ import org.antlr.v4.runtime.tree.TerminalNode;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 
 public abstract class SSCParserBase extends Parser {
@@ -389,9 +389,14 @@ public abstract class SSCParserBase extends Parser {
                 context instanceof SSCParser.SimpleDeclarationContext sd ? sd
                         : context instanceof SSCParser.FunctionDefinitionContext fn ? fn.simpleDeclaration()
                         : null;
-        Objects.requireNonNull(simple);
+        if (simple == null) {
+            return;
+        }
 
-        final TerminalNode identifier = simple.declarator().directDeclarator().Identifier();
+        final TerminalNode identifier = SSCCUtil.getIdentifierFromDeclarator(simple.declarator());
+        if (identifier == null) {
+            return;
+        }
 
         final Symbol symbol = new Symbol();
         symbol.setName(identifier.getText());
