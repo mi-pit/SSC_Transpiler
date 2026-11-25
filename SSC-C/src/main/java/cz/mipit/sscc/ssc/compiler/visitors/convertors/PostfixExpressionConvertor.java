@@ -11,6 +11,7 @@ import cz.mipit.sscc.ssc.compiler.data.tmpl.Template;
 import cz.mipit.sscc.ssc.compiler.data.var.Pointer;
 import cz.mipit.sscc.ssc.compiler.data.var.SuperstructVariable;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
+import cz.mipit.sscc.util.Util;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
 import java.util.HashMap;
@@ -167,12 +168,18 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
         ensureExpressionPointerLevel(ssVar, ctx, arrowOrDot);
 
         final String addressOf = ssVar.getPointers().isEmpty() ? "&" : "";
+
+        final String expressionDiagnostic = dispatcher.getLiteral(ctx);
+        final String expressionDiagnosticEscaped = '"' + Util.escapeString(expressionDiagnostic) + '"';
+
         final String finalExpression = String.format(
-                "(* %s( %s%s, %s ))",
+                "(* %s( %s%s, %s, %s, %s ))",
                 qualifiedMethodName,
                 addressOf,
                 ssVar.getIdentifier(),
-                indexExpression
+                indexExpression,
+                expressionDiagnosticEscaped, // acts as `#EXPR` in a macro expansion
+                ctx.getStart().getLine()
         );
         return new TypedExpression(
                 finalExpression,

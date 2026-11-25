@@ -8,7 +8,6 @@ import cz.mipit.sscc.file.File;
 import cz.mipit.sscc.ssc.exceptions.SSCTranspilerException;
 import cz.mipit.sscc.ssc.exceptions.children.SSCCallbackException;
 import cz.mipit.sscc.ssc.exceptions.children.SSCLanguageException;
-import cz.mipit.sscc.ssc.exceptions.data.ErrorContext;
 import cz.mipit.sscc.util.SSCCUtil;
 import org.antlr.v4.runtime.CommonTokenStream;
 import org.antlr.v4.runtime.ParserRuleContext;
@@ -137,8 +136,13 @@ public abstract class BaseConvertorVisitor extends SSCParserBaseVisitor<String> 
         return new SSCCallbackException(message, List.of(curr, old), tokens);
     }
 
+    public void warn(String message) {
+        Logger.warn(
+                "%s: %s", currentFile.fullName(), message
+        );
+    }
 
-    private void warn(String message, List<ParseTree> ctxs) {
+    public void warn(String message, List<ParseTree> ctxs) {
         Logger.warn(
                 SSCTranspilerException.createMessage(
                         SSCTranspilerException.Type.Warning,

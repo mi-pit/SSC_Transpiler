@@ -1,5 +1,8 @@
 package cz.mipit.sscc.util;
 
+import java.util.Objects;
+import java.util.Set;
+
 public final class Util {
     private Util() {
     }
@@ -32,7 +35,60 @@ public final class Util {
         return number;
     }
 
+    public static boolean not(boolean b) {
+        return !b;
+    }
 
+    private static final char ESC_V = 0x0B; /* \v */
+    private static final char ESC_A = 0x07; /* \a */
+    public static final Set<Character> ESCAPED_CHARS = Set.of(
+            // #define ESCAPED_CHARS "\n\t\r\f\v\"\'\\\b\a"
+            '\n', '\t', '\r', '\f', ESC_V, '"', '\'', '\\', '\b', ESC_A
+    );
+
+    public static String escapeString(final String old) {
+        Objects.requireNonNull(old);
+
+        final int len = old.length();
+        final int cap = len * 2;
+        final StringBuilder newStr = new StringBuilder(cap);
+
+        for (int old_idx = 0, new_idx = 0; old_idx < len; ++old_idx, ++new_idx) {
+            final char at = old.charAt(old_idx);
+
+            if (!ESCAPED_CHARS.contains(at)) {
+                newStr.append(at);
+                continue;
+            }
+
+            newStr.append("\\");
+
+            final String nextCh = switch (at) {
+                case '\n' -> "\\n";
+                case '\t' -> "\\t";
+                case '\r' -> "\\r";
+                case '\f' -> "\\f";
+                case ESC_V -> "\\v";
+                case '\b' -> "\\b";
+                case ESC_A -> "\\a";
+
+                case '\\' -> "\\";
+                case '"' -> "\"";
+                case '\'' -> "'";
+
+                default -> "";
+            };
+
+            newStr.append(nextCh);
+        }
+
+        assert newStr.capacity() <= cap;
+
+        return newStr.toString();
+    }
+
+
+    /// {@link Util#unescape_perl_string(String)}
     public static String unescapeString(String string) {
         return unescape_perl_string(string);
     }
@@ -282,7 +338,6 @@ public final class Util {
                         ) {
                             die(String.format("illegal hex digit #%d '%c' in \\x", ch, ch));
                         }
-
                     }
                     if (j == 0) {
                         die("empty braces in \\x{} escape");
@@ -356,7 +411,6 @@ public final class Util {
                      *       cp));
                      */
                     break; /* switch */
-
             }
             saw_backslash = false;
         }
@@ -371,9 +425,5 @@ public final class Util {
 
     private static void die(String foa) {
         throw new IllegalArgumentException(foa);
-    }
-
-    public static boolean not(boolean b) {
-        return !b;
     }
 }

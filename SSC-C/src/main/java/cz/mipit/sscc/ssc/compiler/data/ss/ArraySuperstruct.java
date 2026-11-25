@@ -75,32 +75,34 @@ public class ArraySuperstruct extends SuperStruct {
                 lenFieldName
         );
 
-        final String indexerHeader = typeName + " *" + qualifyName(INDEXER_METHOD_NAME) + "( " + selfRefParamDeclaration + ", size_t idx )";
+        final String indexerHeader =
+                typeName + " *" + qualifyName(INDEXER_METHOD_NAME)
+                + "( " + selfRefParamDeclaration + ", size_t idx, const char *_full_expr, int _lineno )";
+
         final String indexOOBErrorMessageCall;
 
         if (dispatcher.state.symbolTable().resolve("WarnUniversal") != null) {
             // working-file: working-file.ssc: main: @ 8: Assertion error: false:
             indexOOBErrorMessageCall = String.format(
                     """
-                            WarnUniversal( true, __FILE_NAME__, "array<%s>::[]", __LINE__, -1, 0, "Assertion error: %sindex %%zu out of bounds for array of length %%zu%s", idx, _arr->len );""",
-                    typeName, ConsoleColorFactory.COLOR_DEFAULT, Colors.COLOR_ERROR
+                            WarnUniversal( true, __FILE_NAME__, "array<%s>::[]", -1, -1, 0, "%s%%s%s: index %%zu out of bounds for array of length %%zu%s", _full_expr, idx, _arr->len );""",
+                    typeName, ConsoleColorFactory.COLOR_DEFAULT, Colors.COLOR_ERROR, ConsoleColorFactory.COLOR_DEFAULT
             );
-        } else if (dispatcher.state.symbolTable().resolve("fprintf") != null) {
-            indexOOBErrorMessageCall = """
-                    fprintf( stderr, "index %zu out of bounds for array of length %zu", idx, _arr->len );""";
         } else {
-            indexOOBErrorMessageCall = """
-                    printf( "index %zu out of bounds for array of length %zu", idx, _arr->len );""";
+            indexOOBErrorMessageCall = "(void) _full_expr;";
+
+            dispatcher.warn(
+                    "Function 'WarnUniversal' isn't defined; index OOB fails will go unreported (include using: `#include <ssclib/util/errors.h>`)"
+            );
         }
         final String indexerDefinition = indexerHeader + String.format(
                 """
                         {
-                            void exit(int); // declared just in case
-                            int printf(const char *, ...);
-                        
+                            ( void ) _lineno;
                             if ( idx >= _arr->len ) {
                                 %s
-                                exit( 1 );
+                                void abort();
+                                abort();
                             }
                             return _arr->_items + idx;
                         }
