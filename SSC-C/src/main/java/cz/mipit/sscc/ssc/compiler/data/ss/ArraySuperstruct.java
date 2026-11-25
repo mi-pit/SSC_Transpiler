@@ -21,6 +21,8 @@ import cz.mipit.sscc.util.color.ConsoleColorFactory;
  * Class to represent the builtin SSC type {@code array<T>}
  */
 public class ArraySuperstruct extends SuperStruct {
+    private static final String METHOD_ATTRIBUTES = "static __attribute__(( unused ))";
+
     private static final String CLASSNAME = "array";
     private static final String DESTRUCTOR_BODY = """
             {
@@ -28,12 +30,20 @@ public class ArraySuperstruct extends SuperStruct {
                 _arr->_items = nullptr;
             }
             """;
-    private static final FunctionSSCData UNIVERSAL_DESTRUCTOR_METADATA = new FunctionSSCData(
-            false, false, false, false
-    );
+
+    private static final FunctionSSCData DESTRUCTOR_METADATA =
+            new FunctionSSCData(false, false, false, false);
+    private static final FunctionSSCData INDEXER_METADATA =
+            new FunctionSSCData(false, false, true, false);
+    private static final FunctionSSCData CONSTRUCTOR_METADATA =
+            new FunctionSSCData(true, false, false, false);
 
     public static final String INDEXER_METHOD_NAME = "index";
-    public static final String DESTRUCTOR_METHOD_NAME = "destroy";
+    public static final String DESTRUCTOR_METHOD_NAME = "free";
+    public static final String CONSTRUCTOR_METHOD_NAME = "new";
+
+    public static final String ITEMS_FIELD_NAME = "_items";
+    public static final String LEN_FIELD_NAME = "len";
 
     public ArraySuperstruct(
             final String typeName,
@@ -44,49 +54,122 @@ public class ArraySuperstruct extends SuperStruct {
                 CLASSNAME + "<" + typeName + ">"
         );
 
-        final String selfRefParamDeclaration = "struct " + name() + " *_arr";
+        final String selfRefParamDeclaration = emitStructSpecifier() + " *_arr";
+        final SuperstructMethod destructorMethod = createDestructorMethod(
+                selfRefParamDeclaration
+        );
+        defineMethod(destructorMethod);
+        setDestructor(destructorMethod);
+
+        final Field items = new Field(
+                true,
+                typeName,
+                "*" + ITEMS_FIELD_NAME,
+                ITEMS_FIELD_NAME
+        );
+        addField(items);
+
+        final Field len = new Field(
+                false,
+                "size_t",
+                LEN_FIELD_NAME,
+                LEN_FIELD_NAME
+        );
+        addField(len);
+
+        final SuperstructMethod indexer = createIndexerMethod(
+                typeName,
+                dispatcher,
+                selfRefParamDeclaration
+        );
+        defineMethod(indexer);
+
+        final SuperstructMethod constructor = createConstructorMethod(
+                typeName
+        );
+        defineMethod(constructor);
+    }
+
+    private SuperstructMethod createConstructorMethod(
+            final String typeName
+    ) {
+        final String spec = emitStructSpecifier();
+        final String header = METHOD_ATTRIBUTES + " " + spec + " " + qualifyName(CONSTRUCTOR_METHOD_NAME) + "( size_t size )";
+
+        final String warning = String.format(
+                """
+                        WarnUniversal( true, __FILE_NAME__, "%s::new", -1, -1, 0, "could not allocate memory (%%zu * %%zu bytes)", size, sizeof( %s ) )""",
+                prettyName(),
+                typeName
+        );
+
+        final String body = String.format(
+                """
+                        {
+                            %s *_items = calloc( size, sizeof( %s ) );
+                            %s _new = {
+                                ._items = _items,
+                                .len    = ( _items == nullptr ) ? 0 : size,
+                            };
+                            if ( _items == nullptr ) {
+                                %s;
+                            }
+                            return _new;
+                        }
+                        """,
+                typeName,
+                typeName,
+                spec,
+                warning
+        );
+
+        final SuperstructMethod constructor = new SuperstructMethod(
+                CONSTRUCTOR_METADATA,
+                CONSTRUCTOR_METHOD_NAME,
+                header,
+                header + body,
+                null,
+                null
+        );
+
+        return constructor;
+    }
+
+    private SuperstructMethod createDestructorMethod(String selfRefParamDeclaration) {
         final String parameterTypeList = "( " + selfRefParamDeclaration + " )";
-        final String destructorPrototype = "void " + qualifyName(DESTRUCTOR_METHOD_NAME) + parameterTypeList;
+        final String destructorPrototype = METHOD_ATTRIBUTES + " void " + qualifyName(DESTRUCTOR_METHOD_NAME) + parameterTypeList;
 
         final SuperstructMethod destructorMethod = new SuperstructMethod(
-                UNIVERSAL_DESTRUCTOR_METADATA,
+                DESTRUCTOR_METADATA,
                 DESTRUCTOR_METHOD_NAME,
                 destructorPrototype,
                 destructorPrototype + DESTRUCTOR_BODY,
                 null,
                 null
         );
-        defineMethod(destructorMethod);
-        setDestructor(destructorMethod);
+        return destructorMethod;
+    }
 
-        final String itemsFieldName = "_items";
-        final Field items = new Field(
-                true,
-                typeName,
-                "*" + itemsFieldName,
-                itemsFieldName
-        );
-
-        final String lenFieldName = "len";
-        final Field len = new Field(
-                false,
-                "size_t",
-                lenFieldName,
-                lenFieldName
-        );
-
+    private SuperstructMethod createIndexerMethod(
+            String typeName,
+            VisitorDispatcher dispatcher,
+            String selfRefParamDeclaration
+    ) {
         final String indexerHeader =
-                typeName + " *" + qualifyName(INDEXER_METHOD_NAME)
+                METHOD_ATTRIBUTES + " " + typeName + " *" + qualifyName(INDEXER_METHOD_NAME)
                 + "( " + selfRefParamDeclaration + ", size_t idx, const char *_full_expr, int _lineno )";
 
         final String indexOOBErrorMessageCall;
 
         if (dispatcher.state.symbolTable().resolve("WarnUniversal") != null) {
-            // working-file: working-file.ssc: main: @ 8: Assertion error: false:
+            // bin: file.ssc: func: @ LINE: #EXPRESSION: formatted %% message
             indexOOBErrorMessageCall = String.format(
                     """
-                            WarnUniversal( true, __FILE_NAME__, "array<%s>::[]", -1, -1, 0, "%s%%s%s: index %%zu out of bounds for array of length %%zu%s", _full_expr, idx, _arr->len );""",
-                    typeName, ConsoleColorFactory.COLOR_DEFAULT, Colors.COLOR_ERROR, ConsoleColorFactory.COLOR_DEFAULT
+                            WarnUniversal( true, __FILE_NAME__, "%s::[]", -1, -1, 0, "%s%%s%s: index %%zu out of bounds for array of length %%zu%s", _full_expr, idx, _arr->len );""",
+                    prettyName(),
+                    ConsoleColorFactory.COLOR_DEFAULT,
+                    Colors.COLOR_ERROR,
+                    ConsoleColorFactory.COLOR_DEFAULT
             );
         } else {
             indexOOBErrorMessageCall = "(void) _full_expr;";
@@ -110,17 +193,14 @@ public class ArraySuperstruct extends SuperStruct {
                 indexOOBErrorMessageCall
         );
         final SuperstructMethod indexer = new SuperstructMethod(
-                new FunctionSSCData(false, false, true, false),
+                INDEXER_METADATA,
                 INDEXER_METHOD_NAME,
                 indexerHeader,
                 indexerDefinition,
                 null, // todo
                 null
         );
-        defineMethod(indexer);
-
-        addField(items);
-        addField(len);
+        return indexer;
     }
 
     public static String typeQualifyName(String typeName) {
