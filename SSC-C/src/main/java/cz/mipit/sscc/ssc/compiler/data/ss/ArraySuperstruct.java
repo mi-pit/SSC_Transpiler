@@ -16,6 +16,12 @@ import cz.mipit.sscc.util.color.ConsoleColorFactory;
  * arr.[2] = 123;                 // arr._items[2] = 123
  */
 
+/*
+ * TODO:
+ *  check assignment to len
+ *  check .[] assignment to const array
+ */
+
 
 /**
  * Class to represent the builtin SSC type {@code array<T>}
@@ -53,6 +59,8 @@ public class ArraySuperstruct extends SuperStruct {
                 typeQualifyName(typeName),
                 CLASSNAME + "<" + typeName + ">"
         );
+
+        setWhereDefined(WhereDefined.BUILT_IN);
 
         final String selfRefParamDeclaration = emitStructSpecifier() + " *_arr";
         final SuperstructMethod destructorMethod = createDestructorMethod(
@@ -157,7 +165,7 @@ public class ArraySuperstruct extends SuperStruct {
     ) {
         final String indexerHeader =
                 METHOD_ATTRIBUTES + " " + typeName + " *" + qualifyName(INDEXER_METHOD_NAME)
-                + "( " + selfRefParamDeclaration + ", size_t idx, const char *_full_expr, int _lineno )";
+                + "( const " + selfRefParamDeclaration + ", size_t idx, const char *_full_expr, int _lineno )";
 
         final String indexOOBErrorMessageCall;
 

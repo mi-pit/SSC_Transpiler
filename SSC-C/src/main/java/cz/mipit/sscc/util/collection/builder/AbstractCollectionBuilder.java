@@ -24,8 +24,10 @@ abstract class AbstractCollectionBuilder<
     protected final Function<COLL, COLL> builder;
 
     /// builder is called in {@link AbstractCollectionBuilder#build()}
-    protected AbstractCollectionBuilder(final Supplier<COLL> supplier,
-                                        final Function<COLL, COLL> builder) {
+    protected AbstractCollectionBuilder(
+            final Supplier<COLL> supplier,
+            final Function<COLL, COLL> builder
+    ) {
         super(Objects.requireNonNull(supplier, "Collection supplier not provided").get());
         this.builder = Objects.requireNonNull(builder, "Collection builder not provided");
 
@@ -78,8 +80,10 @@ abstract class AbstractCollectionBuilder<
      * @param <O>    Arbitrary type
      * @return this
      */
-    public <O> SELF plusMapped(final Iterable<O> values,
-                               final Function<O, ITEM> mapper) {
+    public <O> SELF plusMapped(
+            final Iterable<O> values,
+            final Function<O, ITEM> mapper
+    ) {
         Objects.requireNonNull(values);
         Objects.requireNonNull(mapper);
 

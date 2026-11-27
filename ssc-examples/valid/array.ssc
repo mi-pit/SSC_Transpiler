@@ -1,0 +1,40 @@
+#include <ssclib/util/errors.h>
+#include <ssclib/headers/ctrlflow/assert_that.h>
+#include <stdlib.h>
+#include <stdio.h>
+
+
+tmpl<T>
+T get_second_thing_from_array( const array<T> *arr )
+{
+    return arr->[ 1 ];
+}
+
+int main()
+{
+    array<int> ints = array<int>::new( 100 );
+    assert_that(ints.len);
+
+    ints.[ 0 ] = 123;
+
+    const size_t sz = ints.len;
+    const size_t *szp = &sz;
+
+    (void) ints.[ *szp - 1 ]++; // throws
+    (void) ints.[ *"\0" ];  // ok
+
+    const int fst = ints.[ 0 ];
+    const int snd = get_second_thing_from_array<int>( &ints );
+    assert_that( fst == 123 );
+    assert_that( snd == 0 );
+    assert_that( ints.[ *szp - 1 ] == 1 );
+
+    array<int> *pints = &ints;
+    pints->[ 20 ] = 20;
+    assert_that( pints->[ 20 ] == 20 );
+
+    ints.free();
+    ints = array<int>::new( 20 );
+
+    return ints.[ 19 ];
+}

@@ -1,4 +1,6 @@
+#include <assert.h>
 void exit(int);
+
 
 object Sup interface
 {
@@ -11,6 +13,8 @@ object Sup interface
     pure int get_num();
     pure bool is();
     pure bool isnt();
+
+    void enable();
 }
 
 
@@ -40,6 +44,8 @@ object Sup
     }
     pure bool is()   { return .is; }
     pure bool isnt() { return !.is(); }
+
+    void enable() { .is = true; }
 };
 
 
@@ -50,5 +56,7 @@ int main()
     }
 
     object Sup s = Sup::new();
-    return s.get_num();
+    s.enable();
+    assert( s.get_num() == 0 );
+    return 0;
 }

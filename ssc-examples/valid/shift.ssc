@@ -6,28 +6,22 @@ object Thing
     B b;
 };
 
-#ifdef __SSC_SOURCE__
-    object
-#else
-    struct
-#endif
-    Other
+object Other
 {
-#ifdef __SSC_SOURCE__
-    private
-#endif
-    bool b;
+    private bool b;
 };
 
 int main()
 {
     object Thing<int, bool> it =
     {
-        .t = 1,
+        .t = 1'000'000,
     };
     object Thing<struct Other, object Thing<int, bool>> tt; // `>>` does NOT get parsed as the shift operator
 
-    while (it.t < 9'999) {
+    while (it.t > 100) {
+        int printf(const char *, ...);
+        printf( "%d ", it.t );
         it.t >>= 1;
         it.b = 1'000'000 << it.t >> 1; // `>>` DOES get parsed as the shift operator
     }

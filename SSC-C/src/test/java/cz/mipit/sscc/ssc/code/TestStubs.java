@@ -21,6 +21,8 @@ public class TestStubs {
     private static final Path VALID = Path.of(DIRECTORY, "valid");
     private static final Path INVALID = Path.of(DIRECTORY, "invalid");
 
+    private static final Path SSCLIB_HOME = Path.of(SSCCompiler.SSCLIB_HOME + "/include/");
+
     @AfterAll
     static void deleteJunkFiles() {
         final Set<File> files = HashSetBuilder
@@ -37,13 +39,11 @@ public class TestStubs {
 
     @Test
     void testCompileSSCLib() {
-        final Path ssclibHome = Path.of(SSCCompiler.SSCLIB_HOME + "/include/");
-
         final SSCCOptions options = SSCCOptions.newWithDefaults();
 
         final Box<Set<File>> files = new Box<>();
         Assertions.assertDoesNotThrow(() ->
-                files.item = DirectoryTreeParser.getFilesInDirectory(ssclibHome, Set.of("ssc", "c"))
+                files.item = DirectoryTreeParser.getFilesInDirectory(SSCLIB_HOME, Set.of("ssc", "c"))
         );
         options.addFiles(files.item);
         options.addFile(File.fromPath(Path.of(SSCCompiler.SSCLIB_HOME + "/tests/tests.ssc")));

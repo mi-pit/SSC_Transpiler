@@ -18,8 +18,9 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 public class SuperStruct {
-    private enum WhereDefined {
+    protected enum WhereDefined {
         NOT_YET_DEFINED,
+        BUILT_IN,
         INTERFACE,
         DEFINITION,
     }
@@ -77,13 +78,16 @@ public class SuperStruct {
         return true;
     }
 
-    public boolean setDefinedInDefinition() {
+    public void setDefinedInDefinition() {
         if (def != WhereDefined.NOT_YET_DEFINED) {
-            return false;
+            throw new UnsupportedOperationException("Superstruct is already defined");
         }
 
         def = WhereDefined.DEFINITION;
-        return true;
+    }
+
+    protected void setWhereDefined(WhereDefined whereDefined) {
+        def = whereDefined;
     }
 
 

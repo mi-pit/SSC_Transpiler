@@ -148,14 +148,15 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
     }
 
     private static boolean isSpecialArrayAccess(SSCParser.PostfixExpressionContext ctx) {
-        boolean hasIdent = ctx.Identifier() == null;
+        boolean doesntHaveIdent = ctx.Identifier() == null;
 
-        assert Stream
-                .of(hasIdent, ctx.LeftBracket() != null, ctx.RightBracket() != null)
-                .reduce((fst, snd) -> fst == snd)
-                .orElse(false);
+        if (doesntHaveIdent)
+            assert Stream
+                    .of(doesntHaveIdent, ctx.LeftBracket() != null, ctx.RightBracket() != null)
+                    .reduce((fst, snd) -> fst == snd)
+                    .orElse(true) : "Message in a bottle";
 
-        return hasIdent;
+        return doesntHaveIdent;
     }
 
     private TypedExpression convertArraySuperstructAccess(

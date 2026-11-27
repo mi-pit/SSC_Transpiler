@@ -63,8 +63,7 @@ public class SuperstructConvertor extends Convertor<SSCParser.SuperStructSpecifi
         if (superStruct.isDefined()) {
             structDefinition = "";
         } else {
-            if (!superStruct.setDefinedInDefinition())
-                throw new AssertionError();
+            superStruct.setDefinedInDefinition();
             structDefinition = superStruct.emitStructDefinition();
         }
 
