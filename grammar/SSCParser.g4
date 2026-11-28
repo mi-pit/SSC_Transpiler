@@ -241,7 +241,7 @@ templateDispatch
 
 // SSC: template type argument
 typeArgument
-    : typeQualifier* typeSpecifier typeQualifier* pointer*
+    : (typeQualifier | typeSpecifier)+ pointer*
     ;
 
 // ISO C: argument-expression-list (6.5.3.1)
