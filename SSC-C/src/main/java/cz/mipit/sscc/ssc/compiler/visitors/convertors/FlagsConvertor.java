@@ -93,7 +93,7 @@ public class FlagsConvertor extends Convertor<SSCParser.FlagsSpecifierContext> {
     private String getDesiredType(final int bitsNeeded) {
         for (final PossibleEnumType possibleEnumType : POSSIBLE_ENUM_TYPES) {
             final String desiredType = possibleEnumType.toCType(bitsNeeded);
-            if (dispatcher.hasSymbol(desiredType)) {
+            if (dispatcher.state.symbolTable().resolve(desiredType) != null) {
                 return desiredType;
             }
         }

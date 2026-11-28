@@ -1,0 +1,21 @@
+#include <stdio.h>
+
+int main()
+{
+    array<array<int>> arr = array<array<int>>::new( 10 );
+
+    for ( size_t i = 0; i < arr.len; ++i ) {
+        arr.[i] = array<int>::new( 10 );
+
+        for ( size_t j = 0; j < arr.[i].len; ++j ) {
+            arr.[i].[j] = i * j;
+        }
+    }
+
+    for ( size_t i = 0; i < arr.len; ++i ) {
+        for ( size_t j = 0; j < arr.[i].len; ++j ) {
+            printf( "%zu * %zu = %2i\n", i, j, arr.[i].[j] );
+        }
+        arr.[i].free();
+    }
+}

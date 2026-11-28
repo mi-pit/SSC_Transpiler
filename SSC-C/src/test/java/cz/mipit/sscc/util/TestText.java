@@ -21,6 +21,9 @@ public class TestText {
                     .map(_i -> {
                         _i %= N_LETTERS;
                         _i += 'A';
+                        if (random.nextBoolean()) {
+                            _i -= Character.toLowerCase(_i);
+                        }
                         return _i;
                     })
                     .collect(
@@ -37,9 +40,11 @@ public class TestText {
         Assertions.assertTrue(SSCCUtil.Text.verifyStringCanBeIdentifier("num").isEmpty());
         Assertions.assertTrue(SSCCUtil.Text.verifyStringCanBeIdentifier("i").isEmpty());
         Assertions.assertTrue(SSCCUtil.Text.verifyStringCanBeIdentifier("_starts_with_underscore").isEmpty());
-        Assertions.assertTrue(SSCCUtil.Text.verifyStringCanBeIdentifier("really_long_identifier_with_some_underscores_as_well_but_no_spaces").isEmpty());
+        Assertions.assertTrue(SSCCUtil.Text.verifyStringCanBeIdentifier(
+                "really_long_identifier_with_some_underscores_as_well_but_no_spaces").isEmpty());
 
-        Assertions.assertTrue(SSCCUtil.Text.verifyStringCanBeIdentifier("really_long_identifier_with_some_underscores_as_well with_a_space").isPresent());
+        Assertions.assertTrue(SSCCUtil.Text.verifyStringCanBeIdentifier(
+                "really_long_identifier_with_some_underscores_as_well with_a_space").isPresent());
         Assertions.assertTrue(SSCCUtil.Text.verifyStringCanBeIdentifier("1starts_with_number").isPresent());
         Assertions.assertTrue(SSCCUtil.Text.verifyStringCanBeIdentifier("").isPresent());
         Assertions.assertTrue(SSCCUtil.Text.verifyStringCanBeIdentifier("1").isPresent());

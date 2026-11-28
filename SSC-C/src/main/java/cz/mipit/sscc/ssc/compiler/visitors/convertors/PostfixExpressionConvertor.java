@@ -100,9 +100,15 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
         final SuperstructVariable ssVar = maybePrevSSVar.get();
         final SuperStruct ss = ssVar.getSuperstruct();
 
-        if (ARRAY_TYPES.contains(ss.getClass()) && isSpecialArrayAccess(ctx)) {
-            assert ctx.LeftBracket() != null && ctx.RightBracket() != null && ctx.expression() != null;
-            return convertArraySuperstructAccess(ctx, ssVar, arrowOrDot);
+        if (isSpecialArrayAccess(ctx)) {
+            if (ARRAY_TYPES.contains(ss.getClass())) {
+                return convertArraySuperstructAccess(ctx, prev.expression(), ssVar, arrowOrDot);
+            }
+
+            throw dispatcher.getSSCLanguageException(
+                    "Special array access `.[]` can only be used on array superstruct types",
+                    ctx
+            );
         }
 
         final String unqualifiedMethodName = dispatcher.visit(ctx.Identifier());
@@ -161,33 +167,37 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
 
     private TypedExpression convertArraySuperstructAccess(
             final SSCParser.PostfixExpressionContext ctx,
-            final SuperstructVariable ssVar,
+            final String prevExpression,
+            final SuperstructVariable arraySSVariable,
             final ArrowOrDot arrowOrDot
     ) {
         final String indexExpression = dispatcher.visit(ctx.expression());
-        final SuperStruct ss = ssVar.getSuperstruct();
+        final SuperStruct ss = arraySSVariable.getSuperstruct();
 
         final String qualifiedMethodName = ss.qualifyName(ArraySuperstruct.INDEXER_METHOD_NAME);
 
-        ensureExpressionPointerLevel(ssVar, ctx, arrowOrDot);
+        ensureExpressionPointerLevel(arraySSVariable, ctx, arrowOrDot);
 
-        final String addressOf = ssVar.getPointers().isEmpty() ? "&" : "";
+        final String addressOf = arraySSVariable.getPointers().isEmpty() ? "&" : "";
 
         final String expressionDiagnostic = dispatcher.getLiteral(ctx);
         final String expressionDiagnosticEscaped = '"' + Util.escapeString(expressionDiagnostic) + '"';
 
         final String finalExpression = String.format(
-                "(* %s( %s%s, %s, %s, %s ))",
+                "( *%s( %s%s, %s, %s, %s ) )",
                 qualifiedMethodName,
                 addressOf,
-                ssVar.getIdentifier(),
+                prevExpression,
                 indexExpression,
                 expressionDiagnosticEscaped, // acts as `#EXPR` in a macro expansion
                 ctx.getStart().getLine()
         );
+        final Optional<SuperstructVariable> optSSVar = ss
+                .findMethod(ArraySuperstruct.INDEXER_METHOD_NAME)
+                .flatMap(SuperstructMethod::returnType);
         return new TypedExpression(
                 finalExpression,
-                Optional.empty()
+                optSSVar
         );
     }
 

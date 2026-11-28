@@ -3,7 +3,10 @@ package cz.mipit.sscc.ssc.compiler.data.ss;
 
 import cz.mipit.sscc.args.Colors;
 import cz.mipit.sscc.ssc.compiler.data.FunctionSSCData;
+import cz.mipit.sscc.ssc.compiler.data.var.Pointer;
+import cz.mipit.sscc.ssc.compiler.data.var.SuperstructVariable;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
+import cz.mipit.sscc.ssc.compiler.visitors.convertors.TemplateDispatchConvertor;
 import cz.mipit.sscc.util.color.ConsoleColorFactory;
 
 /*
@@ -29,9 +32,10 @@ import cz.mipit.sscc.util.color.ConsoleColorFactory;
 public class ArraySuperstruct extends SuperStruct {
     private static final String METHOD_ATTRIBUTES = "static __attribute__(( unused ))";
 
-    private static final String CLASSNAME = "array";
+    private static final String ARRAY_SUPERSTRUCT_NAME = "array";
     private static final String DESTRUCTOR_BODY = """
             {
+                void free( void * );
                 free( _arr->_items );
                 _arr->_items = nullptr;
             }
@@ -52,15 +56,16 @@ public class ArraySuperstruct extends SuperStruct {
     public static final String LEN_FIELD_NAME = "len";
 
     public ArraySuperstruct(
-            final String typeName,
+            final String type,
             final VisitorDispatcher dispatcher
     ) {
         super(
-                typeQualifyName(typeName),
-                CLASSNAME + "<" + typeName + ">"
+                typeQualifyName(type),
+                ARRAY_SUPERSTRUCT_NAME + "<" + type + ">"
         );
 
         setWhereDefined(WhereDefined.BUILT_IN);
+        assert isDefined();
 
         final String selfRefParamDeclaration = emitStructSpecifier() + " *_arr";
         final SuperstructMethod destructorMethod = createDestructorMethod(
@@ -71,7 +76,7 @@ public class ArraySuperstruct extends SuperStruct {
 
         final Field items = new Field(
                 true,
-                typeName,
+                type,
                 "*" + ITEMS_FIELD_NAME,
                 ITEMS_FIELD_NAME
         );
@@ -86,34 +91,47 @@ public class ArraySuperstruct extends SuperStruct {
         addField(len);
 
         final SuperstructMethod indexer = createIndexerMethod(
-                typeName,
+                type,
                 dispatcher,
                 selfRefParamDeclaration
         );
         defineMethod(indexer);
 
         final SuperstructMethod constructor = createConstructorMethod(
-                typeName
+                type,
+                dispatcher
         );
         defineMethod(constructor);
+
+        assert isComplete();
     }
 
     private SuperstructMethod createConstructorMethod(
-            final String typeName
+            final String typeName,
+            final VisitorDispatcher dispatcher
     ) {
         final String spec = emitStructSpecifier();
         final String header = METHOD_ATTRIBUTES + " " + spec + " " + qualifyName(CONSTRUCTOR_METHOD_NAME) + "( size_t size )";
 
-        final String warning = String.format(
-                """
-                        WarnUniversal( true, __FILE_NAME__, "%s::new", -1, -1, 0, "could not allocate memory (%%zu * %%zu bytes)", size, sizeof( %s ) )""",
-                prettyName(),
-                typeName
-        );
+        final String warning;
+        if (dispatcher.state.symbolTable().resolve("WarnUniversal") != null) {
+            warning = String.format(
+                    """
+                            WarnUniversal( true, __FILE_NAME__, "%s::new", -1, -1, 0, "could not allocate memory (%%zu * %%zu bytes)", size, sizeof( %s ) )""",
+                    prettyName(),
+                    typeName
+            );
+        } else {
+            warning = "(void) 0;";
+            dispatcher.warn(
+                    "Function 'WarnUniversal' isn't defined; array construction runtime fails will go unreported (include using: `#include <ssclib/util/errors.h>`)"
+            );
+        }
 
         final String body = String.format(
                 """
                         {
+                            void *calloc( size_t, size_t );
                             %s *_items = calloc( size, sizeof( %s ) );
                             %s _new = {
                                 ._items = _items,
@@ -181,12 +199,13 @@ public class ArraySuperstruct extends SuperStruct {
             );
         } else {
             indexOOBErrorMessageCall = "(void) _full_expr;";
-
             dispatcher.warn(
-                    "Function 'WarnUniversal' isn't defined; index OOB fails will go unreported (include using: `#include <ssclib/util/errors.h>`)"
+                    "Function 'WarnUniversal' isn't defined; index OOB runtime fails will go unreported (include using: `#include <ssclib/util/errors.h>`)"
             );
         }
-        final String indexerDefinition = indexerHeader + String.format(
+
+        final String indexerDefinition = indexerHeader
+                                         + String.format(
                 """
                         {
                             ( void ) _lineno;
@@ -200,22 +219,34 @@ public class ArraySuperstruct extends SuperStruct {
                         """,
                 indexOOBErrorMessageCall
         );
+        final String typeSSName;
+        if (typeName.startsWith("struct ")) {
+            typeSSName = typeName.substring("struct ".length());
+        } else {
+            typeSSName = typeName;
+        }
+
+        final SuperStruct optSS = dispatcher.state.getSuperstruct(typeSSName);
+        final SuperstructVariable ssVar = optSS == null
+                ? null
+                : new SuperstructVariable(optSS, Pointer.none(), null);
         final SuperstructMethod indexer = new SuperstructMethod(
                 INDEXER_METADATA,
                 INDEXER_METHOD_NAME,
                 indexerHeader,
                 indexerDefinition,
-                null, // todo
+                ssVar,
                 null
         );
         return indexer;
     }
 
     public static String typeQualifyName(String typeName) {
-        return "__ssc_builtin_struct_" + CLASSNAME + "_" + typeName;
+        return "__ssc_builtin_struct_" + ARRAY_SUPERSTRUCT_NAME + "_"
+               + TemplateDispatchConvertor.convertTypeToIdentifierPart(typeName);
     }
 
     public static boolean isTypeOf(String name) {
-        return CLASSNAME.equals(name);
+        return ARRAY_SUPERSTRUCT_NAME.equals(name);
     }
 }

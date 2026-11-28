@@ -3,7 +3,7 @@
 
 
 tmpl<T>
-autodestroy = nonexistent()
+autodestroy = nonexistent
 object Array {
     private T *items;
     private int len;

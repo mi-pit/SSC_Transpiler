@@ -33,7 +33,7 @@ public class TemplateDispatchConvertor extends Convertor<SSCParser.TemplateDispa
         Main.logger.printDebug(() -> "Converting template dispatch: " + dispatcher.getLiteral(ctx));
         final List<SSCParser.TypeArgumentContext> typeArgs = ctx.templateDispatchTypeArguments().typeArgument();
 
-        final List<String> typeArgumentsAsStrings = typeArgs
+        final List<String> typeArgumentsAsShorthands = typeArgs
                 .stream()
                 .map(o -> TemplateDispatchConvertor.convertTypeArgumentToShorthand(dispatcher, o))
                 .toList();
@@ -42,14 +42,21 @@ public class TemplateDispatchConvertor extends Convertor<SSCParser.TemplateDispa
         Main.logger.printDebug(() -> "\tRaw name: " + nameRaw);
 
         if (ArraySuperstruct.isTypeOf(nameRaw)) {
-            return processArraySuperstructDispatch(ctx, typeArgumentsAsStrings);
+            final List<String> typeArgumentsVisited = typeArgs
+                    .stream()
+                    .map(dispatcher::visit)
+                    .toList();
+            return processArraySuperstructDispatch(
+                    ctx,
+                    typeArgumentsVisited
+            );
         }
 
         final String nameUnqualifiedMangled = mangleFunctionName(nameRaw);
         Main.logger.printDebug(() -> "\tUnqualified but mangled name: " + nameUnqualifiedMangled);
         final String nameTypeResolved = typeSpecifyTemplateName(
                 nameUnqualifiedMangled,
-                typeArgumentsAsStrings
+                typeArgumentsAsShorthands
         );
         Main.logger.printDebug(() -> "\tResolved template call name: " + nameTypeResolved);
 
@@ -263,7 +270,7 @@ public class TemplateDispatchConvertor extends Convertor<SSCParser.TemplateDispa
      * </table>
      *
      * @param type String representation of the type. Preferably should be only a single keyword (like `int` or `size_t`),
-     *             but this function is made to
+     *             but this function is made to accept any string
      */
     public static String convertTypeToIdentifierPart(
             final String type

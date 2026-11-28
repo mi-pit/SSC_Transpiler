@@ -306,11 +306,6 @@ public class VisitorDispatcher extends FormattingConvertor {
     /* ==== DATA ==== */
 
 
-    public boolean hasSymbol(String typeName) {
-        return state.symbolTable().resolve(typeName) != null;
-    }
-
-
     /// Used only in {@link VisitorDispatcher#pushFunction(String, String, ParserRuleContext)}
     private final Map<String, ParserRuleContext> _functionDefinitions = new HashMap<>();
 

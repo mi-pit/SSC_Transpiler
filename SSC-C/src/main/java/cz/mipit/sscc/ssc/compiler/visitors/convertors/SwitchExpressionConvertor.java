@@ -137,7 +137,7 @@ public class SwitchExpressionConvertor extends Convertor<SSCParser.SwitchExpress
         }
 
         final String un = "__builtin_unreachable";
-        final String unreachable = dispatcher.hasSymbol(un) ? un : "(void) 0";
+        final String unreachable = dispatcher.state.symbolTable().resolve(un) != null ? un : "(void) 0";
         final String returnStmt = "void".equals(returnType) ? "return" : "return 0";
         body.add("""
                 \s   }
