@@ -10,6 +10,7 @@ import cz.mipit.sscc.ssc.compiler.data.ss.TemplateMethod;
 import cz.mipit.sscc.ssc.compiler.data.tmpl.Template;
 import cz.mipit.sscc.ssc.compiler.data.var.Pointer;
 import cz.mipit.sscc.ssc.compiler.data.var.SuperstructVariable;
+import cz.mipit.sscc.ssc.compiler.visitors.TypedExpression;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.util.Util;
 import org.antlr.v4.runtime.tree.TerminalNode;
@@ -18,13 +19,11 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-@SuppressWarnings("OptionalUsedAsFieldOrParameterType")
 public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpressionContext> {
     private final Set<String> emittedMethodTemplates = new HashSet<>();
 
@@ -43,17 +42,8 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
     //  `Superstruct 'String' has no field called "apend"; did you mean "append"?`
 
     @Override
-    public String convert(SSCParser.PostfixExpressionContext ctx) {
-        final TypedExpression typedExpression = convertRecursive(ctx);
-        return typedExpression.expression();
-    }
-
-    // TODO? have this for every convertor
-    private record TypedExpression(String expression, Optional<SuperstructVariable> superstructVariable) {
-        private TypedExpression(String expression, Optional<SuperstructVariable> superstructVariable) {
-            this.expression = Objects.requireNonNull(expression);
-            this.superstructVariable = Objects.requireNonNull(superstructVariable);
-        }
+    public TypedExpression convert(SSCParser.PostfixExpressionContext ctx) {
+        return convertRecursive(ctx);
     }
 
     //    : primaryExpression
@@ -71,15 +61,13 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
         assert (ctx.LeftParen() == null) == (ctx.RightParen() == null);
 
         if (ctx.primaryExpression() != null) {
-            final String primaryExpr = dispatcher.visit(ctx.primaryExpression());
-            final Optional<SuperstructVariable> primarySSVar = getSuperstructPrimaryExpression(ctx);
-            return new TypedExpression(primaryExpr, primarySSVar);
+            return dispatcher.visit(ctx.primaryExpression());
         }
 
         /* compound literal */
         if (ctx.typeName() != null) {
             // TODO: check private fields?, check type?
-            return new TypedExpression(dispatcher.visitNonSSC(ctx), Optional.empty());
+            return dispatcher.visitSuper(ctx);
         }
 
         final TypedExpression prev = convertRecursive(ctx.postfixExpression());
@@ -92,7 +80,7 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
 
         final Optional<SuperstructVariable> maybePrevSSVar = prev.superstructVariable();
         if (maybePrevSSVar.isEmpty()) {
-            return new TypedExpression(
+            return TypedExpression.maybeSuperstruct(
                     prev.expression() + getRestOfExpression(ctx),
                     Optional.empty()
             );
@@ -101,6 +89,7 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
         final SuperStruct ss = ssVar.getSuperstruct();
 
         if (isSpecialArrayAccess(ctx)) {
+            Main.logger.printDebug("Found special array access `" + dispatcher.getLiteral(ctx) + "`");
             if (ARRAY_TYPES.contains(ss.getClass())) {
                 return convertArraySuperstructAccess(ctx, prev.expression(), ssVar, arrowOrDot);
             }
@@ -111,15 +100,12 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
             );
         }
 
-        final String unqualifiedMethodName = dispatcher.visit(ctx.Identifier());
+        final String unqualifiedMethodName = dispatcher.visit(ctx.Identifier()).expression();
 
         // field access
         if (ctx.LeftParen() == null) {
-            final String fieldAccessString = getFieldAccessOrThrowIfPrivate(ctx, ss, unqualifiedMethodName);
-            return new TypedExpression(
-                    fieldAccessString,
-                    Optional.empty()
-            );
+            final TypedExpression fieldAccessString = getFieldAccessOrThrowIfPrivate(ctx, ss, unqualifiedMethodName);
+            return fieldAccessString;
         }
 
         final Optional<Field> maybeField = ss.findField(unqualifiedMethodName);
@@ -145,10 +131,17 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
         } else if (isAMethod) {
             return method(ctx, prev, maybeMethod.get(), arrowOrDot);
         } else {
+            assert isAField;
+
+            final Field field = maybeField.get();
+            final Optional<SuperstructVariable> v = Optional.empty();
+            //todo: get v from field
+
+            // has parens, so
             // field is a method (probably)
-            return new TypedExpression(
+            return TypedExpression.maybeSuperstruct(
                     prev.expression() + getRestOfExpression(ctx),
-                    Optional.empty()
+                    v
             );
         }
     }
@@ -171,7 +164,7 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
             final SuperstructVariable arraySSVariable,
             final ArrowOrDot arrowOrDot
     ) {
-        final String indexExpression = dispatcher.visit(ctx.expression());
+        final String indexExpression = dispatcher.visit(ctx.expression()).expression();
         final SuperStruct ss = arraySSVariable.getSuperstruct();
 
         final String qualifiedMethodName = ss.qualifyName(ArraySuperstruct.INDEXER_METHOD_NAME);
@@ -195,7 +188,7 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
         final Optional<SuperstructVariable> optSSVar = ss
                 .findMethod(ArraySuperstruct.INDEXER_METHOD_NAME)
                 .flatMap(SuperstructMethod::returnType);
-        return new TypedExpression(
+        return TypedExpression.maybeSuperstruct(
                 finalExpression,
                 optSSVar
         );
@@ -250,7 +243,7 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
 
             assert !selfRef.isEmpty();
             final String args = ctx.argumentExpressionList() != null
-                    ? ", " + dispatcher.visit(ctx.argumentExpressionList()) + " "
+                    ? ", " + dispatcher.visit(ctx.argumentExpressionList()).expression() + " "
                     : "";
 
             //    | postfixExpression ('.' | '->') Identifier templateDispatchTypeArguments '(' argumentExpressionList? ')'
@@ -265,7 +258,7 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
             final Optional<SuperstructVariable> returnType = SuperstructMethod.getSuperstructReturnType(
                     dispatcher, declSpecs, pointers
             );
-            return new TypedExpression(
+            return TypedExpression.maybeSuperstruct(
                     String.format("%s(%s%s)", nameQualified, selfRef, args),
                     returnType
             );
@@ -293,10 +286,10 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
         );
 
         final String args = ctx.argumentExpressionList() != null
-                ? ", " + dispatcher.visit(ctx.argumentExpressionList()) + " "
+                ? ", " + dispatcher.visit(ctx.argumentExpressionList()).expression() + " "
                 : "";
 
-        return new TypedExpression(
+        return TypedExpression.maybeSuperstruct(
                 String.format("%s(%s%s)", qualifiedMethodName, selfRef, args),
                 method.returnType()
         );
@@ -325,11 +318,14 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
             TypedExpression prev
     ) {
         if (ctx.PlusPlus() != null || ctx.MinusMinus() != null) {
-            return new TypedExpression(dispatcher.visitNonSSC(ctx), prev.superstructVariable());
+            return TypedExpression.maybeSuperstruct(
+                    dispatcher.visitSuper(ctx).expression(),
+                    prev.superstructVariable()
+            );
         }
 
         if (ctx.LeftParen() != null) {
-            return new TypedExpression(
+            return TypedExpression.maybeSuperstruct(
                     prev.expression() + getRestOfExpression(ctx),
                     prev.superstructVariable() // fixme? review if this is correct
             );
@@ -341,59 +337,10 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
         final Optional<SuperstructVariable> ss = prev
                 .superstructVariable()
                 .map(SuperstructVariable::dereference);
-        return new TypedExpression(
+        return TypedExpression.maybeSuperstruct(
                 prev.expression() + getRestOfExpression(ctx),
                 ss
         );
-    }
-
-    //    : templateDispatch
-    //    | (Identifier | templateDispatch) '::' Identifier
-    //    | Identifier {this.LookupSymbol();}
-    //    | constant
-    //    | StringLiteral+
-    //    | '(' expression ')'
-    //    | genericSelection
-    //    | lambdaFunction
-    //    | switchExpression
-    private Optional<SuperstructVariable> getSuperstructPrimaryExpression(SSCParser.PostfixExpressionContext ctx) {
-        assert ctx.primaryExpression() != null;
-        final SSCParser.PrimaryExpressionContext primaryExpression = ctx.primaryExpression();
-
-        if (primaryExpression.DoubleColon() != null) {
-            final String ssName = dispatcher.visit(primaryExpression.children.getFirst());
-            final SuperStruct ss = dispatcher.state.getSuperstruct(ssName);
-            if (ss == null) {
-                return Optional.empty();
-            }
-
-            final String methodName = dispatcher.visit(primaryExpression.Identifier().getLast());
-            final Optional<SuperstructMethod> mMethod = ss.findMethod(methodName);
-            if (mMethod.isEmpty()) {
-                throw dispatcher.getSSCLanguageException(
-                        "Superstruct '" + ss.prettyName() + "' has no method called '" + methodName + "'",
-                        primaryExpression
-                );
-            }
-            final SuperstructMethod method = mMethod.get();
-            return method.returnType();
-        }
-
-        if (!primaryExpression.Identifier().isEmpty()) {
-            final String varName = dispatcher.visit(
-                    primaryExpression.Identifier().getFirst()
-            );
-            return dispatcher.state.getSuperstructVariable(varName);
-        }
-
-        if (primaryExpression.expression() != null) {
-            final String visited = dispatcher.visit(
-                    primaryExpression.expression()
-            );
-            return dispatcher.state.getSuperstructVariable(visited);
-        }
-
-        return Optional.empty();
     }
 
     private enum ArrowOrDot {
@@ -426,10 +373,10 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
         final Map<String, String> replacements = new HashMap<>();
         for (int i = 0; i < identifiers.size(); i++) {
             final TerminalNode ident = identifiers.get(i);
-            final String key = dispatcher.visit(ident);
+            final String key = dispatcher.visit(ident).expression();
 
             final SSCParser.TypeArgumentContext typeArg = typeArgs.get(i);
-            final String val = dispatcher.visit(typeArg);
+            final String val = dispatcher.visit(typeArg).expression();
 
             replacements.put(key, val);
         }
@@ -448,14 +395,14 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
                 methodNameIdentifier,
                 nameUnqualifiedTyped
         );
-        final String funcDef = dispatcher.visit(next.functionDefinition());
+        final String funcDef = dispatcher.visit(next.functionDefinition()).expression();
 
         dispatcher.removeTerminalReplacement(methodNameIdentifier);
 
         dispatcher.externalDeclarations.before().add(funcDef);
     }
 
-    private String getFieldAccessOrThrowIfPrivate(
+    private TypedExpression getFieldAccessOrThrowIfPrivate(
             final SSCParser.PostfixExpressionContext ctx,
             final SuperStruct superStruct,
             final String methodName
@@ -475,7 +422,10 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
                     "Cannot access private field '" + methodName + "' from outside the superstruct", ctx
             );
         }
-        return dispatcher.visitNonSSC(ctx);
+
+        // TODO (just like in Primary)
+        //  field may be ss
+        return dispatcher.visitSuper(ctx);
     }
 
     private boolean isIllegallyAccessingPrivateMember(
@@ -494,6 +444,7 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
                 .subList(1, ctx.children.size())
                 .stream()
                 .map(dispatcher::visit)
+                .map(TypedExpression::expression)
                 .collect(Collectors.joining());
     }
 

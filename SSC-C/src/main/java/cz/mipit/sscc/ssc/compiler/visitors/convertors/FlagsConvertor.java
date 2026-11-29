@@ -4,6 +4,7 @@ import antlr.ssc.SSCParser;
 import antlr.ssc.Symbol;
 import antlr.ssc.TypeClassification;
 import cz.mipit.sscc.Main;
+import cz.mipit.sscc.ssc.compiler.visitors.TypedExpression;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.util.SSCCUtil;
 import org.antlr.v4.runtime.ParserRuleContext;
@@ -51,12 +52,12 @@ public class FlagsConvertor extends Convertor<SSCParser.FlagsSpecifierContext> {
     }
 
     @Override
-    public String convert(SSCParser.FlagsSpecifierContext ctx) {
+    public TypedExpression convert(SSCParser.FlagsSpecifierContext ctx) {
         if (ctx.flagsInitializerList() == null) {
-            return dispatcher.visitNonSSC(ctx);
+            return dispatcher.visitSuper(ctx);
         }
 
-        final String identifier = ctx.Identifier() == null ? "" : dispatcher.visit(ctx.Identifier());
+        final String identifier = ctx.Identifier() == null ? "" : dispatcher.visit(ctx.Identifier()).expression();
         final var valuesListCtx = ctx.flagsInitializerList();
 
         final Map<String, Long> valuesMap = new TreeMap<>();
@@ -73,7 +74,7 @@ public class FlagsConvertor extends Convertor<SSCParser.FlagsSpecifierContext> {
             usedType = getDesiredType(bitsNeeded);
         } else {
             final SSCParser.TypeNameContext typeNameCtx = ctx.typeName();
-            usedType = dispatcher.visit(typeNameCtx);
+            usedType = dispatcher.visit(typeNameCtx).expression();
         }
 
         final StringBuilder valuesString = new StringBuilder();
@@ -87,7 +88,7 @@ public class FlagsConvertor extends Convertor<SSCParser.FlagsSpecifierContext> {
                     .append(lineSeparator());
         }
 
-        return "enum " + identifier + " : " + usedType + " {\n" + valuesString + "}";
+        return TypedExpression.nonSuperstruct("enum " + identifier + " : " + usedType + " {\n" + valuesString + "}");
     }
 
     private String getDesiredType(final int bitsNeeded) {
@@ -137,12 +138,13 @@ public class FlagsConvertor extends Convertor<SSCParser.FlagsSpecifierContext> {
         final List<SSCParser.FlagsInitializerContext> initializers = valuesListCtx.flagsInitializer();
         for (int i = 0; i < initializers.size(); i++) {
             final SSCParser.FlagsInitializerContext initializer = initializers.get(i);
-            final String currentFlagIdentifier = dispatcher.visit(initializer.Identifier().getFirst());
+            final String currentFlagIdentifier = dispatcher.visit(initializer.Identifier().getFirst()).expression();
             final List<String> assignedIdentifiers = initializer
                     .Identifier()
                     .stream()
                     .skip(1)
                     .map(dispatcher::visit)
+                    .map(TypedExpression::expression)
                     .toList();
 
             final long currValue;
@@ -193,6 +195,7 @@ public class FlagsConvertor extends Convertor<SSCParser.FlagsSpecifierContext> {
     private long getFlagValueZero(SSCParser.FlagsInitializerContext initializer) {
         final String string = dispatcher
                 .visit(initializer.IntegerConstant())
+                .expression()
                 .toLowerCase();
         for (String value : POSSIBLE_INTEGER_INITIALIZERS) {
             if (string.equals(value)) {
@@ -209,9 +212,11 @@ public class FlagsConvertor extends Convertor<SSCParser.FlagsSpecifierContext> {
         );
     }
 
-    private long getFlagValue(final Map<String, Long> valuesMap,
-                              final List<String> identifiers,
-                              final ParserRuleContext ctx) {
+    private long getFlagValue(
+            final Map<String, Long> valuesMap,
+            final List<String> identifiers,
+            final ParserRuleContext ctx
+    ) {
         long total = 0;
         for (final String identifier : identifiers) {
             final Long value = valuesMap.get(identifier);

@@ -7,6 +7,7 @@ import cz.mipit.sscc.ssc.compiler.data.var.LambdaVariable;
 import cz.mipit.sscc.ssc.compiler.data.var.Pointer;
 import cz.mipit.sscc.ssc.compiler.data.var.SuperstructVariable;
 import cz.mipit.sscc.ssc.compiler.visitors.Disableable;
+import cz.mipit.sscc.ssc.compiler.visitors.TypedExpression;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.util.collection.Enumerated;
 import cz.mipit.sscc.util.collection.Enumerator;
@@ -26,27 +27,31 @@ public class ParameterTypeListConvertor extends Convertor<SSCParser.ParameterTyp
     //    : parameterList (',' '...')?
     //    | '...'
     @Override
-    public String convert(SSCParser.ParameterTypeListContext ctx) {
+    public TypedExpression convert(SSCParser.ParameterTypeListContext ctx) {
         final Optional<Disableable<FunctionSSCData>> optSSCFuncData = dispatcher.state.getCurrentFunctionSSCData();
         if (dispatcher.getCurrentFunctionName() == null || optSSCFuncData.isEmpty()) {
-            return dispatcher.visitNonSSC(ctx);
+            return dispatcher.visitSuper(ctx);
         }
         final Disableable<FunctionSSCData> currentFunctionSSCData = optSSCFuncData.get();
 
         final Optional<SuperStruct> maybeCurrentSuperstruct = dispatcher.state.currentSuperstruct();
         if (maybeCurrentSuperstruct.isEmpty()) {
-            return dispatcher.visitNonSSC(ctx);
+            return dispatcher.visitSuper(ctx);
         }
         final SuperStruct superstruct = maybeCurrentSuperstruct.get();
 
         if (currentFunctionSSCData.item().isMeta()) {
-            return dispatcher.visitNonSSC(ctx);
+            return dispatcher.visitSuper(ctx);
         }
 
         final List<String> parameterListList = new ArrayList<>();
 
         if (currentFunctionSSCData.isEnabled()) {
-            final String selfRef = constructAndRegisterSelfReferenceVariable(superstruct, ctx, currentFunctionSSCData.item());
+            final String selfRef = constructAndRegisterSelfReferenceVariable(
+                    superstruct,
+                    ctx,
+                    currentFunctionSSCData.item()
+            );
             parameterListList.add(selfRef);
 
             /* ensures that in cases where declaration has nested parameter-type-lists,
@@ -67,7 +72,7 @@ public class ParameterTypeListConvertor extends Convertor<SSCParser.ParameterTyp
                 continue;
             }
 
-            final String s = dispatcher.visit(iParam.item());
+            final String s = dispatcher.visit(iParam.item()).expression();
 
             // parameterDeclaration may be empty for the first context if there are no parameters
             if (s.isBlank()) {
@@ -83,7 +88,7 @@ public class ParameterTypeListConvertor extends Convertor<SSCParser.ParameterTyp
         }
 
         if (ctx.Ellipsis() != null) {
-            parameterListList.add(dispatcher.visit(ctx.Ellipsis()));
+            parameterListList.add(dispatcher.visit(ctx.Ellipsis()).expression());
         }
 
         assert parameterListList.stream().noneMatch(String::isBlank);
@@ -92,7 +97,7 @@ public class ParameterTypeListConvertor extends Convertor<SSCParser.ParameterTyp
             parameterListList.add("void");
         }
 
-        return String.join(", ", parameterListList);
+        return TypedExpression.nonSuperstruct(String.join(", ", parameterListList));
     }
 
 

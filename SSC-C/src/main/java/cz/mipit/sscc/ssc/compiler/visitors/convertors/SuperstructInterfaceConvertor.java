@@ -6,6 +6,7 @@ import cz.mipit.sscc.ssc.compiler.data.FunctionSSCData;
 import cz.mipit.sscc.ssc.compiler.data.ss.Field;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperstructMethod;
+import cz.mipit.sscc.ssc.compiler.visitors.TypedExpression;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.util.SSCCUtil;
 import cz.mipit.sscc.util.Util;
@@ -38,10 +39,10 @@ public class SuperstructInterfaceConvertor extends Convertor<SSCParser.SuperStru
      * </ol>
      */
     @Override
-    public String convert(SSCParser.SuperStructInterfaceContext ctx) {
+    public TypedExpression convert(SSCParser.SuperStructInterfaceContext ctx) {
         Main.logger.printDebug("Entering Superstruct Interface");
 
-        final String ssName = dispatcher.visit(ctx.Identifier());
+        final String ssName = dispatcher.visit(ctx.Identifier()).expression();
 
         final StringJoiner externalDeclarationsJoiner = new StringJoiner(
                 ";\n",
@@ -112,11 +113,11 @@ public class SuperstructInterfaceConvertor extends Convertor<SSCParser.SuperStru
                     SSCParser.SuperstructMemberDeclarationSpecifierContext::Private
             );
 
-            final String declSpecs = dispatcher.visit(simpleDecl.declarationSpecifiers());
+            final String declSpecs = dispatcher.visit(simpleDecl.declarationSpecifiers()).expression();
 
             final SSCParser.DeclaratorContext declaratorCtx = simpleDecl.declarator();
-            final String declarator = dispatcher.visit(declaratorCtx);
-            final String identifier = dispatcher.visit(SSCCUtil.getIdentifierFromDeclarator(declaratorCtx));
+            final String declarator = dispatcher.visit(declaratorCtx).expression();
+            final String identifier = dispatcher.visit(SSCCUtil.getIdentifierFromDeclarator(declaratorCtx)).expression();
 
             interfaceOf.addField(
                     new Field(isPrivate, declSpecs, declarator, identifier)
@@ -134,7 +135,7 @@ public class SuperstructInterfaceConvertor extends Convertor<SSCParser.SuperStru
         dispatcher.state.popSuperstruct();
         dispatcher.state.inAnInterface = false;
 
-        return externalDeclarationsJoiner.toString();
+        return TypedExpression.nonSuperstruct(externalDeclarationsJoiner.toString());
     }
 
     private String visitHeader(
@@ -142,14 +143,14 @@ public class SuperstructInterfaceConvertor extends Convertor<SSCParser.SuperStru
             SSCParser.SimpleDeclarationContext declCtx
     ) {
         final TerminalNode identifier = SSCCUtil.getIdentifierFromDeclarator(declCtx.declarator());
-        final String unqualifiedName = dispatcher.visit(identifier);
+        final String unqualifiedName = dispatcher.visit(identifier).expression();
 
         dispatcher.pushFunction(
                 "<function interface (" + counter.getAndIncrement() + ")>: '" + unqualifiedName + "'",
                 null,
                 null
         );
-        final String s = dispatcher.visit(declCtx);
+        final String s = dispatcher.visit(declCtx).expression();
         dispatcher.popFunction();
 
         final SuperstructMethod fn = SuperstructMethod.header(

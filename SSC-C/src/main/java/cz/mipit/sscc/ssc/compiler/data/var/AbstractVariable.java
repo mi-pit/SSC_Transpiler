@@ -13,7 +13,7 @@ abstract public class AbstractVariable {
 
     public AbstractVariable(String identifier, List<Pointer> pointers) {
         this.identifier = identifier;
-        this.pointers = pointers;
+        this.pointers = Objects.requireNonNull(pointers);
     }
 
     public String getIdentifier() {

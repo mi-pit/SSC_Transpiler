@@ -77,8 +77,8 @@ public class ListBuilder<T>
      * @param <T>  item type
      * @return modifiable list with the items from the parameter
      */
-    public static <T> List<T> listCopy(List<T> list) {
-        return new ArrayList<>(Objects.requireNonNull(list, "no list to copy"));
+    public static <T> ListBuilder<T> listCopy(List<T> list) {
+        return ListBuilder.from(Objects.requireNonNull(list, "no list to copy"));
     }
 
 

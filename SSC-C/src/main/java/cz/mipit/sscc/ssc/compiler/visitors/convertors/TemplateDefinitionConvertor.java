@@ -3,6 +3,7 @@ package cz.mipit.sscc.ssc.compiler.visitors.convertors;
 import antlr.ssc.SSCParser;
 import cz.mipit.sscc.Main;
 import cz.mipit.sscc.ssc.compiler.data.tmpl.Template;
+import cz.mipit.sscc.ssc.compiler.visitors.TypedExpression;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import org.antlr.v4.runtime.RuleContext;
 
@@ -14,9 +15,9 @@ public class TemplateDefinitionConvertor extends Convertor<SSCParser.TemplateDef
     }
 
     @Override
-    public String convert(SSCParser.TemplateDefinitionContext ctx) {
+    public TypedExpression convert(SSCParser.TemplateDefinitionContext ctx) {
         collect(ctx);
-        return ""; // templates only exist when called
+        return TypedExpression.empty(); // templates only exist when called
     }
 
     private void collect(SSCParser.TemplateDefinitionContext ctx) {

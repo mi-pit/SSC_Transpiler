@@ -5,6 +5,7 @@ import cz.mipit.sscc.Main;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperstructMethod;
 import cz.mipit.sscc.ssc.compiler.data.var.SuperstructVariable;
+import cz.mipit.sscc.ssc.compiler.visitors.TypedExpression;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.util.SSCCUtil;
 import org.antlr.v4.runtime.ParserRuleContext;
@@ -21,9 +22,9 @@ public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpre
     }
 
     @Override
-    public String convert(SSCParser.PrimaryExpressionContext ctx) {
+    public TypedExpression convert(SSCParser.PrimaryExpressionContext ctx) {
         if ("__func__".equals(dispatcher.getLiteral(ctx))) {
-            return "\"" + dispatcher.getCurrentFunctionName().pretty() + "\"" + "/* __func__ */";
+            return TypedExpression.nonSuperstruct("\"" + dispatcher.getCurrentFunctionName().pretty() + "\"" + "/* __func__ */");
         }
 
         if (ctx.DoubleColon() != null) {
@@ -32,10 +33,21 @@ public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpre
         if (ctx.selfReferenceMemberAccess() != null) {
             return convertDot(ctx);
         }
-        return dispatcher.visitNonSSC(ctx);
+
+        final TypedExpression visitedSuper = dispatcher.visitSuper(ctx);
+        if (ctx.Identifier() != null) {
+            assert ctx.DoubleColon() == null;
+
+            final Optional<SuperstructVariable> optSSVar =
+                    dispatcher.state.getSuperstructVariable(visitedSuper.expression());
+
+            return TypedExpression.maybeSuperstruct(visitedSuper.expression(), optSSVar);
+        }
+
+        return visitedSuper;
     }
 
-    private String convertDot(SSCParser.PrimaryExpressionContext ctx) {
+    private TypedExpression convertDot(SSCParser.PrimaryExpressionContext ctx) {
         final SSCParser.SelfReferenceMemberAccessContext designator = ctx.selfReferenceMemberAccess();
         assert (designator.LeftParen() == null) == (designator.RightParen() == null);
 
@@ -47,20 +59,26 @@ public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpre
         }
         final SuperStruct superstruct = optCurrentSS.get();
 
-        final String qualifiedName = getQualifiedName(designator, superstruct);
+        final String qualifiedName = getQualifiedNameFromDotDesignator(designator, superstruct);
         final String params = getCallParameters(designator);
 
         final String wholeExpression = qualifiedName + params;
 
-        return wholeExpression;
+        final Optional<SuperstructVariable> v = Optional.empty();
+        // todo:
+//                superstruct
+//                    .findField(identText)
+//                    .map(f -> f.getType...);
+
+        return TypedExpression.maybeSuperstruct(wholeExpression, v);
     }
 
-    private String getQualifiedName(
+    private String getQualifiedNameFromDotDesignator(
             final SSCParser.SelfReferenceMemberAccessContext designator,
             final SuperStruct superstruct
     ) {
         final TerminalNode ident = designator.Identifier();
-        final String identText = dispatcher.visit(ident);
+        final String identText = dispatcher.visit(ident).expression();
 
         Objects.requireNonNull(identText);
         assert SSCCUtil.Text.verifyStringCanBeIdentifier(identText).isEmpty();
@@ -98,7 +116,7 @@ public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpre
         if (designator.LeftParen() != null) {
             final SSCParser.ArgumentExpressionListContext argsCtx = designator.argumentExpressionList();
             final String _args = argsCtx != null
-                    ? " this, " + dispatcher.visit(argsCtx) + " "
+                    ? " this, " + dispatcher.visit(argsCtx).expression() + " "
                     : " this ";
             callParams = "(" + _args + ")";
         } else {
@@ -107,7 +125,7 @@ public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpre
         return callParams;
     }
 
-    private String convertDoubleColon(SSCParser.PrimaryExpressionContext ctx) {
+    private TypedExpression convertDoubleColon(SSCParser.PrimaryExpressionContext ctx) {
         Main.logger.printDebug(() -> "Double colon in '" + dispatcher.getLiteral(ctx) + "'");
 
         if (ctx.Identifier().isEmpty() || ctx.Identifier().size() > 2) {
@@ -121,11 +139,11 @@ public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpre
         final String superstructName;
         final ParseTree firstChildCtx; // exception arg
         if (ctx.templateDispatch() != null) {
-            superstructName = dispatcher.visit(ctx.templateDispatch());
+            superstructName = dispatcher.visit(ctx.templateDispatch()).expression();
             identIdx = 0;
             firstChildCtx = ctx.templateDispatch();
         } else {
-            superstructName = dispatcher.visit(ctx.Identifier().getFirst());
+            superstructName = dispatcher.visit(ctx.Identifier().getFirst()).expression();
             identIdx = 1;
             firstChildCtx = ctx.Identifier().getFirst();
         }
@@ -136,7 +154,7 @@ public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpre
                     ctx.Identifier().isEmpty() ? ctx : ctx.Identifier().getLast()
             );
         }
-        final String superstructMethodName = dispatcher.visit(ctx.Identifier().getLast());
+        final String superstructMethodName = dispatcher.visit(ctx.Identifier().getLast()).expression();
 
         final SuperStruct superstruct = dispatcher.state.getSuperstruct(superstructName);
         if (superstruct == null) {
@@ -154,12 +172,17 @@ public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpre
             );
         }
 
-        verifyStaticCall(ctx, superstruct, superstructMethodName);
+        final String method = superstruct.qualifyName(superstructMethodName);
+        final Optional<SuperstructVariable> v = verifyStaticCallAndGetReturnType(
+                ctx,
+                superstruct,
+                superstructMethodName
+        );
 
-        return superstruct.qualifyName(superstructMethodName);
+        return TypedExpression.maybeSuperstruct(method, v);
     }
 
-    private void verifyStaticCall(
+    private Optional<SuperstructVariable> verifyStaticCallAndGetReturnType(
             final ParserRuleContext ctx,
             final SuperStruct superstruct,
             final String methodName
@@ -188,5 +211,7 @@ public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpre
                 );
             }
         }
+
+        return method.returnType().map(SuperstructVariable::toFunction);
     }
 }

@@ -2,6 +2,7 @@ package cz.mipit.sscc.ssc.compiler.data.var;
 
 import antlr.ssc.SSCParser;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
+import cz.mipit.sscc.util.collection.builder.ListBuilder;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
@@ -86,9 +87,19 @@ public class Pointer {
             VisitorDispatcher dispatcher,
             SSCParser.DeclaratorContext declarator
     ) {
-        final List<Pointer> result = new ArrayList<>();
+        return fromPointerCtxLs(dispatcher, declarator.pointer());
+    }
 
-        for (final SSCParser.PointerContext pointerCtx : declarator.pointer()) {
+    private static List<Pointer> fromPointerCtxLs(
+            VisitorDispatcher dispatcher,
+            List<SSCParser.PointerContext> pointerCtxList
+    ) {
+        if (pointerCtxList == null) {
+            return Pointer.none();
+        }
+
+        final List<Pointer> result = new ArrayList<>();
+        for (final SSCParser.PointerContext pointerCtx : pointerCtxList) {
             List<String> prevQuals = null;
 
             for (final ParseTree child : pointerCtx.children) {
@@ -106,12 +117,21 @@ public class Pointer {
                     prevQuals = new ArrayList<>();
                 } else if (child instanceof SSCParser.TypeQualifierContext typeQualCtx) {
                     assert prevQuals != null : "* | ^ always precedes type qualifier";
-                    prevQuals.add(dispatcher.visit(typeQualCtx));
+                    prevQuals.add(
+                            dispatcher.visit(typeQualCtx).expression()
+                    );
                 }
             }
         }
 
         return result;
+    }
+
+    public static List<Pointer> fromAbstractDeclarator(
+            final VisitorDispatcher dispatcher,
+            final SSCParser.AbstractDeclaratorContext abstractDeclarator
+    ) {
+        return fromPointerCtxLs(dispatcher, ListBuilder.with(abstractDeclarator.pointer()));
     }
 
 

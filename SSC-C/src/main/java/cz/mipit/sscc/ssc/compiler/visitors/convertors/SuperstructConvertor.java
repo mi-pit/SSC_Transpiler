@@ -4,6 +4,7 @@ import antlr.ssc.SSCParser;
 import cz.mipit.sscc.Main;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperstructMethod;
+import cz.mipit.sscc.ssc.compiler.visitors.TypedExpression;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.util.SSCCUtil;
 import org.antlr.v4.runtime.tree.TerminalNode;
@@ -17,9 +18,9 @@ public class SuperstructConvertor extends Convertor<SSCParser.SuperStructSpecifi
     }
 
     @Override
-    public String convert(SSCParser.SuperStructSpecifierContext ctx) {
+    public TypedExpression convert(SSCParser.SuperStructSpecifierContext ctx) {
         final TerminalNode identifier = ctx.Identifier();
-        final String thisSSName = dispatcher.visit(identifier);
+        final String thisSSName = dispatcher.visit(identifier).expression();
         final String prettyName = SSCCUtil.getPrettyName(dispatcher, identifier);
 
         dispatcher.state.registerSuperstructIfNotDefined(
@@ -29,7 +30,7 @@ public class SuperstructConvertor extends Convertor<SSCParser.SuperStructSpecifi
         );
 
         if (ctx.superStructBody() == null) {
-            return dispatcher.visitNonSSC(ctx);
+            return dispatcher.visitSuper(ctx);
         }
 
         final SuperStruct superStruct = Objects.requireNonNull(
@@ -100,7 +101,7 @@ public class SuperstructConvertor extends Convertor<SSCParser.SuperStructSpecifi
 
         registerDestructor(dispatcher, ctx.superstructDestructorSpecifier(), superStruct);
 
-        return structDeclaration;
+        return TypedExpression.nonSuperstruct(structDeclaration);
     }
 
     public static void registerDestructor(
@@ -115,7 +116,7 @@ public class SuperstructConvertor extends Convertor<SSCParser.SuperStructSpecifi
         Main.logger.printDebug(() ->
                 "Superstruct '" + ss.prettyName() + "' has a destructor \"" + dispatcher.getLiteral(destructorCtx) + "\"");
 
-        final String methodName = dispatcher.visit(destructorCtx.Identifier());
+        final String methodName = dispatcher.visit(destructorCtx.Identifier()).expression();
         final Optional<SuperstructMethod> maybeMethod = ss.findMethod(methodName);
         if (maybeMethod.isEmpty()) {
             throw dispatcher.getSSCLanguageException(

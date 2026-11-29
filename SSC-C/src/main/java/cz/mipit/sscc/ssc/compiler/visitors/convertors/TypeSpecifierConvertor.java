@@ -1,6 +1,7 @@
 package cz.mipit.sscc.ssc.compiler.visitors.convertors;
 
 import antlr.ssc.SSCParser;
+import cz.mipit.sscc.ssc.compiler.visitors.TypedExpression;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 
 public class TypeSpecifierConvertor extends Convertor<SSCParser.TypeSpecifierContext> {
@@ -9,9 +10,9 @@ public class TypeSpecifierConvertor extends Convertor<SSCParser.TypeSpecifierCon
     }
 
     @Override
-    public String convert(SSCParser.TypeSpecifierContext ctx) {
+    public TypedExpression convert(SSCParser.TypeSpecifierContext ctx) {
         if (ctx.templateDispatch() == null) {
-            return dispatcher.visitNonSSC(ctx);
+            return dispatcher.visitSuper(ctx);
         }
 
         final StringBuilder result = new StringBuilder();
@@ -20,9 +21,9 @@ public class TypeSpecifierConvertor extends Convertor<SSCParser.TypeSpecifierCon
             result.append("struct ");
         }
         result.append(
-                dispatcher.visitNonSSC(ctx)
+                dispatcher.visitSuper(ctx).expression()
         );
 
-        return result.toString();
+        return TypedExpression.nonSuperstruct(result.toString());
     }
 }

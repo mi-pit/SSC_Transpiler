@@ -235,7 +235,7 @@ public final class SSCCompiler {
                 ? new FormattingConvertor(data.tokens(), data.file())
                 : new VisitorDispatcher(data);
 
-        final String visited = visitor.visit(data.root());
+        final String visited = visitor.visit(data.root()).expression();
         final String result;
         if (options.formatOnly()) {
             result = visited

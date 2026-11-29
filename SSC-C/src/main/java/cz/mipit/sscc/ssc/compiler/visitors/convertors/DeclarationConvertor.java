@@ -5,6 +5,7 @@ import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperstructMethod;
 import cz.mipit.sscc.ssc.compiler.data.var.Pointer;
 import cz.mipit.sscc.ssc.compiler.data.var.Typedef;
+import cz.mipit.sscc.ssc.compiler.visitors.TypedExpression;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.util.Either;
 import cz.mipit.sscc.util.SSCCUtil;
@@ -27,9 +28,10 @@ public class DeclarationConvertor extends Convertor<SSCParser.DeclarationContext
     }
 
     @Override
-    public String convert(SSCParser.DeclarationContext ctx) {
-        final String visitedSuper = dispatcher.visitNonSSC(ctx);
+    public TypedExpression convert(SSCParser.DeclarationContext ctx) {
+        final TypedExpression visitedSuper = dispatcher.visitSuper(ctx);
         addAutomaticDeallocation(ctx);
+
         return visitedSuper;
     }
 
@@ -110,7 +112,7 @@ public class DeclarationConvertor extends Convertor<SSCParser.DeclarationContext
                 .map(SSCParser.InitDeclaratorContext::declarator)
                 .toList();
 
-        final String declSpecs = dispatcher.visit(declSpecsCtx);
+        final String declSpecs = dispatcher.visit(declSpecsCtx).expression();
 
         if (declarators.stream().allMatch(SSCCUtil::declaratorIsFunction)) {
             return;
@@ -126,7 +128,7 @@ public class DeclarationConvertor extends Convertor<SSCParser.DeclarationContext
             }
 
             final TerminalNode oldIdentifierNode = SSCCUtil.getIdentifierFromDeclarator(declaratorCtx);
-            final String oldIdentifier = dispatcher.visit(oldIdentifierNode);
+            final String oldIdentifier = dispatcher.visit(oldIdentifierNode).expression();
             final String newIdentifier = SSCCUtil.createNameWithID(
                     "__ssc_cleanup_var__" + oldIdentifier, dispatcher.getCurrentFunctionName()
             );
@@ -138,7 +140,8 @@ public class DeclarationConvertor extends Convertor<SSCParser.DeclarationContext
 
             final int nPointers = Pointer.getPointerLevelFromDeclarator(declaratorCtx);
             assert Pointer.fromDeclarator(dispatcher, declaratorCtx).size() == nPointers;
-            final String declaration = String.format("%s %s *%s = %s%s;",
+            final String declaration = String.format(
+                    "%s %s *%s = %s%s;",
                     cleanupAttr,
                     declSpecs,
                     getDeclaratorRenamedWithNoPointers(dispatcher, declaratorCtx, newIdentifier),
@@ -219,7 +222,7 @@ public class DeclarationConvertor extends Convertor<SSCParser.DeclarationContext
             }
 
             joiner.add(
-                    dispatcher.visit(child)
+                    dispatcher.visit(child).expression()
             );
         }
 

@@ -95,7 +95,7 @@ public class DeclarationCollector extends Collector<SSCParser.DeclarationContext
         }
 
         for (final SSCParser.DeclaratorContext typedefDeclarator : declaratorsList) {
-            final String typedeffedName = dispatcher.visit(typedefDeclarator.directDeclarator().Identifier());
+            final String typedeffedName = dispatcher.visit(typedefDeclarator.directDeclarator().Identifier()).expression();
 
             final Typedef<SuperStruct> typedef = new Typedef<>(
                     typedeffedName,

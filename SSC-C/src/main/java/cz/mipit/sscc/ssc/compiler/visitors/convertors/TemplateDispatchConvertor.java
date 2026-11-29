@@ -5,6 +5,8 @@ import cz.mipit.sscc.Main;
 import cz.mipit.sscc.ssc.compiler.data.ss.ArraySuperstruct;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.data.tmpl.Template;
+import cz.mipit.sscc.ssc.compiler.data.var.SuperstructVariable;
+import cz.mipit.sscc.ssc.compiler.visitors.TypedExpression;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.ssc.exceptions.SSCTranspilerException;
 import cz.mipit.sscc.util.SSCCUtil;
@@ -14,13 +16,12 @@ import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
+import java.util.Optional;
 
 public class TemplateDispatchConvertor extends Convertor<SSCParser.TemplateDispatchContext> {
-    private final Set<String> alreadyEmitted = new HashSet<>();
+    private final Map<String, Optional<SuperstructVariable>> alreadyEmitted = new HashMap<>();
     private final Map<String, SuperStruct> emittedSpecialSuperstructs = new HashMap<>();
 
     public TemplateDispatchConvertor(VisitorDispatcher dispatcher) {
@@ -29,7 +30,7 @@ public class TemplateDispatchConvertor extends Convertor<SSCParser.TemplateDispa
 
     // Called `func<t1, t2>`
     @Override
-    public String convert(SSCParser.TemplateDispatchContext ctx) {
+    public TypedExpression convert(SSCParser.TemplateDispatchContext ctx) {
         Main.logger.printDebug(() -> "Converting template dispatch: " + dispatcher.getLiteral(ctx));
         final List<SSCParser.TypeArgumentContext> typeArgs = ctx.templateDispatchTypeArguments().typeArgument();
 
@@ -45,11 +46,12 @@ public class TemplateDispatchConvertor extends Convertor<SSCParser.TemplateDispa
             final List<String> typeArgumentsVisited = typeArgs
                     .stream()
                     .map(dispatcher::visit)
+                    .map(TypedExpression::expression)
                     .toList();
-            return processArraySuperstructDispatch(
+            return TypedExpression.nonSuperstruct(processArraySuperstructDispatch(
                     ctx,
                     typeArgumentsVisited
-            );
+            ));
         }
 
         final String nameUnqualifiedMangled = mangleFunctionName(nameRaw);
@@ -70,19 +72,26 @@ public class TemplateDispatchConvertor extends Convertor<SSCParser.TemplateDispa
         }
         Main.logger.printDebug(() -> "\t\tTemplate found");
 
-        if (alreadyEmitted.contains(nameTypeResolved)) {
+        if (alreadyEmitted.containsKey(nameTypeResolved)) {
             Main.logger.printDebug("\tAlready emitted template '" + nameTypeResolved + "'; no need to re-emit.");
-            return nameTypeResolved;
+            return TypedExpression.maybeSuperstruct(nameTypeResolved, alreadyEmitted.get(nameTypeResolved));
         }
-        alreadyEmitted.add(nameTypeResolved);
 
         try (final Template.Open tmplCtxs = tmpl.open()) {
             for (final SSCParser.TemplateDefinitionContext tmplContext : tmplCtxs) {
-                convertAndEmit(ctx, tmplContext, typeArgs, nameRaw, nameTypeResolved);
+                alreadyEmitted.put(nameTypeResolved, Optional.empty());
+                final Optional<SuperstructVariable> optSSVar = convertAndEmit(
+                        ctx,
+                        tmplContext,
+                        typeArgs,
+                        nameRaw,
+                        nameTypeResolved
+                );
+                optSSVar.ifPresent(var -> alreadyEmitted.put(nameTypeResolved, Optional.of(var)));
             }
         }
 
-        return nameTypeResolved;
+        return TypedExpression.maybeSuperstruct(nameTypeResolved, alreadyEmitted.get(nameTypeResolved));
     }
 
     private String processArraySuperstructDispatch(
@@ -118,7 +127,7 @@ public class TemplateDispatchConvertor extends Convertor<SSCParser.TemplateDispa
         return arraySuperstruct.name();
     }
 
-    private void convertAndEmit(
+    private Optional<SuperstructVariable> convertAndEmit(
             SSCParser.TemplateDispatchContext ctx,
             SSCParser.TemplateDefinitionContext tmplContext,
             List<SSCParser.TypeArgumentContext> typeArgs,
@@ -135,7 +144,7 @@ public class TemplateDispatchConvertor extends Convertor<SSCParser.TemplateDispa
         final List<TerminalNode> aliasIdentifiers = tmplContext.templateHeader().templateTypes().Identifier();
         for (int i = 0; i < typeArgs.size(); i++) {
             final String typeAlias = dispatcher.getLiteral(aliasIdentifiers.get(i));
-            final String actualType = dispatcher.visit(typeArgs.get(i));
+            final String actualType = dispatcher.visit(typeArgs.get(i)).expression();
 
             if (typeArgMap.put(typeAlias, actualType) != null) {
                 throw dispatcher.getSSCLanguageException("Duplicate type alias", ctx);
@@ -160,14 +169,16 @@ public class TemplateDispatchConvertor extends Convertor<SSCParser.TemplateDispa
                                      + "` -> `" + nameTypeResolved + "`");
 
         dispatcher.state.enterTemplate();
-        final String tmplConverted = getTemplateConverted(tmplContext);
+        final TypedExpression tmplConverted = getTemplateConverted(tmplContext);
         dispatcher.state.leaveTemplate();
 
-        dispatcher.externalDeclarations.before().add(tmplConverted);
+        dispatcher.externalDeclarations.before().add(tmplConverted.expression());
 
         dispatcher.removeTerminalReplacement(identifier);
         Main.logger.printDebug(() -> "\tRemoved identifier replacement: `" + dispatcher.getLiteral(identifier) + "`");
         dispatcher.popReplacementsFrame();
+
+        return tmplConverted.superstructVariable();
     }
 
     private SSCTranspilerException getInvalidNumberOfTypeArgumentsException(
@@ -185,7 +196,7 @@ public class TemplateDispatchConvertor extends Convertor<SSCParser.TemplateDispa
         );
     }
 
-    private String getTemplateConverted(SSCParser.TemplateDefinitionContext tmplContext) {
+    private TypedExpression getTemplateConverted(SSCParser.TemplateDefinitionContext tmplContext) {
         if (tmplContext.functionDefinition() != null) {
             return dispatcher.visit(tmplContext.functionDefinition());
         } else if (tmplContext.superStructInterface() != null) {
@@ -236,7 +247,7 @@ public class TemplateDispatchConvertor extends Convertor<SSCParser.TemplateDispa
     ) {
         final StringBuilder builder = new StringBuilder();
         for (ParseTree child : ctx.children) {
-            final String type = dispatcher.visit(child);
+            final String type = dispatcher.visit(child).expression();
             final String converted = convertTypeToIdentifierPart(type);
             builder.append(converted);
         }

@@ -1,6 +1,7 @@
 package cz.mipit.sscc.ssc.compiler.data.var;
 
 import antlr.ssc.SSCParser;
+import cz.mipit.sscc.ssc.compiler.visitors.TypedExpression;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.util.SSCCUtil;
 
@@ -65,6 +66,7 @@ public final class LiteralVariable extends LambdaVariable {
                         || declSpec.typeQualifier().Const() == null
                 )
                 .map(dispatcher::visit)
+                .map(TypedExpression::expression)
                 .collect(Collectors.joining(" ", "", " "));
     }
 

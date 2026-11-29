@@ -81,7 +81,7 @@ public class SuperstructMethod {
             String name,
             SSCParser.FunctionDefinitionContext context
     ) {
-        final String definition = dispatcher.visit(context);
+        final String definition = dispatcher.visit(context).expression();
         final String header = definition.split("\\{")[0];
 
         return new SuperstructMethod(

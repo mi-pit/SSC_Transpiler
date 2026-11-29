@@ -124,7 +124,7 @@ public final class SSCCUtil {
                 );
                 continue;
             }
-            joiner.add(dispatcher.visit(child));
+            joiner.add(dispatcher.visit(child).expression());
         }
 
         return joiner.toString();
@@ -140,7 +140,7 @@ public final class SSCCUtil {
         for (final ParseTree pointerChild : rightmostPointer.children) {
             if (!(pointerChild instanceof SSCParser.TypeQualifierListContext typeQualifiers)) {
                 pointerJoiner.add(
-                        dispatcher.visit(pointerChild)
+                        dispatcher.visit(pointerChild).expression()
                 );
                 continue;
             }
@@ -151,7 +151,7 @@ public final class SSCCUtil {
                 }
 
                 pointerJoiner.add(
-                        dispatcher.visit(typeQualifierContext)
+                        dispatcher.visit(typeQualifierContext).expression()
                 );
             }
         }
@@ -206,7 +206,7 @@ public final class SSCCUtil {
                 }
 
                 s.add(
-                        dispatcher.visit(child)
+                        dispatcher.visit(child).expression()
                 );
             }
         }
@@ -230,14 +230,14 @@ public final class SSCCUtil {
 
         // vcSpecificModifer? pointer
         if (ctx.directAbstractDeclarator() == null) {
-            return dispatcher.visit(ctx) + " " + identifier;
+            return dispatcher.visit(ctx).expression() + " " + identifier;
         }
 
         final String vcSpecMod = ctx.vcSpecificModifer() != null
-                ? dispatcher.visit(ctx.vcSpecificModifer()) + " "
+                ? dispatcher.visit(ctx.vcSpecificModifer()).expression() + " "
                 : "";
         final String pointer = ctx.pointer() != null
-                ? dispatcher.visit(ctx.pointer()) + " "
+                ? dispatcher.visit(ctx.pointer()).expression() + " "
                 : "";
 
         return vcSpecMod + pointer + insertIdentifierIntoDeclarator(
@@ -292,7 +292,7 @@ public final class SSCCUtil {
         final StringJoiner buf = new StringJoiner(" ");
         for (int i = offset; i < node.getChildCount(); i++) {
             final ParseTree child = node.getChild(i);
-            buf.add(dispatcher.visit(child));
+            buf.add(dispatcher.visit(child).expression());
         }
         return buf.toString();
     }
@@ -303,7 +303,7 @@ public final class SSCCUtil {
     ) {
         final StringJoiner buf = new StringJoiner(" ");
         for (final ParseTree child : children) {
-            buf.add(dispatcher.visit(child));
+            buf.add(dispatcher.visit(child).expression());
         }
         return buf.toString();
     }
@@ -377,7 +377,7 @@ public final class SSCCUtil {
                 typeName.abstractDeclarator(),
                 typedefIdentifier
         );
-        final String typedefSpecifiersQualifiers = dispatcher.visit(typeName.specifierQualifierList());
+        final String typedefSpecifiersQualifiers = dispatcher.visit(typeName.specifierQualifierList()).expression();
         final String typedef = "typedef " + typedefSpecifiersQualifiers + " " + typedefDeclarator + ";";
         dispatcher.externalDeclarations.before().add(typedef);
         return typedefIdentifier;
@@ -423,14 +423,43 @@ public final class SSCCUtil {
     }
 
     public static Optional<String> superstructNameFromTypeSpecifier(
-            VisitorDispatcher dispatcher, SSCParser.TypeSpecifierContext type
+            final VisitorDispatcher dispatcher,
+            final SSCParser.TypeSpecifierContext type
     ) {
         if (type.templateDispatch() != null) {
-            return Optional.of(dispatcher.visit(type.templateDispatch()));
+            return Optional.of(dispatcher.visit(type.templateDispatch()).expression());
         }
         if (type.superStructSpecifier() != null) {
-            return Optional.of(dispatcher.visit(type.superStructSpecifier().Identifier()));
+            return Optional.of(dispatcher.visit(type.superStructSpecifier().Identifier()).expression());
         }
+        return Optional.empty();
+    }
+
+    public static Optional<SuperStruct> superstructFromTypeName(
+            final VisitorDispatcher dispatcher,
+            final SSCParser.TypeNameContext typeNameCtx
+    ) {
+        final SSCParser.SpecifierQualifierListContext specListCtx = typeNameCtx.specifierQualifierList();
+        assert specListCtx != null;
+
+        final List<SSCParser.TypeSpecifierQualifierContext> typeSpecifierQualifierList =
+                specListCtx.typeSpecifierQualifier();
+
+        for (final SSCParser.TypeSpecifierQualifierContext ctx : typeSpecifierQualifierList) {
+            if (ctx.alignmentSpecifier() != null || ctx.typeQualifier() != null) {
+                continue;
+            }
+            //    | superStructSpecifier            // SSC: superstruct as type specifier
+            //    | Superstruct? templateDispatch   // SSC: superstruct template as type specifier
+            final SSCParser.TypeSpecifierContext typeSpecCtx = ctx.typeSpecifier();
+            assert typeSpecCtx != null;
+
+            final Optional<String> optSSName = superstructNameFromTypeSpecifier(dispatcher, typeSpecCtx);
+            if (optSSName.isPresent()) {
+                return optSSName.map(dispatcher.state::getSuperstruct);
+            }
+        }
+
         return Optional.empty();
     }
 
@@ -445,17 +474,17 @@ public final class SSCCUtil {
 
             final SSCParser.TypeSpecifierContext typeSpec = declSpec.typeSpecifier();
             if (typeSpec.superStructSpecifier() != null) {
-                final String ssName = dispatcher.visit(typeSpec.superStructSpecifier().Identifier());
+                final String ssName = dispatcher.visit(typeSpec.superStructSpecifier().Identifier()).expression();
                 return Optional.of(Either.left(ssName));
             }
 
             if (typeSpec.templateDispatch() != null) {
-                final String ssName = dispatcher.visit(typeSpec.templateDispatch());
+                final String ssName = dispatcher.visit(typeSpec.templateDispatch()).expression();
                 return Optional.of(Either.left(ssName));
             }
 
             final Typedef<SuperStruct> typedef = dispatcher.state.getSuperstructTypedef(
-                    dispatcher.visit(typeSpec)
+                    dispatcher.visit(typeSpec).expression()
             );
             if (typedef != null) {
                 return Optional.of(Either.right(typedef));

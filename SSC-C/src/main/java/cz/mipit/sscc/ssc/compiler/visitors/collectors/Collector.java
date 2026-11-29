@@ -58,10 +58,12 @@ public abstract class Collector<T extends ParserRuleContext> extends Visitor<T> 
             final Optional<SuperstructVariable> mapped = ssNameOrTypedef.map(
                     ssName -> tryCreateSuperstructVariableFromDeclarator(
                             dispatcher,
-                            nonNull(dispatcher.state.getSuperstruct(ssName),
+                            nonNull(
+                                    dispatcher.state.getSuperstruct(ssName),
                                     () -> dispatcher.getSSCLanguageException(
                                             "No superstruct named '" + ssName + "'", declSpecsCtx
-                                    )),
+                                    )
+                            ),
                             declarator
                     ),
                     typedef -> tryCreateSuperstructVariableFromDeclarator(dispatcher, typedef, declarator)
@@ -116,7 +118,7 @@ public abstract class Collector<T extends ParserRuleContext> extends Visitor<T> 
         }
 
         final List<Pointer> declaratorPointers = Pointer.fromDeclarator(dispatcher, declarator);
-        final String varName = dispatcher.visit(directDecl.Identifier());
+        final String varName = dispatcher.visit(directDecl.Identifier()).expression();
 
         final SuperstructVariable ssVar = new SuperstructVariable(
                 superstruct,
@@ -156,7 +158,7 @@ public abstract class Collector<T extends ParserRuleContext> extends Visitor<T> 
             }
 
             final TerminalNode ident = SSCCUtil.getIdentifierFromDeclarator(declarator);
-            final String identifier = dispatcher.visit(ident);
+            final String identifier = dispatcher.visit(ident).expression();
 
             final List<Pointer> pointers = Pointer.fromDeclarator(dispatcher, declarator);
 

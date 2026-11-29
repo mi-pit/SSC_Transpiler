@@ -2,8 +2,9 @@ package cz.mipit.sscc.ssc.compiler.visitors.convertors;
 
 import antlr.ssc.SSCParser;
 import cz.mipit.sscc.ssc.compiler.data.lambda.LambdaFunction;
-import cz.mipit.sscc.ssc.compiler.data.var.LambdaVariable;
 import cz.mipit.sscc.ssc.compiler.data.var.AbstractVariable;
+import cz.mipit.sscc.ssc.compiler.data.var.LambdaVariable;
+import cz.mipit.sscc.ssc.compiler.visitors.TypedExpression;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.ssc.exceptions.SSCTranspilerException;
 import cz.mipit.sscc.util.Either;
@@ -29,7 +30,7 @@ public class SwitchExpressionConvertor extends Convertor<SSCParser.SwitchExpress
     //      branch+
     //  '}'
     @Override
-    public String convert(SSCParser.SwitchExpressionContext ctx) {
+    public TypedExpression convert(SSCParser.SwitchExpressionContext ctx) {
         if (dispatcher.getCurrentFunctionName() == null) {
             throw dispatcher.getSSCLanguageException(
                     "Switch expressions may not be used outside of functions", ctx
@@ -84,10 +85,16 @@ public class SwitchExpressionConvertor extends Convertor<SSCParser.SwitchExpress
         dispatcher.externalDeclarations.before().add(lambda.getHeader() + ";");
         dispatcher.externalDeclarations.after().add(lambda.getDefinition());
 
-        final String expression = dispatcher.visit(ctx.expression());
+        final String expression = dispatcher.visit(ctx.expression()).expression();
         final String hashedExpression = type.getPassedValue(expression);
 
-        return String.format("%s( %s )", lambda.getName(), hashedExpression);
+        return TypedExpression.maybeSuperstruct(
+                String.format("%s( %s )", lambda.getName(), hashedExpression),
+                LambdaConvertor.getLambdaReturnTypeAsVariable(
+                        dispatcher,
+                        typeName
+                )
+        );
     }
 
     // switchExpressionBranch
@@ -193,21 +200,23 @@ public class SwitchExpressionConvertor extends Convertor<SSCParser.SwitchExpress
 
         final String branch;
         if ("void".equals(returnType)) {
-            branch = String.format("""
+            branch = String.format(
+                    """
                                         %s;
                                         return;
                             """,
                     expression
             );
         } else {
-            branch = String.format("""
+            branch = String.format(
+                    """
                                         return %s
                             """,
                     expression
             );
         }
         for (SSCParser.SwitchExpressionCaseExpressionContext exprCtx : branchCtx.switchExpressionCaseExpression()) {
-            final String case_ = dispatcher.visit(branchCtx.Case());
+            final String case_ = dispatcher.visit(branchCtx.Case()).expression();
             final String constant = convertConstant(
                     exprCtx.negatableConstant() != null
                             ? Either.left(exprCtx.negatableConstant())
@@ -218,7 +227,8 @@ public class SwitchExpressionConvertor extends Convertor<SSCParser.SwitchExpress
                     alreadyParsedBools
             );
 
-            final String caseLabel = String.format("""
+            final String caseLabel = String.format(
+                    """
                                     %s %s:
                             """,
                     case_, constant
@@ -228,12 +238,14 @@ public class SwitchExpressionConvertor extends Convertor<SSCParser.SwitchExpress
         }
     }
 
-    private void processDefaultBranch(String surroundingFunctionName,
-                                      String returnType,
-                                      List<LambdaVariable> captures,
-                                      SSCParser.SwitchExpressionBranchContext branchCtx,
-                                      Box<SSCParser.SwitchExpressionBranchContext> defaultBranchCtx,
-                                      StringJoiner body) {
+    private void processDefaultBranch(
+            String surroundingFunctionName,
+            String returnType,
+            List<LambdaVariable> captures,
+            SSCParser.SwitchExpressionBranchContext branchCtx,
+            Box<SSCParser.SwitchExpressionBranchContext> defaultBranchCtx,
+            StringJoiner body
+    ) {
         if (defaultBranchCtx.item != null) {
             throw dispatcher.getSSCCallbackException(
                     "Duplicate default branch in switch expression",
@@ -250,7 +262,8 @@ public class SwitchExpressionConvertor extends Convertor<SSCParser.SwitchExpress
         );
         final String returnStmt = ("void".equals(returnType) ? "%s; return" : "return %s").formatted(returnExpression);
 
-        body.add(String.format("""
+        body.add(String.format(
+                """
                                 default:
                         \s           %s;""",
                 returnStmt
@@ -275,7 +288,7 @@ public class SwitchExpressionConvertor extends Convertor<SSCParser.SwitchExpress
                             strLit
                     );
                 }
-                yield dispatcher.visit(constantOrStringLiteral.getLeft().get());
+                yield dispatcher.visit(constantOrStringLiteral.getLeft().get()).expression();
             }
 
             case BOOL -> {
@@ -340,7 +353,7 @@ public class SwitchExpressionConvertor extends Convertor<SSCParser.SwitchExpress
                 final TerminalNode strLit = constantOrStringLiteral.getRight().get();
                 final String literal;
                 {
-                    String tmp = dispatcher.visit(strLit);
+                    String tmp = dispatcher.visit(strLit).expression();
 
                     assert tmp.charAt(0) == '"' && tmp.charAt(tmp.length() - 1) == '"';
                     tmp = tmp.substring(1, tmp.length() - 1);
@@ -387,13 +400,17 @@ public class SwitchExpressionConvertor extends Convertor<SSCParser.SwitchExpress
             List<LambdaVariable> captures
     ) {
         if (ctx.expression() != null) {
-            return dispatcher.visit(ctx.expression()) + dispatcher.visit(ctx.Semi());
+            final TypedExpression visitedExpression = dispatcher.visit(ctx.expression());
+            final TypedExpression visitedSemi = dispatcher.visit(ctx.Semi());
+            return visitedExpression.expression() + visitedSemi.expression();
         }
 
-        final String capturesAsParams = captures.stream()
+        final String capturesAsParams = captures
+                .stream()
                 .map(v -> "__attribute__((unused)) " + v.getDeclarationForLambda(false, v.getIdentifier()))
                 .collect(Collectors.joining(", "));
-        final String capturesAsArgs = captures.stream()
+        final String capturesAsArgs = captures
+                .stream()
                 .map(AbstractVariable::getIdentifier)
                 .collect(Collectors.joining(", "));
 
@@ -403,7 +420,7 @@ public class SwitchExpressionConvertor extends Convertor<SSCParser.SwitchExpress
                 surroundingFunctionName,
                 returnType,
                 "",
-                dispatcher.visit(ctx.compoundStatement()),
+                dispatcher.visit(ctx.compoundStatement()).expression(),
                 capturesAsParams,
                 List.of(),
                 true
@@ -449,7 +466,7 @@ public class SwitchExpressionConvertor extends Convertor<SSCParser.SwitchExpress
 
         static ExpressionType fromConstant(VisitorDispatcher dispatcher, SSCParser.ConstantContext ctx) {
             if (ctx.IntegerConstant() != null) {
-                if (dispatcher.visit(ctx.IntegerConstant()).toLowerCase().contains("u")) {
+                if (dispatcher.visit(ctx.IntegerConstant()).expression().toLowerCase().contains("u")) {
                     return ExpressionType.UNSIGNED;
                 }
                 return ExpressionType.INTEGRAL;

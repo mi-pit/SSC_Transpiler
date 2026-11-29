@@ -5,14 +5,34 @@ import cz.mipit.sscc.util.collection.builder.ListBuilder;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 public class SuperstructVariable extends AbstractVariable {
     private final SuperStruct superstruct;
+    private final SuperstructVariable returnType;
+
+    public SuperstructVariable(
+            SuperStruct superstruct,
+            List<Pointer> pointers,
+            String identifier,
+            SuperstructVariable returnType
+    ) {
+        super(identifier, pointers);
+        this.superstruct = Objects.requireNonNull(superstruct);
+        this.returnType = returnType;
+    }
 
     public SuperstructVariable(SuperStruct superstruct, List<Pointer> pointer, String identifier) {
-        super(identifier, pointer);
-        this.superstruct = Objects.requireNonNull(superstruct);
+        this(superstruct, pointer, identifier, null);
     }
+
+
+    public SuperstructVariable toFunction() {
+        final SuperstructVariable funcVar = new SuperstructVariable(superstruct, pointers, identifier, this);
+        assert funcVar.call().isPresent();
+        return funcVar;
+    }
+
 
     public SuperStruct getSuperstruct() {
         return superstruct;
@@ -38,5 +58,9 @@ public class SuperstructVariable extends AbstractVariable {
                 ls,
                 identifier
         );
+    }
+
+    public Optional<SuperstructVariable> call() {
+        return Optional.ofNullable(returnType);
     }
 }

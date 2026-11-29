@@ -2,8 +2,12 @@ package cz.mipit.sscc.ssc.compiler.visitors.convertors;
 
 import antlr.ssc.SSCParser;
 import cz.mipit.sscc.ssc.compiler.data.lambda.LambdaFunction;
+import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.data.var.LambdaVariable;
+import cz.mipit.sscc.ssc.compiler.data.var.Pointer;
+import cz.mipit.sscc.ssc.compiler.data.var.SuperstructVariable;
 import cz.mipit.sscc.ssc.compiler.visitors.CompilerState;
+import cz.mipit.sscc.ssc.compiler.visitors.TypedExpression;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.util.SSCCUtil;
 import org.antlr.v4.runtime.tree.TerminalNode;
@@ -21,7 +25,7 @@ public class LambdaConvertor extends Convertor<SSCParser.LambdaFunctionContext> 
     }
 
     @Override
-    public String convert(SSCParser.LambdaFunctionContext ctx) {
+    public TypedExpression convert(SSCParser.LambdaFunctionContext ctx) {
         final String surroundingFunctionName = Optional.ofNullable(dispatcher.getCurrentFunctionName())
                 .map(CompilerState.FunctionName::canonical)
                 .orElse("global");
@@ -44,7 +48,7 @@ public class LambdaConvertor extends Convertor<SSCParser.LambdaFunctionContext> 
 
         final List<LambdaVariable> captures = new ArrayList<>();
         for (final TerminalNode captureIdentifier : captureIdentifiers) {
-            final String identifier = dispatcher.visit(captureIdentifier);
+            final String identifier = dispatcher.visit(captureIdentifier).expression();
             final LambdaVariable var = dispatcher.state.getLiteralVariable(identifier);
             if (var == null) {
                 throw dispatcher.getSSCLanguageException(
@@ -55,19 +59,19 @@ public class LambdaConvertor extends Convertor<SSCParser.LambdaFunctionContext> 
             captures.add(var);
         }
 
-        final SSCParser.TypeNameContext typeName = ctx.typeName();
+        final SSCParser.TypeNameContext typeNameCtx = ctx.typeName();
 
         final String typedefIdentifier = createTypedef(
                 dispatcher,
                 "__ssc_lambda_type",
                 surroundingFunctionName,
-                typeName
+                typeNameCtx
         );
 
-        final String parameters = dispatcher.visit(ctx.parameterTypeList());
+        final String parameters = dispatcher.visit(ctx.parameterTypeList()).expression();
 
         final String lambdaAttributes = ctx.lambdaAttributes() != null
-                ? dispatcher.visit(ctx.lambdaAttributes())
+                ? dispatcher.visit(ctx.lambdaAttributes()).expression()
                 : "";
 
         final LambdaFunction lambda = LambdaFunction.withCaptures(
@@ -76,7 +80,7 @@ public class LambdaConvertor extends Convertor<SSCParser.LambdaFunctionContext> 
                 surroundingFunctionName,
                 typedefIdentifier,
                 lambdaAttributes,
-                dispatcher.visit(ctx.functionBody()),
+                dispatcher.visit(ctx.functionBody()).expression(),
                 parameters,
                 captures,
                 false
@@ -85,6 +89,30 @@ public class LambdaConvertor extends Convertor<SSCParser.LambdaFunctionContext> 
         dispatcher.popFunction();
         dispatcher.externalDeclarations.before().add(lambda.getDefinition());
 
-        return lambda.getName();
+        return TypedExpression.maybeSuperstruct(
+                lambda.getName(),
+                getLambdaReturnTypeAsVariable(dispatcher, typeNameCtx)
+        );
+    }
+
+    private static Optional<SuperstructVariable> getSSVariableFromTypeName(
+            final VisitorDispatcher dispatcher,
+            final SSCParser.TypeNameContext typeNameCtx
+    ) {
+        final Optional<SuperStruct> optSSReturnType = SSCCUtil.superstructFromTypeName(dispatcher, typeNameCtx);
+        final Optional<SuperstructVariable> returnType = optSSReturnType
+                .map(ss -> new SuperstructVariable(
+                        ss,
+                        Pointer.fromAbstractDeclarator(dispatcher, typeNameCtx.abstractDeclarator()),
+                        null
+                ));
+        return returnType;
+    }
+
+    public static Optional<SuperstructVariable> getLambdaReturnTypeAsVariable(
+            final VisitorDispatcher dispatcher,
+            final SSCParser.TypeNameContext typeNameCtx
+    ) {
+        return getSSVariableFromTypeName(dispatcher, typeNameCtx).map(SuperstructVariable::toFunction);
     }
 }

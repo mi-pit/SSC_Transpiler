@@ -2,6 +2,7 @@ package cz.mipit.sscc.ssc.compiler.visitors.convertors;
 
 import antlr.ssc.SSCParser;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
+import cz.mipit.sscc.ssc.compiler.visitors.TypedExpression;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.util.SSCCUtil;
 import org.antlr.v4.runtime.tree.TerminalNode;
@@ -14,12 +15,12 @@ public class FunctionDefinitionConvertor extends Convertor<SSCParser.FunctionDef
     }
 
     @Override
-    public String convert(SSCParser.FunctionDefinitionContext ctx) {
+    public TypedExpression convert(SSCParser.FunctionDefinitionContext ctx) {
         beforeVisit(ctx);
-        final String functionDefinitionString = dispatcher.visitNonSSC(ctx);
+        final TypedExpression te = dispatcher.visitSuper(ctx);
         afterVisit();
 
-        return allowUnusedIfTemplate() + functionDefinitionString;
+        return TypedExpression.nonSuperstruct(allowUnusedIfTemplate() + te.expression());
     }
 
     /**
@@ -48,7 +49,7 @@ public class FunctionDefinitionConvertor extends Convertor<SSCParser.FunctionDef
 
         final Optional<SuperStruct> currentSuperstruct = dispatcher.state.currentSuperstruct();
 
-        final String unqualifiedName = dispatcher.visit(identifier);
+        final String unqualifiedName = dispatcher.visit(identifier).expression();
         final String qualifiedName = currentSuperstruct
                 .map(ss -> ss.qualifyName(unqualifiedName))
                 .orElse(unqualifiedName);

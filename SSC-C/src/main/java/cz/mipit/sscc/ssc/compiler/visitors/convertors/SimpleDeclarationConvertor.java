@@ -2,6 +2,7 @@ package cz.mipit.sscc.ssc.compiler.visitors.convertors;
 
 import antlr.ssc.SSCParser;
 import cz.mipit.sscc.ssc.compiler.data.FunctionSSCData;
+import cz.mipit.sscc.ssc.compiler.visitors.TypedExpression;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.util.SSCCUtil;
 import org.antlr.v4.runtime.tree.TerminalNode;
@@ -15,16 +16,16 @@ public class SimpleDeclarationConvertor extends Convertor<SSCParser.SimpleDeclar
 
     // attributeSpecifierSequence? declarationSpecifiers? declarator
     @Override
-    public String convert(SSCParser.SimpleDeclarationContext ctx) {
+    public TypedExpression convert(SSCParser.SimpleDeclarationContext ctx) {
         if (!simpleDeclarationIsFunction(ctx)) {
             // only convert functions
-            return dispatcher.visitNonSSC(ctx);
+            return dispatcher.visitSuper(ctx);
         }
 
         final String tmplStatic = dispatcher.state.isInATemplate() ? "static " : "";
         final String converted = convertFunction(ctx);
 
-        return tmplStatic + converted;
+        return TypedExpression.nonSuperstruct(tmplStatic + converted);
     }
 
     private String convertFunction(SSCParser.SimpleDeclarationContext ctx) {
@@ -37,7 +38,7 @@ public class SimpleDeclarationConvertor extends Convertor<SSCParser.SimpleDeclar
         final TerminalNode identifier = SSCCUtil.getIdentifierFromDeclarator(ctx.declarator());
         assert identifier != null;
 
-        final String unqualifiedName = dispatcher.visit(identifier);
+        final String unqualifiedName = dispatcher.visit(identifier).expression();
         final String qualifiedName = dispatcher.state
                 .currentSuperstruct()
                 .map(ss -> ss.qualifyName(unqualifiedName))
@@ -48,7 +49,7 @@ public class SimpleDeclarationConvertor extends Convertor<SSCParser.SimpleDeclar
         final FunctionSSCData currentFunctionSSCData = FunctionSSCData.fromDeclarationSpecifiers(declSpecsCtx.declarationSpecifier());
         dispatcher.state.pushCurrentFunctionSSCData(currentFunctionSSCData);
 
-        final String ret = dispatcher.visitChildren(ctx);
+        final String ret = dispatcher.visitChildren(ctx).expression();
 
         dispatcher.removeTerminalReplacement(identifier);
         dispatcher.state.popCurrentFunctionSSCData();

@@ -24,7 +24,7 @@ import java.util.List;
  * Other visitors should extend this one.
  * </p>
  */
-public abstract class BaseConvertorVisitor extends SSCParserBaseVisitor<String> {
+public abstract class BaseConvertorVisitor extends SSCParserBaseVisitor<TypedExpression> {
     protected final CommonTokenStream tokens;
     protected final File currentFile;
 
@@ -57,7 +57,7 @@ public abstract class BaseConvertorVisitor extends SSCParserBaseVisitor<String> 
      * @return string of converted ssc code
      */
     @Override
-    abstract public String visit(ParseTree node);
+    abstract public TypedExpression visit(ParseTree node);
 
 
     /**
@@ -70,27 +70,27 @@ public abstract class BaseConvertorVisitor extends SSCParserBaseVisitor<String> 
      * @param node non-null parse tree
      * @return string of converted ssc code
      */
-    protected final String visitDefault(ParseTree node) {
+    protected final TypedExpression visitDefault(ParseTree node) {
         return super.visit(node);
     }
 
     @Override
-    protected final String defaultResult() {
-        return "";
+    protected final TypedExpression defaultResult() {
+        return TypedExpression.empty();
     }
 
     @Override
-    public String visitTerminal(TerminalNode node) {
+    public TypedExpression visitTerminal(TerminalNode node) {
         if (node.getSymbol().getType() == Token.EOF) {
-            return "";
+            return TypedExpression.empty();
         }
 
-        return node.getText();
+        return TypedExpression.nonSuperstruct(node.getText());
     }
 
 
     @Override
-    public String visitChildren(RuleNode node) {
+    public TypedExpression visitChildren(RuleNode node) {
         final StringBuilder builder = new StringBuilder();
 
         for (int i = 0; i < node.getChildCount(); i++) {
@@ -98,7 +98,7 @@ public abstract class BaseConvertorVisitor extends SSCParserBaseVisitor<String> 
 
             final String childText;
             try {
-                childText = visit(child);
+                childText = visit(child).expression();
             } catch (final SSCTranspilerException e) {
                 processTranspilerException(e);
                 continue;
@@ -113,7 +113,7 @@ public abstract class BaseConvertorVisitor extends SSCParserBaseVisitor<String> 
             builder.append(childText);
         }
 
-        return builder.toString();
+        return TypedExpression.nonSuperstruct(builder.toString());
     }
 
     /// Returns the literal input, including whitespace and SSC-only keywords. Only meant for debugging/exceptions
@@ -161,11 +161,10 @@ public abstract class BaseConvertorVisitor extends SSCParserBaseVisitor<String> 
 
     // ('<<' | '>' '>')
     @Override
-    final public String visitShiftOperator(SSCParser.ShiftOperatorContext ctx) {
+    final public TypedExpression visitShiftOperator(SSCParser.ShiftOperatorContext ctx) {
         if (ctx.Greater().isEmpty()) {
             return visitChildren(ctx);
         }
-
 
         final List<TerminalNode> rightShiftTokens = ctx.Greater();
         final String literal = getLiteral(ctx);
@@ -177,6 +176,6 @@ public abstract class BaseConvertorVisitor extends SSCParserBaseVisitor<String> 
             );
         }
 
-        return SHIFT_OPERATOR_STRING;
+        return TypedExpression.nonSuperstruct(SHIFT_OPERATOR_STRING);
     }
 }

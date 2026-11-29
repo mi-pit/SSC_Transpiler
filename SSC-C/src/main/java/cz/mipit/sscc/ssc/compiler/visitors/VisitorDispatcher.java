@@ -27,7 +27,6 @@ import cz.mipit.sscc.ssc.compiler.visitors.convertors.TemplateDefinitionConverto
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.TemplateDispatchConvertor;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.TernaryOperatorConvertor;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.TypeSpecifierConvertor;
-import cz.mipit.sscc.ssc.compiler.visitors.fmt.FormattingConvertor;
 import cz.mipit.sscc.util.SSCCUtil;
 import cz.mipit.sscc.util.VisitorInput;
 import cz.mipit.sscc.util.annotations.Nullable;
@@ -47,7 +46,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 
-public class VisitorDispatcher extends FormattingConvertor {
+public class VisitorDispatcher extends BaseConvertorVisitor {
     public final CompilerState state;
 
     public final Dumpable externalDeclarations = new Dumpable();
@@ -111,18 +110,18 @@ public class VisitorDispatcher extends FormattingConvertor {
 
 
     @Override
-    public String visit(ParseTree tree) {
+    public TypedExpression visit(ParseTree tree) {
         if (!(tree instanceof ParserRuleContext prc)) {
-            return visitNonSSC(tree);
+            return visitSuper(tree);
         }
 
         final Class<? extends ParserRuleContext> treeClass = prc.getClass();
 
-        final String result;
+        final TypedExpression result;
         if (convertors.containsKey(treeClass)) {
             result = applyConvertor(convertors.get(treeClass), prc);
         } else {
-            result = visitNonSSC(tree);
+            result = visitSuper(tree);
         }
 
         if (collectors.containsKey(treeClass)) {
@@ -133,7 +132,11 @@ public class VisitorDispatcher extends FormattingConvertor {
     }
 
     @Override
-    public String visitTerminal(TerminalNode node) {
+    public TypedExpression visitTerminal(TerminalNode node) {
+        return TypedExpression.nonSuperstruct(_visitTerminal(node));
+    }
+
+    private String _visitTerminal(TerminalNode node) {
         if (node.getSymbol().getType() == SSCParser.Identifier && terminalReplacements.containsKey(node)) {
             return terminalReplacements.get(node);
         }
@@ -168,11 +171,11 @@ public class VisitorDispatcher extends FormattingConvertor {
         };
     }
 
-    public String visitNonSSC(ParseTree tree) {
+    public TypedExpression visitSuper(ParseTree tree) {
         return super.visitDefault(tree);
     }
 
-    private <T extends ParserRuleContext> String applyConvertor(
+    private <T extends ParserRuleContext> TypedExpression applyConvertor(
             final Convertor<T> convertor,
             final ParserRuleContext ctx
     ) {
@@ -202,8 +205,8 @@ public class VisitorDispatcher extends FormattingConvertor {
     }
 
     @Override
-    public String visitCompilationUnit(SSCParser.CompilationUnitContext ctx) {
-        final String sup = super.visitCompilationUnit(ctx);
+    public TypedExpression visitCompilationUnit(SSCParser.CompilationUnitContext ctx) {
+        final TypedExpression sup = super.visitCompilationUnit(ctx);
 
         // here is the end of the compilation process
         if (!externalDeclarations.before().isEmpty() || !externalDeclarations.after().isEmpty()) {
@@ -214,9 +217,9 @@ public class VisitorDispatcher extends FormattingConvertor {
     }
 
     @Override
-    public String visitExternalDeclaration(SSCParser.ExternalDeclarationContext ctx) {
+    public TypedExpression visitExternalDeclaration(SSCParser.ExternalDeclarationContext ctx) {
         // visit first
-        final String external = visitChildren(ctx);
+        final String external = visitChildren(ctx).expression();
 
         final StringJoiner joiner = new StringJoiner("\n", "\n", "\n");
 
@@ -226,7 +229,7 @@ public class VisitorDispatcher extends FormattingConvertor {
         joiner.add(external);
         externalDeclarations.after().dumpTo(joiner);
 
-        return joiner.toString();
+        return TypedExpression.nonSuperstruct(joiner.toString());
     }
 
 
@@ -283,24 +286,24 @@ public class VisitorDispatcher extends FormattingConvertor {
     }
 
     @Override
-    public String visitCompoundStatement(SSCParser.CompoundStatementContext ctx) {
+    public TypedExpression visitCompoundStatement(SSCParser.CompoundStatementContext ctx) {
         state.pushScope("<compound statement in " + getCurrentFunctionName().pretty() + ">");
-        final String s = super.visitCompoundStatement(ctx);
+        final var s = super.visitCompoundStatement(ctx);
         state.popScope();
 
         return s;
     }
 
     @Override
-    public String visitBlockItem(SSCParser.BlockItemContext ctx) {
-        final String s = super.visitBlockItem(ctx);
+    public TypedExpression visitBlockItem(SSCParser.BlockItemContext ctx) {
+        final TypedExpression s = super.visitBlockItem(ctx);
 
         final StringJoiner joiner = new StringJoiner(System.lineSeparator());
         blockItems.before().dumpTo(joiner, SSCCUtil.Text.INDENT);
-        joiner.add(s);
+        joiner.add(s.expression());
         blockItems.after().dumpTo(joiner, SSCCUtil.Text.INDENT);
 
-        return joiner.toString();
+        return TypedExpression.nonSuperstruct(joiner.toString());
     }
 
     /* ==== DATA ==== */
