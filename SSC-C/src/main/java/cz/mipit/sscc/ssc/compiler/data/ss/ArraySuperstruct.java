@@ -154,7 +154,7 @@ public class ArraySuperstruct extends SuperStruct {
                 CONSTRUCTOR_METHOD_NAME,
                 header,
                 header + body,
-                null,
+                new SuperstructVariable(this, Pointer.none(), null),
                 null
         );
 

@@ -325,9 +325,13 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
         }
 
         if (ctx.LeftParen() != null) {
+            final Optional<SuperstructVariable> ssVar = prev
+                    .superstructVariable()
+                    .flatMap(SuperstructVariable::call);
             return TypedExpression.maybeSuperstruct(
                     prev.expression() + getRestOfExpression(ctx),
-                    prev.superstructVariable() // fixme? review if this is correct
+                    // fixme? review if this is correct
+                    ssVar
             );
         }
 

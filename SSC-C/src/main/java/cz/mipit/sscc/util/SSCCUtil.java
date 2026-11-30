@@ -3,6 +3,8 @@ package cz.mipit.sscc.util;
 import antlr.ssc.SSCParser;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.data.tmpl.ReplacementsFrame;
+import cz.mipit.sscc.ssc.compiler.data.var.Pointer;
+import cz.mipit.sscc.ssc.compiler.data.var.SuperstructVariable;
 import cz.mipit.sscc.ssc.compiler.data.var.Typedef;
 import cz.mipit.sscc.ssc.compiler.visitors.CompilerState;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
@@ -508,6 +510,20 @@ public final class SSCCUtil {
             }
         }
         return builder.toString();
+    }
+
+    public static Optional<SuperstructVariable> getSSVariableFromTypeName(
+            final VisitorDispatcher dispatcher,
+            final SSCParser.TypeNameContext typeNameCtx
+    ) {
+        final Optional<SuperStruct> optSSReturnType = superstructFromTypeName(dispatcher, typeNameCtx);
+        final Optional<SuperstructVariable> returnType = optSSReturnType
+                .map(ss -> new SuperstructVariable(
+                        ss,
+                        Pointer.fromAbstractDeclarator(dispatcher, typeNameCtx.abstractDeclarator()),
+                        null
+                ));
+        return returnType;
     }
 
 

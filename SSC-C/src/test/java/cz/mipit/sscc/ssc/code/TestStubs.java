@@ -64,8 +64,12 @@ public class TestStubs {
             Assertions.assertDoesNotThrow(() -> {
                 exitValue.item = (compiler.run());
             });
-            Assertions.assertSame(ExitValue.SUCCESS, exitValue.item, "In file `%s`".formatted(fileName));
+            Assertions.assertSame(ExitValue.SUCCESS, exitValue.item, inFileFormatted(fileName));
         }
+    }
+
+    private static String inFileFormatted(File fileName) {
+        return "In file `%s`".formatted(fileName);
     }
 
     @Test

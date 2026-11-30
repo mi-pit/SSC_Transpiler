@@ -3,6 +3,9 @@ package cz.mipit.sscc.ssc.compiler.visitors.convertors;
 import antlr.ssc.SSCParser;
 import cz.mipit.sscc.ssc.compiler.visitors.TypedExpression;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
+import cz.mipit.sscc.ssc.exceptions.SSCTranspilerException;
+
+import java.util.function.Supplier;
 
 public class TernaryOperatorConvertor extends Convertor<SSCParser.ConditionalExpressionContext> {
     // // ISO C: conditional-expression (6.5.16)
@@ -17,8 +20,31 @@ public class TernaryOperatorConvertor extends Convertor<SSCParser.ConditionalExp
 
     @Override
     public TypedExpression convert(SSCParser.ConditionalExpressionContext ctx) {
+        final TypedExpression logicalOrVisited = dispatcher.visit(ctx.logicalOrExpression());
         if (ctx.Else() == null) {
-            return dispatcher.visitSuper(ctx);
+            if (ctx.Colon() == null) {
+                return logicalOrVisited;
+            }
+            final TypedExpression exprVisited = dispatcher.visit(ctx.expression());
+            final TypedExpression condVisited = dispatcher.visit(ctx.conditionalExpression());
+
+            throwIfTypesNotEqual(
+                    exprVisited,
+                    condVisited,
+                    () -> dispatcher.getSSCCallbackException(
+                            "Types not equal", ctx.expression(), ctx.conditionalExpression()
+                    )
+            );
+
+            return TypedExpression.maybeSuperstruct(
+                    String.format(
+                            "%s ? %s : %s",
+                            logicalOrVisited.expression(),
+                            exprVisited.expression(),
+                            condVisited.expression()
+                    ),
+                    exprVisited.superstructVariable()
+            );
         }
         assert ctx.Else() != null;
         assert ctx.logicalOrExpression() != null;
@@ -29,7 +55,7 @@ public class TernaryOperatorConvertor extends Convertor<SSCParser.ConditionalExp
         final TypedExpression lastPart;
 
         //     | logicalOrExpression 'else' conditionalExpression // SSC
-        final TypedExpression visitedOrExpr = dispatcher.visit(ctx.logicalOrExpression());
+        final TypedExpression visitedOrExpr = logicalOrVisited;
         if (ctx.If() == null) {
             fstPart = visitedOrExpr;
             middlePart = visitedOrExpr;
@@ -39,14 +65,12 @@ public class TernaryOperatorConvertor extends Convertor<SSCParser.ConditionalExp
         }
         lastPart = dispatcher.visit(ctx.conditionalExpression());
 
-        lastPart.superstructVariable().ifPresent(v1 ->
-                middlePart.superstructVariable().ifPresent(v2 -> {
-                            if (v1 != v2)
-                                throw dispatcher.getSSCLanguageException(
-                                        "Type of middle expression is equal to the type of the last expression",
-                                        ctx
-                                );
-                        }
+        throwIfTypesNotEqual(
+                middlePart,
+                lastPart,
+                () -> dispatcher.getSSCLanguageException(
+                        "Type of middle expression is equal to the type of the last expression",
+                        ctx
                 )
         );
 
@@ -54,5 +78,15 @@ public class TernaryOperatorConvertor extends Convertor<SSCParser.ConditionalExp
                 String.format("%s ? %s : %s", fstPart.expression(), middlePart.expression(), lastPart.expression()),
                 lastPart.superstructVariable()
         );
+    }
+
+    private void throwIfTypesNotEqual(
+            TypedExpression middlePart,
+            TypedExpression lastPart,
+            Supplier<SSCTranspilerException> exceptionSupplier
+    ) {
+        if (!middlePart.typeEquals(lastPart)) {
+            throw exceptionSupplier.get();
+        }
     }
 }

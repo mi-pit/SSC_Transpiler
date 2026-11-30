@@ -21,31 +21,63 @@ public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpre
         super(dispatcher, SSCParser.PrimaryExpressionContext.class);
     }
 
+    // primaryExpression
+    //    : templateDispatch
+    //    | superstructMethodReference
+    //    | selfReferenceMemberAccess
+    //    | Identifier {this.LookupSymbol();}
+    //    | constant
+    //    | StringLiteral+
+    //    | '(' expression ')'
+    //    | genericSelection
+    //    | lambdaFunction
+    //    | switchExpression
+    //    | '__func__'
+    //    | '__FUNCTION__'
+    //    | '__PRETTY_FUNCTION__'
+    //    | '__extension__'? '(' compoundStatement ')'
+    //    | '__builtin_va_arg' '(' unaryExpression ',' typeName ')'
+    //    | '__builtin_offsetof' '(' typeName ',' unaryExpression ')'
+    //    | '__builtin_choose_expr' '(' unaryExpression ',' unaryExpression ',' unaryExpression ')'
+    //    | '__builtin_types_compatible_p' '(' typeName ',' typeName ')'
+    //    | '__builtin_tgmath' '(' exprList ')'
+    //    | '__builtin_complex' '(' assignmentExpression ',' assignmentExpression ')'
     @Override
     public TypedExpression convert(SSCParser.PrimaryExpressionContext ctx) {
         if ("__func__".equals(dispatcher.getLiteral(ctx))) {
             return TypedExpression.nonSuperstruct("\"" + dispatcher.getCurrentFunctionName().pretty() + "\"" + "/* __func__ */");
         }
 
-        if (ctx.DoubleColon() != null) {
+        if (ctx.superstructMethodReference() != null) {
             return convertDoubleColon(ctx);
         }
         if (ctx.selfReferenceMemberAccess() != null) {
             return convertDot(ctx);
         }
 
-        final TypedExpression visitedSuper = dispatcher.visitSuper(ctx);
-        if (ctx.Identifier() != null) {
-            assert ctx.DoubleColon() == null;
-
-            final Optional<SuperstructVariable> optSSVar =
-                    dispatcher.state.getSuperstructVariable(visitedSuper.expression());
-
-            return TypedExpression.maybeSuperstruct(visitedSuper.expression(), optSSVar);
+        {
+            final TerminalNode identifier = ctx.Identifier();
+            if (identifier != null) {
+                final String identText = dispatcher.visit(identifier).expression();
+                final Optional<SuperstructVariable> optSSVar = dispatcher.state.getSuperstructVariable(identText);
+                return TypedExpression.maybeSuperstruct(identText, optSSVar);
+            }
         }
 
-        return visitedSuper;
+        {
+            final SSCParser.ExpressionContext expressionCtx = ctx.expression();
+            if (expressionCtx != null) {
+                final TypedExpression typed = dispatcher.visit(expressionCtx);
+                return TypedExpression.maybeSuperstruct(
+                        "(" + typed.expression() + ")",
+                        typed.superstructVariable()
+                );
+            }
+        }
+
+        return dispatcher.visitSuper(ctx);
     }
+
 
     private TypedExpression convertDot(SSCParser.PrimaryExpressionContext ctx) {
         final SSCParser.SelfReferenceMemberAccessContext designator = ctx.selfReferenceMemberAccess();
@@ -125,7 +157,8 @@ public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpre
         return callParams;
     }
 
-    private TypedExpression convertDoubleColon(SSCParser.PrimaryExpressionContext ctx) {
+    private TypedExpression convertDoubleColon(SSCParser.PrimaryExpressionContext _ctx) {
+        final SSCParser.SuperstructMethodReferenceContext ctx = _ctx.superstructMethodReference();
         Main.logger.printDebug(() -> "Double colon in '" + dispatcher.getLiteral(ctx) + "'");
 
         if (ctx.Identifier().isEmpty() || ctx.Identifier().size() > 2) {

@@ -141,7 +141,7 @@ public class DeclarationConvertor extends Convertor<SSCParser.DeclarationContext
             final int nPointers = Pointer.getPointerLevelFromDeclarator(declaratorCtx);
             assert Pointer.fromDeclarator(dispatcher, declaratorCtx).size() == nPointers;
             final String declaration = String.format(
-                    "%s %s *%s = %s%s;",
+                    "%s %s *%s = %s%s;\n",
                     cleanupAttr,
                     declSpecs,
                     getDeclaratorRenamedWithNoPointers(dispatcher, declaratorCtx, newIdentifier),

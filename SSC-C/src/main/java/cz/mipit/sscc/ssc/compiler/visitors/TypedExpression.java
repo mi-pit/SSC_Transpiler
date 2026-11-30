@@ -53,11 +53,26 @@ public class TypedExpression {
         return Optional.ofNullable(superstructVariable);
     }
 
+    public boolean typeEquals(TypedExpression that) {
+        Objects.requireNonNull(that);
+
+        if (superstructVariable == null) {
+            return that.superstructVariable == null;
+        }
+        if (that.superstructVariable == null) {
+            return false;
+        }
+
+        final boolean ssEq = Objects.equals(
+                superstructVariable.getSuperstruct(),
+                that.superstructVariable.getSuperstruct()
+        );
+        final boolean pointersEq = superstructVariable.getPointers().size() == that.superstructVariable.getPointers().size();
+        return ssEq && pointersEq;
+    }
+
     @Override
     public String toString() {
-        throw new UnsupportedOperationException(
-                // TODO: remove this later
-                "TypedExpression::toString() temporarily(hopefully) disabled"
-        );
+        return expression() + " (" + superstructVariable + ")";
     }
 }

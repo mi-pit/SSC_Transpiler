@@ -49,13 +49,10 @@ public record FunctionSSCData(
 
     @Override
     public String toString() {
-        return (this.isMeta() ? "" : "NOT ") +
-               "meta; " +
-               (this.isPure() ? "" : "NOT ") +
-               "pure; " +
-               (this.isPrivate() ? "" : "NOT ") +
-               "private; " +
-               (this.isPassedByCopy() ? "" : "NOT ") +
-               "copy; ";
+        return (this.isMeta() ? "meta;" : "") +
+               (this.isPure() ? "pure;" : "") +
+               (this.isPrivate() ? "private;" : "") +
+               (this.isPassedByCopy() ? "copypass;" : "")
+                ;
     }
 }

@@ -24,7 +24,7 @@ abstract public class AbstractVariable {
         return List.copyOf(pointers);
     }
 
-    protected final String createAbstractDeclarator() {
+    public final String createAbstractDeclarator() {
         return pointers.stream().map(Pointer::toCString).collect(Collectors.joining(" ")) + " " + identifier;
     }
 

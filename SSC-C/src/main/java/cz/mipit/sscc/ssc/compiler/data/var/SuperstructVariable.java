@@ -60,6 +60,18 @@ public class SuperstructVariable extends AbstractVariable {
         );
     }
 
+    public SuperstructVariable addressOf() {
+        final List<Pointer> ls = ListBuilder
+                .listCopy(pointers)
+                .plus(Pointer.normal());
+
+        return new SuperstructVariable(
+                superstruct,
+                ls,
+                identifier
+        );
+    }
+
     public Optional<SuperstructVariable> call() {
         return Optional.ofNullable(returnType);
     }

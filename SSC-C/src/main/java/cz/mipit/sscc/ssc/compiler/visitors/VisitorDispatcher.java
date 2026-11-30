@@ -46,7 +46,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 
-public class VisitorDispatcher extends BaseConvertorVisitor {
+public class VisitorDispatcher extends TypingConvertor {
     public final CompilerState state;
 
     public final Dumpable externalDeclarations = new Dumpable();
@@ -172,7 +172,7 @@ public class VisitorDispatcher extends BaseConvertorVisitor {
     }
 
     public TypedExpression visitSuper(ParseTree tree) {
-        return super.visitDefault(tree);
+        return super.visit(tree);
     }
 
     private <T extends ParserRuleContext> TypedExpression applyConvertor(

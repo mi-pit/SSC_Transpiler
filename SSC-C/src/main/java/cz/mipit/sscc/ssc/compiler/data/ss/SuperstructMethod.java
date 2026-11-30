@@ -151,6 +151,6 @@ public class SuperstructMethod {
 
     @Override
     public String toString() {
-        return "SS-Method {" + metadata() + " '" + name + "'}";
+        return "SS-Method {" + metadata() + " '" + header + "' (returns ss `" + returnType + "`)}";
     }
 }

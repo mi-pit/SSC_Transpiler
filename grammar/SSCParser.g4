@@ -128,7 +128,7 @@ predefinedConstant
 // ISO C: primary-expression (6.5.2)
 primaryExpression
     : templateDispatch // SSC: template dispatch as primary expression
-    | (Identifier | templateDispatch) '::' Identifier // SSC primary expression: superstruct static function reference
+    | superstructMethodReference // SSC primary expression: superstruct static function reference
     | selfReferenceMemberAccess // SSC primary expression: `this` omission
     | Identifier {this.LookupSymbol();}
     | constant
@@ -149,6 +149,10 @@ primaryExpression
     | '__builtin_types_compatible_p' '(' typeName ',' typeName ')' //GNU
     | '__builtin_tgmath' '(' exprList ')'
     | '__builtin_complex' '(' assignmentExpression ',' assignmentExpression ')'
+    ;
+
+superstructMethodReference
+    : (Identifier | templateDispatch) '::' Identifier
     ;
 
 selfReferenceMemberAccess
@@ -257,16 +261,9 @@ argumentExpressionList
 unaryExpression
     : ('++' | '--' | 'sizeof')* (
         postfixExpression
-        | unaryOperator=('&' | '*' | '+' | '-' | '~' | '!'
-            | '__extension__' // GNU
-            | '__real__' // GNU
-            | '__imag__' // GNU
-		)
-		castExpression
-        | ('sizeof' | Alignof) (
-            '(' typeName ')'
-		    | unaryExpression //GNU
-		)
+        | unaryOperator=('&' | '*' | '+' | '-' | '~' | '!') castExpression
+        | gnuUnaryOperator=('__extension__' | '__real__' | '__imag__') castExpression
+        | ('sizeof' | Alignof) ('(' typeName ')' | unaryExpression /* GNU */)
         | '&&' Identifier // GCC extension address of label
     )
     ;

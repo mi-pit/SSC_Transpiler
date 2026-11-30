@@ -2,9 +2,7 @@ package cz.mipit.sscc.ssc.compiler.visitors.convertors;
 
 import antlr.ssc.SSCParser;
 import cz.mipit.sscc.ssc.compiler.data.lambda.LambdaFunction;
-import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.data.var.LambdaVariable;
-import cz.mipit.sscc.ssc.compiler.data.var.Pointer;
 import cz.mipit.sscc.ssc.compiler.data.var.SuperstructVariable;
 import cz.mipit.sscc.ssc.compiler.visitors.CompilerState;
 import cz.mipit.sscc.ssc.compiler.visitors.TypedExpression;
@@ -95,24 +93,10 @@ public class LambdaConvertor extends Convertor<SSCParser.LambdaFunctionContext> 
         );
     }
 
-    private static Optional<SuperstructVariable> getSSVariableFromTypeName(
-            final VisitorDispatcher dispatcher,
-            final SSCParser.TypeNameContext typeNameCtx
-    ) {
-        final Optional<SuperStruct> optSSReturnType = SSCCUtil.superstructFromTypeName(dispatcher, typeNameCtx);
-        final Optional<SuperstructVariable> returnType = optSSReturnType
-                .map(ss -> new SuperstructVariable(
-                        ss,
-                        Pointer.fromAbstractDeclarator(dispatcher, typeNameCtx.abstractDeclarator()),
-                        null
-                ));
-        return returnType;
-    }
-
     public static Optional<SuperstructVariable> getLambdaReturnTypeAsVariable(
             final VisitorDispatcher dispatcher,
             final SSCParser.TypeNameContext typeNameCtx
     ) {
-        return getSSVariableFromTypeName(dispatcher, typeNameCtx).map(SuperstructVariable::toFunction);
+        return SSCCUtil.getSSVariableFromTypeName(dispatcher, typeNameCtx).map(SuperstructVariable::toFunction);
     }
 }
