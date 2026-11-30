@@ -91,8 +91,46 @@ public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpre
         }
         final SuperStruct superstruct = optCurrentSS.get();
 
-        final String qualifiedName = getQualifiedNameFromDotDesignator(designator, superstruct);
-        final String params = getCallParameters(designator);
+        String result = null;
+        boolean finished = false;
+        final TerminalNode ident = designator.Identifier();
+        final String identText = dispatcher.visit(ident).expression();
+
+        Objects.requireNonNull(identText);
+        assert SSCCUtil.Text.verifyStringCanBeIdentifier(identText).isEmpty();
+
+        SuperstructMethod method = null;
+        if (designator.LeftParen() != null) {
+            final Optional<SuperstructMethod> optMethod = superstruct.findMethod(identText);
+            if (optMethod.isPresent()) {
+                method = optMethod.get();
+                final String unqualifiedName = method.name();
+
+                result = superstruct.qualifyName(unqualifiedName);
+                finished = true;
+            }
+            // if not method, could still be field
+        }
+        if (!finished) {
+            if (superstruct.findField(identText).isEmpty()) {
+                throw dispatcher.getSSCLanguageException(
+                        "Superstruct '" + superstruct.prettyName() + "' has no field called \"" + identText + "\"",
+                        designator
+                );
+            }
+
+            final Optional<SuperstructVariable> optSSVar = dispatcher.state.getSuperstructVariable("this");
+            assert optSSVar.isPresent();
+            final SuperstructVariable ssVar = optSSVar.get();
+
+            final boolean isCopy = ssVar.getPointers().isEmpty();
+
+            final String thisAccessor = isCopy ? "." : "->";
+            result = "this" + thisAccessor + identText;
+        }
+
+        final String qualifiedName = result;
+        final String params = getCallParameters(designator, method);
         Main.logger.printDebug(() -> "From '" + dispatcher.getCurrentFunctionName().pretty() + "';\n" +
                                      "    " + dispatcher.state.getCurrentFunctionSSCData() + "\n" +
                                      "calling '" + qualifiedName + "';\n" +
@@ -147,31 +185,55 @@ public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpre
         return "this" + thisAccessor + identText;
     }
 
-    private String getCallParameters(SSCParser.SelfReferenceMemberAccessContext designator) {
-        final String callParams;
-        if (designator.LeftParen() != null) {
-            final SSCParser.ArgumentExpressionListContext argsCtx = designator.argumentExpressionList();
-
-            final Optional<SuperstructVariable> thisVariable = dispatcher.state.getSuperstructVariable("this");
-            if (thisVariable.isEmpty()) {
-                throw dispatcher.getSSCLanguageException(
-                        "No variable called \"this\" in superstruct method",
-                        designator
-                );
-            }
-            final String _this = thisVariable.get().getPointers().isEmpty()
-                    ? "&this"
-                    : "this";
-
-            final String allArgs = argsCtx != null
-                    ? _this + ", " + dispatcher.visit(argsCtx).expression()
-                    : _this;
-
-            callParams = "( " + allArgs + " )";
-        } else {
-            callParams = "";
+    private String getCallParameters(
+            final SSCParser.SelfReferenceMemberAccessContext ctx,
+            final SuperstructMethod method
+    ) {
+        if (ctx.LeftParen() == null) {
+            return "";
         }
-        return callParams;
+        final SSCParser.ArgumentExpressionListContext argsCtx = ctx.argumentExpressionList();
+        final String argsVisited = argsCtx != null
+                ? dispatcher.visit(argsCtx).expression()
+                : "";
+
+        final Optional<SuperstructVariable> optVar = dispatcher.state.getSuperstructVariable("this");
+        if (optVar.isEmpty()) {
+            throw dispatcher.getSSCLanguageException(
+                    "No variable called \"this\" in superstruct method",
+                    ctx
+            );
+        }
+        final SuperstructVariable thisVar = optVar.get();
+
+        final boolean shouldTakeAddress;
+        final boolean shouldDereference;
+        if (method == null) {
+            shouldTakeAddress = false;
+            shouldDereference = false;
+        } else {
+            if (method.metadata().isPassedByCopy()) {
+                shouldTakeAddress = false;
+                shouldDereference = !thisVar.getPointers().isEmpty();
+            } else {
+                if (thisVar.getPointers().isEmpty()) {
+                    shouldTakeAddress = true;
+                } else {
+                    shouldTakeAddress = false;
+                }
+                shouldDereference = false;
+            }
+        }
+
+        final String _this = (shouldTakeAddress ? "&"
+                : shouldDereference ? "*"
+                : "") + "this";
+
+        final String allArgs = !argsVisited.isEmpty()
+                ? _this + ", " + argsVisited
+                : _this;
+
+        return "( " + allArgs + " )";
     }
 
     private TypedExpression convertDoubleColon(SSCParser.PrimaryExpressionContext _ctx) {
