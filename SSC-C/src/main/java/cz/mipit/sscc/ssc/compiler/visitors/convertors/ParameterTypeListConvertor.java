@@ -57,7 +57,7 @@ public class ParameterTypeListConvertor extends Convertor<SSCParser.ParameterTyp
             /* ensures that in cases where declaration has nested parameter-type-lists,
              * only the first one gets the self-reference variable injected
              */
-            dispatcher.state.disableCurrentFunctionSSCData();
+            currentFunctionSSCData.disable();
         }
 
         // parameterDeclaration (',' parameterDeclaration)*

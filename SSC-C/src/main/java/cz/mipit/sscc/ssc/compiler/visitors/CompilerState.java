@@ -186,13 +186,6 @@ public final class CompilerState {
         functionSSCData.pop();
     }
 
-    public void disableCurrentFunctionSSCData() {
-        if (functionSSCData.isEmpty()) {
-            return;
-        }
-        functionSSCData.peek().disable();
-    }
-
 
     private final Deque<Deque<SuperStruct>> superstructPopStack = new ArrayDeque<>();
 
