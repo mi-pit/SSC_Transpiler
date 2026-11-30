@@ -56,7 +56,6 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
     //    | postfixExpression ('.' | '->') '[' expression ']' // SSC: array ss items access
     //    | postfixExpression '++'
     //    | postfixExpression '--'
-    //    ;
     private TypedExpression convertRecursive(SSCParser.PostfixExpressionContext ctx) {
         assert (ctx.LeftParen() == null) == (ctx.RightParen() == null);
 
@@ -131,7 +130,7 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
         } else if (isAMethod) {
             return method(ctx, prev, maybeMethod.get(), arrowOrDot);
         } else {
-            assert isAField;
+            assert isAField && ctx.LeftParen() != null;
 
             final Field field = maybeField.get();
             final Optional<SuperstructVariable> v = Optional.empty();
@@ -243,7 +242,7 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
 
             assert !selfRef.isEmpty();
             final String args = ctx.argumentExpressionList() != null
-                    ? ", " + dispatcher.visit(ctx.argumentExpressionList()).expression() + " "
+                    ? ", " + dispatcher.visit(ctx.argumentExpressionList()).expression()
                     : "";
 
             //    | postfixExpression ('.' | '->') Identifier templateDispatchTypeArguments '(' argumentExpressionList? ')'
@@ -330,7 +329,6 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
                     .flatMap(SuperstructVariable::call);
             return TypedExpression.maybeSuperstruct(
                     prev.expression() + getRestOfExpression(ctx),
-                    // fixme? review if this is correct
                     ssVar
             );
         }

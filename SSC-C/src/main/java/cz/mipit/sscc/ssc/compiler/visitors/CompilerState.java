@@ -283,8 +283,10 @@ public final class CompilerState {
     }
 
 
-    public Typedef<SuperStruct> getSuperstructTypedef(String typedefName) {
-        return getAllVisible(Scope::superstructTypedefs).get(typedefName);
+    public Optional<Typedef<SuperStruct>> getSuperstructTypedef(String typedefName) {
+        return Optional.ofNullable(
+                getAllVisible(Scope::superstructTypedefs).get(typedefName)
+        );
     }
 
     public void addSuperstructTypedef(

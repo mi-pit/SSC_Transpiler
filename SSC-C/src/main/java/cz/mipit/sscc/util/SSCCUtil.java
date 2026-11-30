@@ -359,7 +359,7 @@ public final class SSCCUtil {
             final SSCParser.TypeNameContext typeName
     ) {
         // typeSpecifierQualifier+
-        if (dispatcher.getLiteral(typeName).equals("void")) {
+        if (typeNameIsVoid(dispatcher, typeName)) {
             return "void";
         }
 
@@ -383,6 +383,11 @@ public final class SSCCUtil {
         final String typedef = "typedef " + typedefSpecifiersQualifiers + " " + typedefDeclarator + ";";
         dispatcher.externalDeclarations.before().add(typedef);
         return typedefIdentifier;
+    }
+
+    public static boolean typeNameIsVoid(VisitorDispatcher dispatcher, SSCParser.TypeNameContext typeName) {
+        final String literal = dispatcher.getLiteral(typeName);
+        return "void".equals(literal);
     }
 
     /**
@@ -434,6 +439,14 @@ public final class SSCCUtil {
         if (type.superStructSpecifier() != null) {
             return Optional.of(dispatcher.visit(type.superStructSpecifier().Identifier()).expression());
         }
+        if (type.typedefName() != null) {
+            final String typedefNameString = dispatcher.visit(type.typedefName()).expression();
+            return dispatcher.state
+                    .getSuperstructTypedef(typedefNameString)
+                    .map(Typedef::getRepresentedType)
+                    .map(SuperStruct::name);
+        }
+
         return Optional.empty();
     }
 
@@ -485,15 +498,12 @@ public final class SSCCUtil {
                 return Optional.of(Either.left(ssName));
             }
 
-            final Typedef<SuperStruct> typedef = dispatcher.state.getSuperstructTypedef(
+            final Optional<Typedef<SuperStruct>> typedef = dispatcher.state.getSuperstructTypedef(
                     dispatcher.visit(typeSpec).expression()
             );
-            if (typedef != null) {
-                return Optional.of(Either.right(typedef));
-            }
-
-            return Optional.empty();
+            return typedef.map(Either::right);
         }
+
         return Optional.empty();
     }
 
