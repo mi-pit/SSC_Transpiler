@@ -22,7 +22,7 @@ public class TestText {
                         _i %= N_LETTERS;
                         _i += 'A';
                         if (random.nextBoolean()) {
-                            _i -= Character.toLowerCase(_i);
+                            _i = Character.toLowerCase(_i);
                         }
                         return _i;
                     })
@@ -35,6 +35,7 @@ public class TestText {
         }
     }
 
+    @SuppressWarnings("OptionalGetWithoutIsPresent")
     @Test
     void testIdentifierVerification() {
         Assertions.assertTrue(SSCCUtil.Text.verifyStringCanBeIdentifier("num").isEmpty());
