@@ -8,6 +8,7 @@ import cz.mipit.sscc.ssc.exceptions.SSCTranspilerException;
 import cz.mipit.sscc.util.SSCCUtil;
 import cz.mipit.sscc.util.annotations.NotNull;
 import cz.mipit.sscc.util.annotations.Nullable;
+import org.antlr.v4.runtime.ParserRuleContext;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,6 +37,8 @@ public class SuperStruct {
 
     private @Nullable SuperstructMethod destructor;
 
+    private final List<ParserRuleContext> definitionContexts;
+
     public SuperStruct(
             @NotNull final String name,
             @NotNull final String prettyName
@@ -49,6 +52,7 @@ public class SuperStruct {
         destructor = null;
 
         def = WhereDefined.NOT_YET_DEFINED;
+        definitionContexts = new ArrayList<>();
     }
 
     public void setDestructor(SuperstructMethod destructor) {
@@ -69,25 +73,34 @@ public class SuperStruct {
     }
 
 
-    public boolean setDefinedInInterface() {
+    public void setDefinedInInterface(SSCParser.SuperStructInterfaceContext ctx) {
         if (def != WhereDefined.NOT_YET_DEFINED) {
-            return false;
+            throw new UnsupportedOperationException("Superstruct is already defined");
         }
 
         def = WhereDefined.INTERFACE;
-        return true;
+        addDefinitionContext(ctx);
     }
 
-    public void setDefinedInDefinition() {
+    public void setDefinedInDefinition(SSCParser.SuperStructSpecifierContext ctx) {
         if (def != WhereDefined.NOT_YET_DEFINED) {
             throw new UnsupportedOperationException("Superstruct is already defined");
         }
 
         def = WhereDefined.DEFINITION;
+        addDefinitionContext(ctx);
     }
 
     protected void setWhereDefined(WhereDefined whereDefined) {
         def = whereDefined;
+    }
+
+    public void addDefinitionContext(ParserRuleContext definitionContext) {
+        definitionContexts.add(definitionContext);
+    }
+
+    public List<ParserRuleContext> definitionContexts() {
+        return List.copyOf(definitionContexts);
     }
 
 

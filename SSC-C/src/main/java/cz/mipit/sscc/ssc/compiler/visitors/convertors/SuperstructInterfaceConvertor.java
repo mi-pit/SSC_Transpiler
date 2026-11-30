@@ -77,12 +77,13 @@ public class SuperstructInterfaceConvertor extends Convertor<SSCParser.SuperStru
                 .map(SSCCUtil::simpleDeclarationIsFunction)
                 .anyMatch(Util::not)) {
             if (interfaceOf.isComplete()) {
-                throw dispatcher.getSSCLanguageException(
-                        "Layout of superstruct '" + interfaceOf.name() + "' is already defined", ctx
+                throw dispatcher.getSSCCallbackException(
+                        "Layout of superstruct '" + interfaceOf.name() + "' is already defined",
+                        ctx,
+                        interfaceOf.definitionContexts().getFirst()
                 );
             }
-            if (!interfaceOf.setDefinedInInterface())
-                throw new AssertionError("struct is already defined");
+            interfaceOf.setDefinedInInterface(ctx);
         }
 
         for (final SSCParser.SuperStructInterfaceMemberContext memberCtx : ctx.superStructInterfaceMember()) {

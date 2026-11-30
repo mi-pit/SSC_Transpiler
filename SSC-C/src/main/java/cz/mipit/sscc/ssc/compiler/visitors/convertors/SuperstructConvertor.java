@@ -42,9 +42,10 @@ public class SuperstructConvertor extends Convertor<SSCParser.SuperStructSpecifi
 
         for (SSCParser.SuperStructMemberContext memberCtx : ctx.superStructBody().superStructMember()) {
             if (memberCtx.declaration() != null && superStruct.isDefined()) {
-                throw dispatcher.getSSCLanguageException(
-                        "Expected function definition",
-                        memberCtx
+                throw dispatcher.getSSCCallbackException(
+                        "Fields of superstruct '" + superStruct.prettyName() + "' are already defined ",
+                        memberCtx,
+                        superStruct.definitionContexts().getFirst()
                 );
             }
 
@@ -64,7 +65,7 @@ public class SuperstructConvertor extends Convertor<SSCParser.SuperStructSpecifi
         if (superStruct.isDefined()) {
             structDefinition = "";
         } else {
-            superStruct.setDefinedInDefinition();
+            superStruct.setDefinedInDefinition(ctx);
             structDefinition = superStruct.emitStructDefinition();
         }
 
