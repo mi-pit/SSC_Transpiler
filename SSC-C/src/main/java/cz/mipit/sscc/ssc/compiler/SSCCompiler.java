@@ -37,18 +37,18 @@ public final class SSCCompiler {
     static {
         final String sscLibHomeEnv = System.getenv("SSCLIB_HOME");
         if (sscLibHomeEnv == null) {
-            Logger.errExit(ExitValue.LIBRARY_NOT_FOUND, "SSCLIB_HOME not set");
+            throw Logger.errExit(ExitValue.LIBRARY_NOT_FOUND, "SSCLIB_HOME not set");
         }
 
         assert sscLibHomeEnv != null;
         final Path asPath = Path.of(sscLibHomeEnv);
 
         if (!Files.exists(asPath)) {
-            Logger.errExit(ExitValue.LIBRARY_NOT_FOUND, "file doesn't exist: " + sscLibHomeEnv);
+            throw Logger.errExit(ExitValue.LIBRARY_NOT_FOUND, "file doesn't exist: " + sscLibHomeEnv);
         }
 
         if (!Files.isDirectory(asPath)) {
-            Logger.errExit(ExitValue.LIBRARY_NOT_FOUND, "not a directory: " + sscLibHomeEnv);
+            throw Logger.errExit(ExitValue.LIBRARY_NOT_FOUND, "not a directory: " + sscLibHomeEnv);
         }
 
         assert asPath != null;

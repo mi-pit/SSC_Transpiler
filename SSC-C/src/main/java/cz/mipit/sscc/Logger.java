@@ -28,14 +28,14 @@ public final class Logger {
     }
 
 
-    public static void errExit(final ExitValue exitCode, String fmt, Object... args) {
+    public static Exit.Void errExit(final ExitValue exitCode, String fmt, Object... args) {
         errReturn(exitCode, fmt, args);
         errReturn(exitCode, "Exiting with code %d", exitCode.ordinal());
-        throw Exit.withCode(exitCode);
+        return Exit.withCode(exitCode);
     }
 
-    public static void errExit(final ExitValue exitCode, String message) {
-        errExit(exitCode, "%s", message);
+    public static Exit.Void errExit(final ExitValue exitCode, String message) {
+        return errExit(exitCode, "%s", message);
     }
 
     public static void warn(final String message, final Object... args) {
