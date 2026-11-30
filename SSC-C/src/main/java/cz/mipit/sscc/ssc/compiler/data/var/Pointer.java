@@ -131,6 +131,10 @@ public class Pointer {
             final VisitorDispatcher dispatcher,
             final SSCParser.AbstractDeclaratorContext abstractDeclarator
     ) {
+        if (abstractDeclarator == null || abstractDeclarator.pointer() == null) {
+            return Pointer.none();
+        }
+
         return fromPointerCtxLs(dispatcher, ListBuilder.with(abstractDeclarator.pointer()));
     }
 
