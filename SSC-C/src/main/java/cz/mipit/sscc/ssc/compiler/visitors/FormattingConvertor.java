@@ -104,8 +104,9 @@ public class FormattingConvertor extends BaseConvertorVisitor {
     }
 
     private String visitChildrenSimple(RuleNode node) {
-        final StringBuilder appendix = new StringBuilder();
-        for (int i = 0; i < node.getChildCount(); i++) {
+        final int childCount = node.getChildCount();
+        final List<String> childrenAsStrings = new ArrayList<>(childCount);
+        for (int i = 0; i < childCount; i++) {
             final ParseTree child = node.getChild(i);
 
             final String childText;
@@ -116,14 +117,10 @@ public class FormattingConvertor extends BaseConvertorVisitor {
                 continue;
             }
 
-            if (!appendix.isEmpty() &&
-                !Character.isWhitespace(appendix.charAt(appendix.length() - 1))) {
-                appendix.append(" ");
-            }
-            appendix.append(childText);
+            childrenAsStrings.add(childText);
         }
 
-        return appendix.toString();
+        return String.join(" ", childrenAsStrings);
     }
 
 
@@ -473,7 +470,8 @@ public class FormattingConvertor extends BaseConvertorVisitor {
             final ParseTree child = ctx.children.get(i);
             final boolean isLast = i == (ctx.children.size() - 1);
 
-            builder.append(visit(child).expression());
+            final String decl = visit(child).expression();
+            builder.append(decl);
 
             if (!(child instanceof SSCParser.PointerContext) && !isLast) {
                 builder.append(" ");
@@ -557,40 +555,15 @@ public class FormattingConvertor extends BaseConvertorVisitor {
             fst = visit(ctx.gnuAttribute()).expression();
             lastChild = 1;
         }
-        final StringBuilder builder = new StringBuilder();
-        builder.append(fst);
+        final StringJoiner builder = new StringJoiner(" ");
+        builder.add(fst);
 
         for (int i = lastChild; i < ctx.children.size(); i++) {
             final ParseTree child = ctx.children.get(i);
-            if (child instanceof TerminalNode t) {
-                if (
-                        (t.getSymbol().getType() == SSCParser.RightBracket)
-                        || (t.getSymbol().getType() == SSCParser.RightParen
-                            && parameterTypeListIsNotEmpty((SSCParser.ParameterTypeListContext) ctx.children.get(i - 1)))
-                ) {
-                    builder.append(" ");
-                }
-            }
-
-            builder.append(visit(child).expression());
-
-            if (child instanceof TerminalNode t) {
-                if (
-                        (t.getSymbol().getType() == SSCParser.LeftBracket)
-                        || (t.getSymbol().getType() == SSCParser.LeftParen
-                            && parameterTypeListIsNotEmpty((SSCParser.ParameterTypeListContext) ctx.children.get(i + 1)))
-                ) {
-                    builder.append(" ");
-                }
-            }
+            builder.add(visit(child).expression());
         }
 
         return TypedExpression.nonSuperstruct(builder.toString());
-    }
-
-    private static boolean parameterTypeListIsNotEmpty(SSCParser.ParameterTypeListContext ctx) {
-        final List<SSCParser.ParameterDeclarationContext> paramsDecls = ctx.parameterList().parameterDeclaration();
-        return paramsDecls.size() > 1 || paramsDecls.getFirst().declarationSpecifiers() != null;
     }
 
     @Override
