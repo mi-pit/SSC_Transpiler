@@ -27,6 +27,7 @@ import cz.mipit.sscc.ssc.compiler.visitors.convertors.TemplateDefinitionConverto
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.TemplateDispatchConvertor;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.TernaryOperatorConvertor;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.TypeSpecifierConvertor;
+import cz.mipit.sscc.util.Dumpable;
 import cz.mipit.sscc.util.SSCCUtil;
 import cz.mipit.sscc.util.VisitorInput;
 import cz.mipit.sscc.util.annotations.Nullable;

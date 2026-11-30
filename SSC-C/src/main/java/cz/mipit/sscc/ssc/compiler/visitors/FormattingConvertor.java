@@ -341,7 +341,6 @@ public class FormattingConvertor extends BaseConvertorVisitor {
         SSCSpecifier prevSpecifier = null;
         final List<String> res = new ArrayList<>();
         for (final SSCParser.SimpleDeclarationContext fnHeader : functionHeaderContexts) {
-
             final SSCSpecifier curr = SSCSpecifier.from(fnHeader);
             if (prevSpecifier != null && curr != prevSpecifier) {
                 res.add("\n");

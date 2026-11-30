@@ -7,6 +7,7 @@ import cz.mipit.sscc.ssc.compiler.data.tmpl.Template;
 import cz.mipit.sscc.ssc.compiler.data.var.LambdaVariable;
 import cz.mipit.sscc.ssc.compiler.data.var.SuperstructVariable;
 import cz.mipit.sscc.ssc.compiler.data.var.Typedef;
+import cz.mipit.sscc.util.Disableable;
 import cz.mipit.sscc.util.SSCCUtil;
 import org.antlr.v4.runtime.tree.ParseTree;
 

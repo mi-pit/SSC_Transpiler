@@ -1,4 +1,4 @@
-package cz.mipit.sscc.ssc.compiler.visitors;
+package cz.mipit.sscc.util;
 
 import java.util.ArrayList;
 import java.util.List;

@@ -1,4 +1,4 @@
-package cz.mipit.sscc.ssc.compiler.visitors;
+package cz.mipit.sscc.util;
 
 public final class Disableable<T> {
     private boolean enabled;
