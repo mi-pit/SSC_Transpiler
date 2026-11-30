@@ -91,45 +91,42 @@ public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpre
         }
         final SuperStruct superstruct = optCurrentSS.get();
 
-        String result = null;
-        boolean finished = false;
         final TerminalNode ident = designator.Identifier();
         final String identText = dispatcher.visit(ident).expression();
 
         Objects.requireNonNull(identText);
         assert SSCCUtil.Text.verifyStringCanBeIdentifier(identText).isEmpty();
 
-        SuperstructMethod method = null;
-        if (designator.LeftParen() != null) {
+        final String qualifiedName;
+        final SuperstructMethod method;
+
+        /* private String getQualifiedNameFromDotDesignator */
+        {
             final Optional<SuperstructMethod> optMethod = superstruct.findMethod(identText);
-            if (optMethod.isPresent()) {
+            if (designator.LeftParen() != null && optMethod.isPresent()) {
                 method = optMethod.get();
-                final String unqualifiedName = method.name();
+                qualifiedName = superstruct.qualifyName(method.name());
+                // if not method, could still be field
+            } else {
+                if (superstruct.findField(identText).isEmpty()) {
+                    throw dispatcher.getSSCLanguageException(
+                            "Superstruct '" + superstruct.prettyName() + "' has no member called \"" + identText + "\"",
+                            designator
+                    );
+                }
 
-                result = superstruct.qualifyName(unqualifiedName);
-                finished = true;
+                final Optional<SuperstructVariable> optSSVar = dispatcher.state.getSuperstructVariable("this");
+                assert optSSVar.isPresent();
+
+                final boolean isCopy = optSSVar.get().getPointers().isEmpty();
+
+                final String thisAccessor = isCopy ? "." : "->";
+
+                qualifiedName = "this" + thisAccessor + identText;
+                method = null;
             }
-            // if not method, could still be field
-        }
-        if (!finished) {
-            if (superstruct.findField(identText).isEmpty()) {
-                throw dispatcher.getSSCLanguageException(
-                        "Superstruct '" + superstruct.prettyName() + "' has no field called \"" + identText + "\"",
-                        designator
-                );
-            }
-
-            final Optional<SuperstructVariable> optSSVar = dispatcher.state.getSuperstructVariable("this");
-            assert optSSVar.isPresent();
-            final SuperstructVariable ssVar = optSSVar.get();
-
-            final boolean isCopy = ssVar.getPointers().isEmpty();
-
-            final String thisAccessor = isCopy ? "." : "->";
-            result = "this" + thisAccessor + identText;
         }
 
-        final String qualifiedName = result;
         final String params = getCallParameters(designator, method);
         Main.logger.printDebug(() -> "From '" + dispatcher.getCurrentFunctionName().pretty() + "';\n" +
                                      "    " + dispatcher.state.getCurrentFunctionSSCData() + "\n" +
@@ -145,44 +142,6 @@ public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpre
 //                    .map(f -> f.getType...);
 
         return TypedExpression.maybeSuperstruct(wholeExpression, v);
-    }
-
-    private String getQualifiedNameFromDotDesignator(
-            final SSCParser.SelfReferenceMemberAccessContext designator,
-            final SuperStruct superstruct
-    ) {
-        final TerminalNode ident = designator.Identifier();
-        final String identText = dispatcher.visit(ident).expression();
-
-        Objects.requireNonNull(identText);
-        assert SSCCUtil.Text.verifyStringCanBeIdentifier(identText).isEmpty();
-
-        if (designator.LeftParen() != null) {
-            final Optional<SuperstructMethod> optMethod = superstruct.findMethod(identText);
-            if (optMethod.isPresent()) {
-                final SuperstructMethod method = optMethod.get();
-                final String unqualifiedName = method.name();
-
-                return superstruct.qualifyName(unqualifiedName);
-            }
-            // if not method, could still be field
-        }
-
-        if (superstruct.findField(identText).isEmpty()) {
-            throw dispatcher.getSSCLanguageException(
-                    "Superstruct '" + superstruct.prettyName() + "' has no field called \"" + identText + "\"",
-                    designator
-            );
-        }
-
-        final Optional<SuperstructVariable> optSSVar = dispatcher.state.getSuperstructVariable("this");
-        assert optSSVar.isPresent();
-        final SuperstructVariable ssVar = optSSVar.get();
-
-        final boolean isCopy = ssVar.getPointers().isEmpty();
-
-        final String thisAccessor = isCopy ? "." : "->";
-        return "this" + thisAccessor + identText;
     }
 
     private String getCallParameters(
