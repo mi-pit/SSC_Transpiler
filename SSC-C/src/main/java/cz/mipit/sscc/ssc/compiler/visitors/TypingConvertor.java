@@ -12,6 +12,7 @@ import org.antlr.v4.runtime.Token;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
+import java.util.Objects;
 import java.util.Optional;
 import java.util.StringJoiner;
 
@@ -278,15 +279,23 @@ public class TypingConvertor extends FormattingConvertor {
     //    : assignmentExpression (',' assignmentExpression)*
     @Override
     public TypedExpression visitExpression(SSCParser.ExpressionContext ctx) {
-        if (ctx.assignmentExpression().size() == 1) {
-            return super.visitExpression(ctx);
+        final StringJoiner joiner = new StringJoiner(", ");
+
+        // this is done as an assertion
+        @SuppressWarnings("OptionalAssignedToNull")
+        Optional<SuperstructVariable> typeOfLastExpr = null;
+
+        for (final SSCParser.AssignmentExpressionContext ass : ctx.assignmentExpression()) {
+            final TypedExpression assEx = super.visitAssignmentExpression(ass);
+            joiner.add(assEx.expression());
+            if (ass == ctx.assignmentExpression().getLast()) {
+                typeOfLastExpr = assEx.superstructVariable();
+            }
         }
 
-        final TypedExpression last = visit(ctx.assignmentExpression().getLast());
-
         return TypedExpression.maybeSuperstruct(
-                super.visitExpression(ctx).expression(),
-                last.superstructVariable()
+                joiner.toString(),
+                Objects.requireNonNull(typeOfLastExpr)
         );
     }
 
