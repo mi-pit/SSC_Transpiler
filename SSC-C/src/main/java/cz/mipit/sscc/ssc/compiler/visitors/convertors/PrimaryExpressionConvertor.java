@@ -52,7 +52,7 @@ public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpre
             return convertDoubleColon(ctx);
         }
         if (ctx.selfReferenceMemberAccess() != null) {
-            return convertDot(ctx);
+            return convertDotDesignator(ctx);
         }
 
         {
@@ -79,7 +79,7 @@ public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpre
     }
 
 
-    private TypedExpression convertDot(SSCParser.PrimaryExpressionContext ctx) {
+    private TypedExpression convertDotDesignator(SSCParser.PrimaryExpressionContext ctx) {
         final SSCParser.SelfReferenceMemberAccessContext designator = ctx.selfReferenceMemberAccess();
         assert (designator.LeftParen() == null) == (designator.RightParen() == null);
 
@@ -93,6 +93,10 @@ public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpre
 
         final String qualifiedName = getQualifiedNameFromDotDesignator(designator, superstruct);
         final String params = getCallParameters(designator);
+        Main.logger.printDebug(() -> "From '" + dispatcher.getCurrentFunctionName().pretty() + "';\n" +
+                                     "    " + dispatcher.state.getCurrentFunctionSSCData() + "\n" +
+                                     "calling '" + qualifiedName + "';\n" +
+                                     "params='" + params + "'\n");
 
         final String wholeExpression = qualifiedName + params;
 
@@ -147,10 +151,23 @@ public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpre
         final String callParams;
         if (designator.LeftParen() != null) {
             final SSCParser.ArgumentExpressionListContext argsCtx = designator.argumentExpressionList();
-            final String _args = argsCtx != null
-                    ? " this, " + dispatcher.visit(argsCtx).expression() + " "
-                    : " this ";
-            callParams = "(" + _args + ")";
+
+            final Optional<SuperstructVariable> thisVariable = dispatcher.state.getSuperstructVariable("this");
+            if (thisVariable.isEmpty()) {
+                throw dispatcher.getSSCLanguageException(
+                        "No variable called \"this\" in superstruct method",
+                        designator
+                );
+            }
+            final String _this = thisVariable.get().getPointers().isEmpty()
+                    ? "&this"
+                    : "this";
+
+            final String allArgs = argsCtx != null
+                    ? _this + ", " + dispatcher.visit(argsCtx).expression()
+                    : _this;
+
+            callParams = "( " + allArgs + " )";
         } else {
             callParams = "";
         }
