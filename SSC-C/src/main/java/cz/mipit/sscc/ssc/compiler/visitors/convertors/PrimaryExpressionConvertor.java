@@ -5,6 +5,7 @@ import cz.mipit.sscc.Main;
 import cz.mipit.sscc.ssc.compiler.data.ss.Field;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperstructMethod;
+import cz.mipit.sscc.ssc.compiler.data.var.Pointer;
 import cz.mipit.sscc.ssc.compiler.data.var.SuperstructVariable;
 import cz.mipit.sscc.ssc.compiler.visitors.TypedExpression;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
@@ -18,6 +19,10 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpressionContext> {
+
+    private static final String DYNSTR_CLASSNAME = "String";
+    private static final String STRVIEW_CLASSNAME = "StrView";
+
     public PrimaryExpressionConvertor(VisitorDispatcher dispatcher) {
         super(dispatcher, SSCParser.PrimaryExpressionContext.class);
     }
@@ -55,6 +60,9 @@ public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpre
         if (ctx.selfReferenceMemberAccess() != null) {
             return convertDotDesignator(ctx);
         }
+        if (ctx.PrefixedStringLiteral() != null) {
+            return convertStringLiteral(ctx);
+        }
 
         {
             final TerminalNode identifier = ctx.Identifier();
@@ -77,6 +85,63 @@ public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpre
         }
 
         return dispatcher.visitSuper(ctx);
+    }
+
+    private TypedExpression convertStringLiteral(SSCParser.PrimaryExpressionContext ctx) {
+        final TerminalNode stringLiteralNode = ctx.PrefixedStringLiteral();
+
+        final String stringLiteralRaw = dispatcher.visit(stringLiteralNode).expression();
+
+        final int idxOfStringStart = stringLiteralRaw.indexOf('"');
+        assert idxOfStringStart == 1; // for now at least
+        final String stringType = stringLiteralRaw.substring(0, idxOfStringStart);
+        final String stringLiteral = stringLiteralRaw.substring(idxOfStringStart);
+
+        final String classname;
+        if ("d".equals(stringType))
+            classname = DYNSTR_CLASSNAME;
+        else if ("v".equals(stringType))
+            classname = STRVIEW_CLASSNAME;
+        else
+            throw new UnsupportedOperationException();
+
+        final SuperStruct ss = dispatcher.state.getSuperstruct(classname);
+        if (ss == null) {
+            throw dispatcher.getSSCLanguageException(
+                    "Cannot use the '" + classname + "' superstruct without including its header",
+                    ctx
+            );
+        }
+
+        final Optional<SuperstructMethod> optMethod = ss.findMethod("_from_literal");
+        if (optMethod.isEmpty()) {
+            throw dispatcher.getSSCLanguageException(
+                    "[INTERNAL] ssclib's string superstruct '" + classname + "' has no constructor",
+                    ctx
+            );
+        }
+        final SuperstructMethod method = optMethod.get();
+
+        assert method.metadata().isPrivate();
+        assert method.metadata().isMeta();
+
+        final String qualifiedMethodName = ss.qualifyName(method.name());
+
+        final String methodCall = String.format(
+                "%s( sizeof( %s ) - 1, %s /* from prefixed string literal */ )",
+                qualifiedMethodName,
+                stringLiteral,
+                stringLiteral
+        );
+
+        return TypedExpression.superstruct(
+                methodCall,
+                new SuperstructVariable(
+                        ss,
+                        Pointer.none(),
+                        null
+                )
+        );
     }
 
 

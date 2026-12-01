@@ -761,6 +761,15 @@ StringLiteral
     : EncodingPrefix? '"' SCharSequence? '"' ([ \n\r\t]+ EncodingPrefix? '"' SCharSequence? '"')*
     ;
 
+PrefixedStringLiteral
+    : SSCStringPrefix? '"' SCharSequence? '"' ([ \n\r\t]+ EncodingPrefix? '"' SCharSequence? '"')*
+    ;
+
+fragment SSCStringPrefix
+    : 'd' // dynamic
+    | 'v' // string view
+    ;
+
 fragment EncodingPrefix
     : 'u8'
     | 'u'

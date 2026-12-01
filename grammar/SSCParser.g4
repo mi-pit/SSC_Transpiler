@@ -133,6 +133,7 @@ primaryExpression
     | Identifier {this.LookupSymbol();}
     | constant
     | StringLiteral+
+    | PrefixedStringLiteral
     | '(' expression ')'
     | genericSelection
     | lambdaFunction // SSC: lambda definition as primary expression

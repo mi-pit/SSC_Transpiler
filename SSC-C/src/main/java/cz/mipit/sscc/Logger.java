@@ -113,7 +113,7 @@ public final class Logger {
             System.err.print("Unexpected exception caught: ");
         }
 
-        if (isUnexpected || options.verbose() || options.debug()) {
+        if (isUnexpected || options.debug()) {
             e.printStackTrace(System.err);
             return;
         }
