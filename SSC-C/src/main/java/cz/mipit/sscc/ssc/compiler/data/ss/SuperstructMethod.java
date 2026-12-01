@@ -26,7 +26,7 @@ public class SuperstructMethod {
     private final ParserRuleContext context;
 
 
-    SuperstructMethod(
+    protected SuperstructMethod(
             FunctionSSCData metadata,
             String name,
             String header,

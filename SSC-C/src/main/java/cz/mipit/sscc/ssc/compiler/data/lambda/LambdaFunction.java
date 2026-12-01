@@ -99,8 +99,8 @@ public final class LambdaFunction {
             final boolean capturesMayBeUnused
     ) {
         for (final LambdaVariable variable : captures) {
-            final String staticCaptureIdent = SSCCUtil.createNameWithID("__ssc_lmbd_cap", surroundingFunctionName)
-                                              + "_" + variable.getIdentifier();
+            final String staticCaptureIdent = SSCCUtil.createNameWithID("__ssc_lmbd_capture", surroundingFunctionName)
+                                              + "__" + variable.getIdentifier();
 
             final String staticVariable = variable.getDeclarationForLambda(
                     true,

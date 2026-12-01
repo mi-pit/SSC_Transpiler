@@ -6,6 +6,8 @@ import cz.mipit.sscc.ssc.compiler.data.FunctionSSCData;
 import cz.mipit.sscc.ssc.compiler.data.ss.Field;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperstructMethod;
+import cz.mipit.sscc.ssc.compiler.data.var.Pointer;
+import cz.mipit.sscc.ssc.compiler.data.var.SuperstructVariable;
 import cz.mipit.sscc.ssc.compiler.visitors.TypedExpression;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.util.SSCCUtil;
@@ -13,8 +15,10 @@ import cz.mipit.sscc.util.Util;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.StringJoiner;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -109,19 +113,33 @@ public class SuperstructInterfaceConvertor extends Convertor<SSCParser.SuperStru
                 continue;
             }
 
+            final SSCParser.DeclarationSpecifiersContext declSpecs = simpleDecl.declarationSpecifiers();
             final boolean isPrivate = SSCCUtil.declarationSpecifiersContain(
-                    simpleDecl.declarationSpecifiers().declarationSpecifier(),
+                    declSpecs.declarationSpecifier(),
                     SSCParser.SuperstructMemberDeclarationSpecifierContext::Private
             );
 
-            final String declSpecs = dispatcher.visit(simpleDecl.declarationSpecifiers()).expression();
+            final String declSpecsStr = dispatcher.visit(declSpecs).expression();
 
             final SSCParser.DeclaratorContext declaratorCtx = simpleDecl.declarator();
             final String declarator = dispatcher.visit(declaratorCtx).expression();
             final String identifier = dispatcher.visit(SSCCUtil.getIdentifierFromDeclarator(declaratorCtx)).expression();
 
+            final SuperstructVariable ssVar = getSuperstructVariableFromDeclaration(
+                    dispatcher,
+                    declSpecs,
+                    declaratorCtx,
+                    identifier
+            );
+
             interfaceOf.addField(
-                    new Field(isPrivate, declSpecs, declarator, identifier)
+                    new Field(
+                            isPrivate,
+                            declSpecsStr,
+                            declarator,
+                            identifier,
+                            ssVar
+                    )
             );
         }
 
@@ -137,6 +155,34 @@ public class SuperstructInterfaceConvertor extends Convertor<SSCParser.SuperStru
         dispatcher.state.inAnInterface = false;
 
         return TypedExpression.nonSuperstruct(externalDeclarationsJoiner.toString());
+    }
+
+    public static SuperstructVariable getSuperstructVariableFromDeclaration(
+            VisitorDispatcher dispatcher,
+            SSCParser.DeclarationSpecifiersContext declSpecs,
+            SSCParser.DeclaratorContext declaratorCtx,
+            String identifier
+    ) {
+        final List<SuperstructVariable> ssVarList = declSpecs.declarationSpecifier()
+                .stream()
+                .map(SSCParser.DeclarationSpecifierContext::typeSpecifier)
+                .filter(Objects::nonNull)
+                .map(ts -> SSCCUtil.superstructNameFromTypeSpecifier(dispatcher, ts))
+                .filter(Optional::isPresent)
+                .map(Optional::get)
+                .map(dispatcher.state::getSuperstruct)
+                .filter(Objects::nonNull)
+                .map(ss -> new SuperstructVariable(
+                        ss,
+                        Pointer.fromDeclarator(dispatcher, declaratorCtx),
+                        identifier
+                ))
+                .toList();
+
+        if (ssVarList.size() > 1)
+            throw new AssertionError(dispatcher.getLiteral(declSpecs) + " " + dispatcher.getLiteral(declaratorCtx));
+
+        return ssVarList.isEmpty() ? null : ssVarList.getFirst();
     }
 
     private String visitHeader(

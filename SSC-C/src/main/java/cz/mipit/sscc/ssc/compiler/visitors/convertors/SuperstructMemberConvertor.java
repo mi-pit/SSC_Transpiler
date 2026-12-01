@@ -5,6 +5,7 @@ import cz.mipit.sscc.ssc.compiler.data.FunctionSSCData;
 import cz.mipit.sscc.ssc.compiler.data.ss.Field;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperstructMethod;
+import cz.mipit.sscc.ssc.compiler.data.var.SuperstructVariable;
 import cz.mipit.sscc.ssc.compiler.visitors.TypedExpression;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.util.SSCCUtil;
@@ -88,8 +89,9 @@ public class SuperstructMemberConvertor extends Convertor<SSCParser.SuperStructM
         }
 
         // declarationSpecifiers initDeclaratorList? ';'
+        final SSCParser.DeclarationSpecifiersContext declSpecs = declarationCtx.declarationSpecifiers();
         final boolean isPrivate = SSCCUtil.declarationSpecifiersContain(
-                declarationCtx.declarationSpecifiers().declarationSpecifier(),
+                declSpecs.declarationSpecifier(),
                 SSCParser.SuperstructMemberDeclarationSpecifierContext::Private
         );
 
@@ -99,14 +101,27 @@ public class SuperstructMemberConvertor extends Convertor<SSCParser.SuperStructM
             );
         }
 
-        final String declarationSpecifiers = dispatcher.visit(declarationCtx.declarationSpecifiers()).expression();
+        final String declarationSpecifiers = dispatcher.visit(declSpecs).expression();
 
         // initDeclarator (',' initDeclarator)*
         for (SSCParser.InitDeclaratorContext initDeclaratorCtx : declarationCtx.initDeclaratorList().initDeclarator()) {
-            final String declarator = dispatcher.visit(initDeclaratorCtx.declarator()).expression();
-            final String ident = dispatcher.visit(SSCCUtil.getIdentifierFromDeclarator(initDeclaratorCtx.declarator())).expression();
+            final SSCParser.DeclaratorContext declaratorCtx = initDeclaratorCtx.declarator();
+            final String declarator = dispatcher.visit(declaratorCtx).expression();
+            final String ident = dispatcher.visit(SSCCUtil.getIdentifierFromDeclarator(declaratorCtx)).expression();
+            final SuperstructVariable ssVar = SuperstructInterfaceConvertor.getSuperstructVariableFromDeclaration(
+                    dispatcher,
+                    declSpecs,
+                    declaratorCtx,
+                    ident
+            );
             superstruct.addField(
-                    new Field(isPrivate, declarationSpecifiers, declarator, ident)
+                    new Field(
+                            isPrivate,
+                            declarationSpecifiers,
+                            declarator,
+                            ident,
+                            ssVar
+                    )
             );
         }
     }

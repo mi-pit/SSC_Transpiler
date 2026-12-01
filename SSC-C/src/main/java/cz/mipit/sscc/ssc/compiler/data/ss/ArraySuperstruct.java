@@ -67,6 +67,18 @@ public class ArraySuperstruct extends SuperStruct {
         setWhereDefined(WhereDefined.BUILT_IN);
         assert isDefined();
 
+        final String typeSSName;
+        if (type.startsWith("struct ")) {
+            typeSSName = type.substring("struct ".length());
+        } else {
+            typeSSName = type;
+        }
+
+        final SuperStruct optSS = dispatcher.state.getSuperstruct(typeSSName);
+        final SuperstructVariable ssVar = optSS == null
+                ? null
+                : new SuperstructVariable(optSS, Pointer.none(), null);
+
         final String selfRefParamDeclaration = emitStructSpecifier() + " *_arr";
         final SuperstructMethod destructorMethod = createDestructorMethod(
                 selfRefParamDeclaration
@@ -78,7 +90,8 @@ public class ArraySuperstruct extends SuperStruct {
                 true,
                 type,
                 "*" + ITEMS_FIELD_NAME,
-                ITEMS_FIELD_NAME
+                ITEMS_FIELD_NAME,
+                null
         );
         addField(items);
 
@@ -86,14 +99,16 @@ public class ArraySuperstruct extends SuperStruct {
                 false,
                 "size_t",
                 LEN_FIELD_NAME,
-                LEN_FIELD_NAME
+                LEN_FIELD_NAME,
+                null
         );
         addField(len);
 
         final SuperstructMethod indexer = createIndexerMethod(
                 type,
                 dispatcher,
-                selfRefParamDeclaration
+                selfRefParamDeclaration,
+                ssVar
         );
         defineMethod(indexer);
 
@@ -179,7 +194,8 @@ public class ArraySuperstruct extends SuperStruct {
     private SuperstructMethod createIndexerMethod(
             String typeName,
             VisitorDispatcher dispatcher,
-            String selfRefParamDeclaration
+            String selfRefParamDeclaration,
+            SuperstructVariable ssVar
     ) {
         final String indexerHeader =
                 METHOD_ATTRIBUTES + " " + typeName + " *" + qualifyName(INDEXER_METHOD_NAME)
@@ -219,17 +235,7 @@ public class ArraySuperstruct extends SuperStruct {
                         """,
                 indexOOBErrorMessageCall
         );
-        final String typeSSName;
-        if (typeName.startsWith("struct ")) {
-            typeSSName = typeName.substring("struct ".length());
-        } else {
-            typeSSName = typeName;
-        }
 
-        final SuperStruct optSS = dispatcher.state.getSuperstruct(typeSSName);
-        final SuperstructVariable ssVar = optSS == null
-                ? null
-                : new SuperstructVariable(optSS, Pointer.none(), null);
         final SuperstructMethod indexer = new SuperstructMethod(
                 INDEXER_METADATA,
                 INDEXER_METHOD_NAME,

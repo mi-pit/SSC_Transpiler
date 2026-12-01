@@ -2,6 +2,7 @@ package cz.mipit.sscc.ssc.compiler.visitors.convertors;
 
 import antlr.ssc.SSCParser;
 import cz.mipit.sscc.Main;
+import cz.mipit.sscc.ssc.compiler.data.ss.Field;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperstructMethod;
 import cz.mipit.sscc.ssc.compiler.data.var.SuperstructVariable;
@@ -135,11 +136,9 @@ public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpre
 
         final String wholeExpression = qualifiedName + params;
 
-        final Optional<SuperstructVariable> v = Optional.empty();
-        // todo:
-//                superstruct
-//                    .findField(identText)
-//                    .map(f -> f.getType...);
+        final Optional<SuperstructVariable> v = superstruct
+                .findField(identText)
+                .flatMap(Field::getSuperstructVariable);
 
         return TypedExpression.maybeSuperstruct(wholeExpression, v);
     }

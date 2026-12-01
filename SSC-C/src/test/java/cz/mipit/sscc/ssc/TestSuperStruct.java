@@ -24,7 +24,8 @@ public class TestSuperStruct {
                         true,
                         "int",
                         "num",
-                        "num"
+                        "num",
+                        null
                 )
         );
 
