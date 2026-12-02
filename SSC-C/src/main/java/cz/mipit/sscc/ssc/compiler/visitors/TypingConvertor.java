@@ -2,7 +2,7 @@ package cz.mipit.sscc.ssc.compiler.visitors;
 
 import antlr.ssc.SSCParser;
 import cz.mipit.sscc.file.File;
-import cz.mipit.sscc.ssc.compiler.data.var.SuperstructVariable;
+import cz.mipit.sscc.ssc.compiler.data.var.SuperstructType;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.PostfixExpressionConvertor;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.PrimaryExpressionConvertor;
 import cz.mipit.sscc.util.SSCCUtil;
@@ -44,7 +44,7 @@ public class TypingConvertor extends FormattingConvertor {
     @Override
     public TypedExpression visitUnaryExpression(SSCParser.UnaryExpressionContext ctx) {
         int nDerefs = 0;
-        Optional<SuperstructVariable> optVar = Optional.empty();
+        Optional<SuperstructType> optVar = Optional.empty();
 
         final StringJoiner sj = new StringJoiner(" ");
         for (final ParseTree child : ctx.children) {
@@ -87,7 +87,7 @@ public class TypingConvertor extends FormattingConvertor {
 
         final int finalNDerefs = nDerefs;
 
-        final Optional<SuperstructVariable> type = optVar.map(ss -> {
+        final Optional<SuperstructType> type = optVar.map(ss -> {
             if (finalNDerefs < -1) {
                 throw getSSCLanguageException(
                         "Cannot take the address of immediate value",
@@ -128,7 +128,7 @@ public class TypingConvertor extends FormattingConvertor {
             return super.visitCastExpression(ctx);
         }
 
-        final Optional<SuperstructVariable> optVar = SSCCUtil.getSSVariableFromTypeName(
+        final Optional<SuperstructType> optVar = SSCCUtil.getSSVariableFromTypeName(
                 dispatcher,
                 ctx.typeName()
         );
@@ -252,9 +252,9 @@ public class TypingConvertor extends FormattingConvertor {
                                 %s for %s
                             \s       !=
                                 %s for %s""",
-                    unary.superstructVariable().map(SuperstructVariable::toString).orElse("[none]"),
+                    unary.superstructVariable().map(SuperstructType::toString).orElse("[none]"),
                     getLiteral(ctx.unaryExpression()),
-                    nextAssignment.superstructVariable().map(SuperstructVariable::toString).orElse("[none]"),
+                    nextAssignment.superstructVariable().map(SuperstructType::toString).orElse("[none]"),
                     getLiteral(ctx.assignmentExpression())
             );
             throw getSSCCallbackException(
@@ -283,7 +283,7 @@ public class TypingConvertor extends FormattingConvertor {
 
         // this is done as an assertion
         @SuppressWarnings("OptionalAssignedToNull")
-        Optional<SuperstructVariable> typeOfLastExpr = null;
+        Optional<SuperstructType> typeOfLastExpr = null;
 
         for (final SSCParser.AssignmentExpressionContext ass : ctx.assignmentExpression()) {
             final TypedExpression assEx = super.visitAssignmentExpression(ass);
@@ -313,7 +313,7 @@ public class TypingConvertor extends FormattingConvertor {
             throw new IllegalStateException();
         }
 
-        final Optional<SuperstructVariable> optVar;
+        final Optional<SuperstructType> optVar;
         if (ctx.children.getFirst() instanceof TerminalNode terminalNode) {
             // in case I ever decide to do all types
             optVar = switch (terminalNode.getSymbol().getType()) {

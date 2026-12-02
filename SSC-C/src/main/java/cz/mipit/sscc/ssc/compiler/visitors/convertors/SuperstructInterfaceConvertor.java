@@ -7,7 +7,7 @@ import cz.mipit.sscc.ssc.compiler.data.ss.Field;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperstructMethod;
 import cz.mipit.sscc.ssc.compiler.data.var.Pointer;
-import cz.mipit.sscc.ssc.compiler.data.var.SuperstructVariable;
+import cz.mipit.sscc.ssc.compiler.data.var.SuperstructType;
 import cz.mipit.sscc.ssc.compiler.visitors.TypedExpression;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.util.SSCCUtil;
@@ -125,7 +125,7 @@ public class SuperstructInterfaceConvertor extends Convertor<SSCParser.SuperStru
             final String declarator = dispatcher.visit(declaratorCtx).expression();
             final String identifier = dispatcher.visit(SSCCUtil.getIdentifierFromDeclarator(declaratorCtx)).expression();
 
-            final SuperstructVariable ssVar = getSuperstructVariableFromDeclaration(
+            final SuperstructType ssVar = getSuperstructVariableFromDeclaration(
                     dispatcher,
                     declSpecs,
                     declaratorCtx,
@@ -157,13 +157,13 @@ public class SuperstructInterfaceConvertor extends Convertor<SSCParser.SuperStru
         return TypedExpression.nonSuperstruct(externalDeclarationsJoiner.toString());
     }
 
-    public static SuperstructVariable getSuperstructVariableFromDeclaration(
+    public static SuperstructType getSuperstructVariableFromDeclaration(
             VisitorDispatcher dispatcher,
             SSCParser.DeclarationSpecifiersContext declSpecs,
             SSCParser.DeclaratorContext declaratorCtx,
             String identifier
     ) {
-        final List<SuperstructVariable> ssVarList = declSpecs.declarationSpecifier()
+        final List<SuperstructType> ssVarList = declSpecs.declarationSpecifier()
                 .stream()
                 .map(SSCParser.DeclarationSpecifierContext::typeSpecifier)
                 .filter(Objects::nonNull)
@@ -171,8 +171,9 @@ public class SuperstructInterfaceConvertor extends Convertor<SSCParser.SuperStru
                 .filter(Optional::isPresent)
                 .map(Optional::get)
                 .map(dispatcher.state::getSuperstruct)
-                .filter(Objects::nonNull)
-                .map(ss -> new SuperstructVariable(
+                .filter(Optional::isPresent)
+                .map(Optional::get)
+                .map(ss -> SuperstructType.variable(
                         ss,
                         Pointer.fromDeclarator(dispatcher, declaratorCtx),
                         identifier
@@ -216,9 +217,9 @@ public class SuperstructInterfaceConvertor extends Convertor<SSCParser.SuperStru
     }
 
     private SuperStruct getOrDefineSuperstruct(String ssName, SSCParser.SuperStructInterfaceContext ctx) {
-        final SuperStruct interfaceOf = dispatcher.state.getSuperstruct(ssName);
-        if (interfaceOf != null) {
-            return interfaceOf;
+        final Optional<SuperStruct> interfaceOf = dispatcher.state.getSuperstruct(ssName);
+        if (interfaceOf.isPresent()) {
+            return interfaceOf.get();
         }
 
         final SuperStruct newSS = new SuperStruct(

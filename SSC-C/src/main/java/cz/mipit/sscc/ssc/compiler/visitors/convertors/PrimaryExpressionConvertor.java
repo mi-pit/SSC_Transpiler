@@ -6,7 +6,7 @@ import cz.mipit.sscc.ssc.compiler.data.ss.Field;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperstructMethod;
 import cz.mipit.sscc.ssc.compiler.data.var.Pointer;
-import cz.mipit.sscc.ssc.compiler.data.var.SuperstructVariable;
+import cz.mipit.sscc.ssc.compiler.data.var.SuperstructType;
 import cz.mipit.sscc.ssc.compiler.visitors.TypedExpression;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.util.SSCCUtil;
@@ -68,7 +68,7 @@ public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpre
             final TerminalNode identifier = ctx.Identifier();
             if (identifier != null) {
                 final String identText = dispatcher.visit(identifier).expression();
-                final Optional<SuperstructVariable> optSSVar = dispatcher.state.getSuperstructVariable(identText);
+                final Optional<SuperstructType> optSSVar = dispatcher.state.getSuperstructVariable(identText);
                 return TypedExpression.maybeSuperstruct(identText, optSSVar);
             }
         }
@@ -105,13 +105,12 @@ public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpre
         else
             throw new UnsupportedOperationException();
 
-        final SuperStruct ss = dispatcher.state.getSuperstruct(classname);
-        if (ss == null) {
-            throw dispatcher.getSSCLanguageException(
-                    "Cannot use the '" + classname + "' superstruct without including its header",
-                    ctx
-            );
-        }
+        final SuperStruct ss = dispatcher.state
+                .getSuperstruct(classname)
+                .orElseThrow(() -> dispatcher.getSSCLanguageException(
+                        "Cannot use the '" + classname + "' superstruct without including its header",
+                        ctx
+                ));
 
         final Optional<SuperstructMethod> optMethod = ss.findMethod("_from_literal");
         if (optMethod.isEmpty()) {
@@ -136,7 +135,7 @@ public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpre
 
         return TypedExpression.superstruct(
                 methodCall,
-                new SuperstructVariable(
+                SuperstructType.variable(
                         ss,
                         Pointer.none(),
                         null
@@ -181,7 +180,7 @@ public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpre
                     );
                 }
 
-                final Optional<SuperstructVariable> optSSVar = dispatcher.state.getSuperstructVariable("this");
+                final Optional<SuperstructType> optSSVar = dispatcher.state.getSuperstructVariable("this");
                 assert optSSVar.isPresent();
 
                 final boolean isCopy = optSSVar.get().getPointers().isEmpty();
@@ -201,7 +200,7 @@ public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpre
 
         final String wholeExpression = qualifiedName + params;
 
-        final Optional<SuperstructVariable> v = superstruct
+        final Optional<SuperstructType> v = superstruct
                 .findField(identText)
                 .flatMap(Field::getSuperstructVariable);
 
@@ -220,14 +219,14 @@ public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpre
                 ? dispatcher.visit(argsCtx).expression()
                 : "";
 
-        final Optional<SuperstructVariable> optVar = dispatcher.state.getSuperstructVariable("this");
+        final Optional<SuperstructType> optVar = dispatcher.state.getSuperstructVariable("this");
         if (optVar.isEmpty()) {
             throw dispatcher.getSSCLanguageException(
                     "No variable called \"this\" in superstruct method",
                     ctx
             );
         }
-        final SuperstructVariable thisVar = optVar.get();
+        final SuperstructType thisVar = optVar.get();
 
         final boolean shouldTakeAddress;
         final boolean shouldDereference;
@@ -291,24 +290,25 @@ public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpre
         }
         final String superstructMethodName = dispatcher.visit(ctx.Identifier().getLast()).expression();
 
-        final SuperStruct superstruct = dispatcher.state.getSuperstruct(superstructName);
-        if (superstruct == null) {
-            Main.logger.printDebug(
-                    () -> "Superstruct '" + superstructName + "' not found. " +
-                          "Available superstructs: " + dispatcher.state.visibleSuperstructs()
-                                  .stream()
-                                  .map(SuperStruct::name)
-                                  .map(s -> "\"" + s + "\"")
-                                  .collect(Collectors.joining(", "))
-            );
-            throw dispatcher.getSSCLanguageException(
-                    "Could not find superstruct '" + superstructName + "'",
-                    firstChildCtx
-            );
-        }
+        final SuperStruct superstruct = dispatcher.state
+                .getSuperstruct(superstructName)
+                .orElseThrow(() -> {
+                    Main.logger.printDebug(
+                            () -> "Superstruct '" + superstructName + "' not found. " +
+                                  "Available superstructs: " + dispatcher.state.visibleSuperstructs()
+                                          .stream()
+                                          .map(SuperStruct::name)
+                                          .map(s -> "\"" + s + "\"")
+                                          .collect(Collectors.joining(", "))
+                    );
+                    return dispatcher.getSSCLanguageException(
+                            "Could not find superstruct '" + superstructName + "'",
+                            firstChildCtx
+                    );
+                });
 
         final String method = superstruct.qualifyName(superstructMethodName);
-        final Optional<SuperstructVariable> v = verifyStaticCallAndGetReturnType(
+        final Optional<SuperstructType> v = verifyStaticCallAndGetReturnType(
                 ctx,
                 superstruct,
                 superstructMethodName
@@ -317,7 +317,7 @@ public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpre
         return TypedExpression.maybeSuperstruct(method, v);
     }
 
-    private Optional<SuperstructVariable> verifyStaticCallAndGetReturnType(
+    private Optional<SuperstructType> verifyStaticCallAndGetReturnType(
             final ParserRuleContext ctx,
             final SuperStruct superstruct,
             final String methodName
@@ -347,6 +347,6 @@ public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpre
             }
         }
 
-        return method.returnType().map(SuperstructVariable::toFunction);
+        return method.returnType().map(SuperstructType::toFunction);
     }
 }

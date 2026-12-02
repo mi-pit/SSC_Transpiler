@@ -1,6 +1,6 @@
 package cz.mipit.sscc.ssc.compiler.data.ss;
 
-import cz.mipit.sscc.ssc.compiler.data.var.SuperstructVariable;
+import cz.mipit.sscc.ssc.compiler.data.var.SuperstructType;
 import cz.mipit.sscc.util.annotations.Nullable;
 
 import java.util.Optional;
@@ -10,14 +10,14 @@ public class Field {
     private final String declaration;
     private final String identifier;
 
-    private final @Nullable SuperstructVariable superstructVariable;
+    private final @Nullable SuperstructType superstructType;
 
     public Field(
             final boolean isPrivate,
             final String declarationSpecifiers,
             final String declarator,
             final String identifier,
-            final @Nullable SuperstructVariable superstructVariable
+            final @Nullable SuperstructType superstructType
     ) {
         this.isPrivate = isPrivate;
 
@@ -25,7 +25,7 @@ public class Field {
 
         this.identifier = identifier;
 
-        this.superstructVariable = superstructVariable;
+        this.superstructType = superstructType;
     }
 
     public String getWhole() {
@@ -40,8 +40,8 @@ public class Field {
         return isPrivate;
     }
 
-    public Optional<SuperstructVariable> getSuperstructVariable() {
-        return Optional.ofNullable(superstructVariable);
+    public Optional<SuperstructType> getSuperstructVariable() {
+        return Optional.ofNullable(superstructType);
     }
 
     @Override

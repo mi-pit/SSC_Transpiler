@@ -4,11 +4,10 @@ import antlr.ssc.SSCParser;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.data.var.LiteralVariable;
 import cz.mipit.sscc.ssc.compiler.data.var.Pointer;
-import cz.mipit.sscc.ssc.compiler.data.var.SuperstructVariable;
+import cz.mipit.sscc.ssc.compiler.data.var.SuperstructType;
 import cz.mipit.sscc.ssc.compiler.data.var.Typedef;
 import cz.mipit.sscc.ssc.compiler.visitors.Visitor;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
-import cz.mipit.sscc.ssc.exceptions.SSCTranspilerException;
 import cz.mipit.sscc.util.Either;
 import cz.mipit.sscc.util.SSCCUtil;
 import org.antlr.v4.runtime.ParserRuleContext;
@@ -17,7 +16,6 @@ import org.antlr.v4.runtime.tree.TerminalNode;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.function.Supplier;
 
 import static cz.mipit.sscc.util.SSCCUtil.findSuperstructNameInDeclarationSpecifiers;
 
@@ -55,11 +53,10 @@ public abstract class Collector<T extends ParserRuleContext> extends Visitor<T> 
                 continue; // TODO: collect as a free-function ss-var and search when calling (postfix)
             }
 
-            final Optional<SuperstructVariable> mapped = ssNameOrTypedef.map(
+            final Optional<SuperstructType> mapped = ssNameOrTypedef.map(
                     ssName -> tryCreateSuperstructVariableFromDeclarator(
                             dispatcher,
-                            nonNull(
-                                    dispatcher.state.getSuperstruct(ssName),
+                            dispatcher.state.getSuperstruct(ssName).orElseThrow(
                                     () -> dispatcher.getSSCLanguageException(
                                             "No superstruct named '" + ssName + "'", declSpecsCtx
                                     )
@@ -75,14 +72,7 @@ public abstract class Collector<T extends ParserRuleContext> extends Visitor<T> 
         }
     }
 
-    private static <T> T nonNull(T obj, Supplier<SSCTranspilerException> exceptionSupplier) {
-        if (obj != null) {
-            return obj;
-        }
-        throw exceptionSupplier.get();
-    }
-
-    private static Optional<SuperstructVariable> tryCreateSuperstructVariableFromDeclarator(
+    private static Optional<SuperstructType> tryCreateSuperstructVariableFromDeclarator(
             final VisitorDispatcher dispatcher,
             final SuperStruct superstruct,
             final SSCParser.DeclaratorContext declarator
@@ -90,7 +80,7 @@ public abstract class Collector<T extends ParserRuleContext> extends Visitor<T> 
         return tryCreateSuperstructVariableFromDeclarator(dispatcher, superstruct, Pointer.none(), declarator);
     }
 
-    private static Optional<SuperstructVariable> tryCreateSuperstructVariableFromDeclarator(
+    private static Optional<SuperstructType> tryCreateSuperstructVariableFromDeclarator(
             final VisitorDispatcher dispatcher,
             final Typedef<SuperStruct> typedef,
             final SSCParser.DeclaratorContext declarator
@@ -103,7 +93,7 @@ public abstract class Collector<T extends ParserRuleContext> extends Visitor<T> 
         );
     }
 
-    private static Optional<SuperstructVariable> tryCreateSuperstructVariableFromDeclarator(
+    private static Optional<SuperstructType> tryCreateSuperstructVariableFromDeclarator(
             final VisitorDispatcher dispatcher,
             final SuperStruct superstruct,
             final List<Pointer> pointerBase,
@@ -120,7 +110,7 @@ public abstract class Collector<T extends ParserRuleContext> extends Visitor<T> 
         final List<Pointer> declaratorPointers = Pointer.fromDeclarator(dispatcher, declarator);
         final String varName = dispatcher.visit(directDecl.Identifier()).expression();
 
-        final SuperstructVariable ssVar = new SuperstructVariable(
+        final SuperstructType ssVar = SuperstructType.variable(
                 superstruct,
                 Pointer.combine(pointerBase, declaratorPointers),
                 varName

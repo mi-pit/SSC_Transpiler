@@ -76,7 +76,14 @@ public class DeclarationConvertor extends Convertor<SSCParser.DeclarationContext
 
             final Either<String, Typedef<SuperStruct>> either = maybeEither.get();
             ss = either.map(
-                    dispatcher.state::getSuperstruct,
+                    name -> dispatcher.state
+                            .getSuperstruct(name)
+                            .orElseThrow(() -> dispatcher.getSSCLanguageException(
+                                    // this exception currently doesn't ever get thrown bc parser doesn't
+                                    // recognize undeclared superstructs as a type-specifier
+                                    "Variable has undeclared superstruct type '" + name + "'",
+                                    ctx
+                            )),
                     Typedef::getRepresentedType
             );
             ssDeclSpec = declSpecCtx;

@@ -4,10 +4,12 @@ package cz.mipit.sscc.ssc.compiler.data.ss;
 import cz.mipit.sscc.args.Colors;
 import cz.mipit.sscc.ssc.compiler.data.FunctionSSCData;
 import cz.mipit.sscc.ssc.compiler.data.var.Pointer;
-import cz.mipit.sscc.ssc.compiler.data.var.SuperstructVariable;
+import cz.mipit.sscc.ssc.compiler.data.var.SuperstructType;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.TemplateDispatchConvertor;
 import cz.mipit.sscc.util.color.ConsoleColorFactory;
+
+import java.util.Optional;
 
 /*
  * Array<int>;                    // struct __Array_int {
@@ -67,18 +69,6 @@ public class ArraySuperstruct extends SuperStruct {
         setWhereDefined(WhereDefined.BUILT_IN);
         assert isDefined();
 
-        final String typeSSName;
-        if (type.startsWith("struct ")) {
-            typeSSName = type.substring("struct ".length());
-        } else {
-            typeSSName = type;
-        }
-
-        final SuperStruct optSS = dispatcher.state.getSuperstruct(typeSSName);
-        final SuperstructVariable ssVar = optSS == null
-                ? null
-                : new SuperstructVariable(optSS, Pointer.none(), null);
-
         final String selfRefParamDeclaration = emitStructSpecifier() + " *_arr";
         final SuperstructMethod destructorMethod = createDestructorMethod(
                 selfRefParamDeclaration
@@ -104,13 +94,25 @@ public class ArraySuperstruct extends SuperStruct {
         );
         addField(len);
 
-        final SuperstructMethod indexer = createIndexerMethod(
-                type,
-                dispatcher,
-                selfRefParamDeclaration,
-                ssVar
-        );
-        defineMethod(indexer);
+        {
+            final String typeSSName;
+            if (type.startsWith("struct ")) {
+                typeSSName = type.substring("struct ".length());
+            } else {
+                typeSSName = type;
+            }
+            final Optional<SuperStruct> itemTypeSS = dispatcher.state.getSuperstruct(typeSSName);
+            final Optional<SuperstructType> ssVar = itemTypeSS
+                    .map(ss -> SuperstructType.type(ss, Pointer.none()));
+
+            final SuperstructMethod indexer = createIndexerMethod(
+                    type,
+                    dispatcher,
+                    selfRefParamDeclaration,
+                    ssVar.orElse(null)
+            );
+            defineMethod(indexer);
+        }
 
         final SuperstructMethod constructor = createConstructorMethod(
                 type,
@@ -169,7 +171,7 @@ public class ArraySuperstruct extends SuperStruct {
                 CONSTRUCTOR_METHOD_NAME,
                 header,
                 header + body,
-                new SuperstructVariable(this, Pointer.none(), null),
+                SuperstructType.variable(this, Pointer.none(), null),
                 null
         );
 
@@ -195,7 +197,7 @@ public class ArraySuperstruct extends SuperStruct {
             String typeName,
             VisitorDispatcher dispatcher,
             String selfRefParamDeclaration,
-            SuperstructVariable ssVar
+            SuperstructType ssVar
     ) {
         final String indexerHeader =
                 METHOD_ATTRIBUTES + " " + typeName + " *" + qualifyName(INDEXER_METHOD_NAME)

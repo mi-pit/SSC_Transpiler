@@ -81,18 +81,17 @@ public class DeclarationCollector extends Collector<SSCParser.DeclarationContext
         }
 
         final String ssName = ssSpecs.getFirst();
-        final SuperStruct ss = dispatcher.state.getSuperstruct(ssName);
-        if (ss == null) {
-            throw dispatcher.getSSCLanguageException(
-                    "Unknown superstruct type 'object " + ssName + "'",
-                    declSpecsLs
-                            .stream()
-                            .filter(declSpec -> declSpec.typeSpecifier() != null)
-                            .map(a -> (ParserRuleContext) a)
-                            .findFirst()
-                            .orElse(ctx)
-            );
-        }
+        final SuperStruct ss = dispatcher.state
+                .getSuperstruct(ssName)
+                .orElseThrow(() -> dispatcher.getSSCLanguageException(
+                        "Unknown superstruct type 'object " + ssName + "'",
+                        declSpecsLs
+                                .stream()
+                                .filter(declSpec -> declSpec.typeSpecifier() != null)
+                                .map(a -> (ParserRuleContext) a)
+                                .findFirst()
+                                .orElse(ctx)
+                ));
 
         for (final SSCParser.DeclaratorContext typedefDeclarator : declaratorsList) {
             final String typedeffedName = dispatcher.visit(typedefDeclarator.directDeclarator().Identifier()).expression();

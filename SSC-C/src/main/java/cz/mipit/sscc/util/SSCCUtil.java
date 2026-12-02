@@ -4,7 +4,7 @@ import antlr.ssc.SSCParser;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.data.tmpl.ReplacementsFrame;
 import cz.mipit.sscc.ssc.compiler.data.var.Pointer;
-import cz.mipit.sscc.ssc.compiler.data.var.SuperstructVariable;
+import cz.mipit.sscc.ssc.compiler.data.var.SuperstructType;
 import cz.mipit.sscc.ssc.compiler.data.var.Typedef;
 import cz.mipit.sscc.ssc.compiler.visitors.CompilerState;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
@@ -471,7 +471,7 @@ public final class SSCCUtil {
 
             final Optional<String> optSSName = superstructNameFromTypeSpecifier(dispatcher, typeSpecCtx);
             if (optSSName.isPresent()) {
-                return optSSName.map(dispatcher.state::getSuperstruct);
+                return optSSName.flatMap(dispatcher.state::getSuperstruct);
             }
         }
 
@@ -522,13 +522,13 @@ public final class SSCCUtil {
         return builder.toString();
     }
 
-    public static Optional<SuperstructVariable> getSSVariableFromTypeName(
+    public static Optional<SuperstructType> getSSVariableFromTypeName(
             final VisitorDispatcher dispatcher,
             final SSCParser.TypeNameContext typeNameCtx
     ) {
         final Optional<SuperStruct> optSSReturnType = superstructFromTypeName(dispatcher, typeNameCtx);
-        final Optional<SuperstructVariable> returnType = optSSReturnType
-                .map(ss -> new SuperstructVariable(
+        final Optional<SuperstructType> returnType = optSSReturnType
+                .map(ss -> SuperstructType.variable(
                         ss,
                         Pointer.fromAbstractDeclarator(dispatcher, typeNameCtx.abstractDeclarator()),
                         null

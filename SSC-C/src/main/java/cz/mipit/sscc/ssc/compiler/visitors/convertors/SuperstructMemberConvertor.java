@@ -5,7 +5,7 @@ import cz.mipit.sscc.ssc.compiler.data.FunctionSSCData;
 import cz.mipit.sscc.ssc.compiler.data.ss.Field;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperstructMethod;
-import cz.mipit.sscc.ssc.compiler.data.var.SuperstructVariable;
+import cz.mipit.sscc.ssc.compiler.data.var.SuperstructType;
 import cz.mipit.sscc.ssc.compiler.visitors.TypedExpression;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.util.SSCCUtil;
@@ -108,7 +108,7 @@ public class SuperstructMemberConvertor extends Convertor<SSCParser.SuperStructM
             final SSCParser.DeclaratorContext declaratorCtx = initDeclaratorCtx.declarator();
             final String declarator = dispatcher.visit(declaratorCtx).expression();
             final String ident = dispatcher.visit(SSCCUtil.getIdentifierFromDeclarator(declaratorCtx)).expression();
-            final SuperstructVariable ssVar = SuperstructInterfaceConvertor.getSuperstructVariableFromDeclaration(
+            final SuperstructType ssVar = SuperstructInterfaceConvertor.getSuperstructVariableFromDeclaration(
                     dispatcher,
                     declSpecs,
                     declaratorCtx,

@@ -9,7 +9,6 @@ import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.util.SSCCUtil;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
-import java.util.Objects;
 import java.util.Optional;
 
 public class SuperstructConvertor extends Convertor<SSCParser.SuperStructSpecifierContext> {
@@ -33,9 +32,11 @@ public class SuperstructConvertor extends Convertor<SSCParser.SuperStructSpecifi
             return dispatcher.visitSuper(ctx);
         }
 
-        final SuperStruct superStruct = Objects.requireNonNull(
-                dispatcher.state.getSuperstruct(thisSSName)
-        );
+        assert dispatcher.state.getSuperstruct(thisSSName).isPresent();
+        final SuperStruct superStruct = dispatcher.state
+                .getSuperstruct(thisSSName)
+                .get(); // ok; registered in this method
+
         Main.logger.printDebug("Entering superstruct body: " + superStruct.prettyName());
 
         dispatcher.state.pushSuperstruct(superStruct, ctx);

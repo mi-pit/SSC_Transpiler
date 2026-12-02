@@ -9,7 +9,7 @@ import cz.mipit.sscc.ssc.compiler.data.ss.SuperstructMethod;
 import cz.mipit.sscc.ssc.compiler.data.ss.TemplateMethod;
 import cz.mipit.sscc.ssc.compiler.data.tmpl.Template;
 import cz.mipit.sscc.ssc.compiler.data.var.Pointer;
-import cz.mipit.sscc.ssc.compiler.data.var.SuperstructVariable;
+import cz.mipit.sscc.ssc.compiler.data.var.SuperstructType;
 import cz.mipit.sscc.ssc.compiler.visitors.TypedExpression;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.util.Util;
@@ -77,14 +77,14 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
         }
         final ArrowOrDot arrowOrDot = ad.get();
 
-        final Optional<SuperstructVariable> maybePrevSSVar = prev.superstructVariable();
+        final Optional<SuperstructType> maybePrevSSVar = prev.superstructVariable();
         if (maybePrevSSVar.isEmpty()) {
             return TypedExpression.maybeSuperstruct(
                     prev.expression() + getRestOfExpression(ctx),
                     Optional.empty()
             );
         }
-        final SuperstructVariable ssVar = maybePrevSSVar.get();
+        final SuperstructType ssVar = maybePrevSSVar.get();
         final SuperStruct ss = ssVar.getSuperstruct();
 
         if (isSpecialArrayAccess(ctx)) {
@@ -133,7 +133,7 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
             assert isAField && ctx.LeftParen() != null;
 
             final Field field = maybeField.get();
-            final Optional<SuperstructVariable> v = Optional.empty();
+            final Optional<SuperstructType> v = Optional.empty();
             //todo: get v from field
 
             // has parens, so
@@ -160,7 +160,7 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
     private TypedExpression convertArraySuperstructAccess(
             final SSCParser.PostfixExpressionContext ctx,
             final String prevExpression,
-            final SuperstructVariable arraySSVariable,
+            final SuperstructType arraySSVariable,
             final ArrowOrDot arrowOrDot
     ) {
         final String indexExpression = dispatcher.visit(ctx.expression()).expression();
@@ -184,7 +184,7 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
                 expressionDiagnosticEscaped, // acts as `#EXPR` in a macro expansion
                 ctx.getStart().getLine()
         );
-        final Optional<SuperstructVariable> optSSVar = ss
+        final Optional<SuperstructType> optSSVar = ss
                 .findMethod(ArraySuperstruct.INDEXER_METHOD_NAME)
                 .flatMap(SuperstructMethod::returnType);
         return TypedExpression.maybeSuperstruct(
@@ -254,7 +254,7 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
                     dispatcher,
                     tmplCtx.functionDefinition().simpleDeclaration().declarator()
             );
-            final Optional<SuperstructVariable> returnType = SuperstructMethod.getSuperstructReturnType(
+            final Optional<SuperstructType> returnType = SuperstructMethod.getSuperstructReturnType(
                     dispatcher, declSpecs, pointers
             );
             return TypedExpression.maybeSuperstruct(
@@ -274,7 +274,7 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
     ) {
         final String unqualifiedMethodName = method.name();
         assert prev.superstructVariable().isPresent();
-        final SuperstructVariable ssVar = prev.superstructVariable().get();
+        final SuperstructType ssVar = prev.superstructVariable().get();
         final SuperStruct ss = ssVar.getSuperstruct();
         final String qualifiedMethodName = ss.qualifyName(unqualifiedMethodName);
 
@@ -324,9 +324,9 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
         }
 
         if (ctx.LeftParen() != null) {
-            final Optional<SuperstructVariable> ssVar = prev
+            final Optional<SuperstructType> ssVar = prev
                     .superstructVariable()
-                    .flatMap(SuperstructVariable::call);
+                    .flatMap(SuperstructType::call);
             return TypedExpression.maybeSuperstruct(
                     prev.expression() + getRestOfExpression(ctx),
                     ssVar
@@ -336,9 +336,9 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
         if (ctx.LeftBracket() == null)
             throw new AssertionError("Must be array access");
 
-        final Optional<SuperstructVariable> ss = prev
+        final Optional<SuperstructType> ss = prev
                 .superstructVariable()
-                .map(SuperstructVariable::dereference);
+                .map(SuperstructType::dereference);
         return TypedExpression.maybeSuperstruct(
                 prev.expression() + getRestOfExpression(ctx),
                 ss
@@ -451,7 +451,7 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
     }
 
     private void ensureExpressionPointerLevel(
-            final SuperstructVariable ssVar,
+            final SuperstructType ssVar,
             final SSCParser.PostfixExpressionContext ctx,
             final ArrowOrDot arrowOrDot
     ) {

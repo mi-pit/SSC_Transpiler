@@ -3,7 +3,7 @@ package cz.mipit.sscc.ssc.compiler.visitors.convertors;
 import antlr.ssc.SSCParser;
 import cz.mipit.sscc.ssc.compiler.data.lambda.LambdaFunction;
 import cz.mipit.sscc.ssc.compiler.data.var.LambdaVariable;
-import cz.mipit.sscc.ssc.compiler.data.var.SuperstructVariable;
+import cz.mipit.sscc.ssc.compiler.data.var.SuperstructType;
 import cz.mipit.sscc.ssc.compiler.visitors.CompilerState;
 import cz.mipit.sscc.ssc.compiler.visitors.TypedExpression;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
@@ -93,10 +93,10 @@ public class LambdaConvertor extends Convertor<SSCParser.LambdaFunctionContext> 
         );
     }
 
-    public static Optional<SuperstructVariable> getLambdaReturnTypeAsVariable(
+    public static Optional<SuperstructType> getLambdaReturnTypeAsVariable(
             final VisitorDispatcher dispatcher,
             final SSCParser.TypeNameContext typeNameCtx
     ) {
-        return SSCCUtil.getSSVariableFromTypeName(dispatcher, typeNameCtx).map(SuperstructVariable::toFunction);
+        return SSCCUtil.getSSVariableFromTypeName(dispatcher, typeNameCtx).map(SuperstructType::toFunction);
     }
 }

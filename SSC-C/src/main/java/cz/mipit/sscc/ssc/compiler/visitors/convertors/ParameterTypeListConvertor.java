@@ -5,7 +5,7 @@ import cz.mipit.sscc.ssc.compiler.data.FunctionSSCData;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.data.var.LambdaVariable;
 import cz.mipit.sscc.ssc.compiler.data.var.Pointer;
-import cz.mipit.sscc.ssc.compiler.data.var.SuperstructVariable;
+import cz.mipit.sscc.ssc.compiler.data.var.SuperstructType;
 import cz.mipit.sscc.ssc.compiler.visitors.TypedExpression;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.util.Disableable;
@@ -109,7 +109,7 @@ public class ParameterTypeListConvertor extends Convertor<SSCParser.ParameterTyp
         final List<Pointer> ptrs = functionData.isPassedByCopy()
                 ? Pointer.none()
                 : Pointer.oneConst();
-        final SuperstructVariable selfReferenceVariable = new SuperstructVariable(
+        final SuperstructType selfReferenceVariable = SuperstructType.variable(
                 superstruct,
                 ptrs,
                 "this"

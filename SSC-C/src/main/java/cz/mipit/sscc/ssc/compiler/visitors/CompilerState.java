@@ -5,7 +5,7 @@ import cz.mipit.sscc.ssc.compiler.data.FunctionSSCData;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.data.tmpl.Template;
 import cz.mipit.sscc.ssc.compiler.data.var.LambdaVariable;
-import cz.mipit.sscc.ssc.compiler.data.var.SuperstructVariable;
+import cz.mipit.sscc.ssc.compiler.data.var.SuperstructType;
 import cz.mipit.sscc.ssc.compiler.data.var.Typedef;
 import cz.mipit.sscc.util.Disableable;
 import cz.mipit.sscc.util.SSCCUtil;
@@ -83,7 +83,7 @@ public final class CompilerState {
             String name,
             Map<String, WithContext<SuperStruct>> superstructs,
             Map<String, WithContext<Typedef<SuperStruct>>> superstructTypedefs,
-            Map<String, WithContext<SuperstructVariable>> superstructVariables,
+            Map<String, WithContext<SuperstructType>> superstructVariables,
             Map<String, WithContext<LambdaVariable>> variables
     ) {
         static Scope empty(String name) {
@@ -216,8 +216,8 @@ public final class CompilerState {
     }
 
 
-    public SuperStruct getSuperstruct(String name) {
-        return getAllVisible(Scope::superstructs).get(name);
+    public Optional<SuperStruct> getSuperstruct(String name) {
+        return Optional.ofNullable(getAllVisible(Scope::superstructs).get(name));
     }
 
 
@@ -242,7 +242,7 @@ public final class CompilerState {
     }
 
     public void registerSuperstructIfNotDefined(final SuperStruct superstruct, ParseTree ctx) {
-        if (getSuperstruct(superstruct.name()) != null) {
+        if (getSuperstruct(superstruct.name()).isPresent()) {
             return;
         }
 
@@ -333,7 +333,7 @@ public final class CompilerState {
         return getAllVisible(Scope::variables).get(name);
     }
 
-    public Optional<SuperstructVariable> getSuperstructVariable(String name) {
+    public Optional<SuperstructType> getSuperstructVariable(String name) {
         return Optional.ofNullable(getAllVisible(Scope::superstructVariables).get(name));
     }
 
@@ -360,7 +360,7 @@ public final class CompilerState {
      * @param ctx for exception message creation
      */
     public void addSuperstructVariable(
-            final SuperstructVariable var,
+            final SuperstructType var,
             ParseTree ctx
     ) {
         addToScope(
@@ -424,7 +424,7 @@ public final class CompilerState {
         return scopes.peek();
     }
 
-    public Map<String, SuperstructVariable> currentVariables() {
+    public Map<String, SuperstructType> currentVariables() {
         return getAllVisible(Scope::superstructVariables);
     }
 

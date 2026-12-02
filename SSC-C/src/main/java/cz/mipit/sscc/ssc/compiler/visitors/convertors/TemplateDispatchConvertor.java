@@ -5,7 +5,7 @@ import cz.mipit.sscc.Main;
 import cz.mipit.sscc.ssc.compiler.data.ss.ArraySuperstruct;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.data.tmpl.Template;
-import cz.mipit.sscc.ssc.compiler.data.var.SuperstructVariable;
+import cz.mipit.sscc.ssc.compiler.data.var.SuperstructType;
 import cz.mipit.sscc.ssc.compiler.visitors.TypedExpression;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.ssc.exceptions.SSCTranspilerException;
@@ -21,7 +21,7 @@ import java.util.Map;
 import java.util.Optional;
 
 public class TemplateDispatchConvertor extends Convertor<SSCParser.TemplateDispatchContext> {
-    private final Map<String, Optional<SuperstructVariable>> alreadyEmitted = new HashMap<>();
+    private final Map<String, Optional<SuperstructType>> alreadyEmitted = new HashMap<>();
     private final Map<String, SuperStruct> emittedSpecialSuperstructs = new HashMap<>();
 
     public TemplateDispatchConvertor(VisitorDispatcher dispatcher) {
@@ -80,7 +80,7 @@ public class TemplateDispatchConvertor extends Convertor<SSCParser.TemplateDispa
         try (final Template.Open tmplCtxs = tmpl.open()) {
             for (final SSCParser.TemplateDefinitionContext tmplContext : tmplCtxs) {
                 alreadyEmitted.put(nameTypeResolved, Optional.empty());
-                final Optional<SuperstructVariable> optSSVar = convertAndEmit(
+                final Optional<SuperstructType> optSSVar = convertAndEmit(
                         ctx,
                         tmplContext,
                         typeArgs,
@@ -127,7 +127,7 @@ public class TemplateDispatchConvertor extends Convertor<SSCParser.TemplateDispa
         return arraySuperstruct.name();
     }
 
-    private Optional<SuperstructVariable> convertAndEmit(
+    private Optional<SuperstructType> convertAndEmit(
             SSCParser.TemplateDispatchContext ctx,
             SSCParser.TemplateDefinitionContext tmplContext,
             List<SSCParser.TypeArgumentContext> typeArgs,

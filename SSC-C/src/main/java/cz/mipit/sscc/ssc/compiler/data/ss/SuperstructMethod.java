@@ -4,7 +4,7 @@ import antlr.ssc.SSCParser;
 import cz.mipit.sscc.Main;
 import cz.mipit.sscc.ssc.compiler.data.FunctionSSCData;
 import cz.mipit.sscc.ssc.compiler.data.var.Pointer;
-import cz.mipit.sscc.ssc.compiler.data.var.SuperstructVariable;
+import cz.mipit.sscc.ssc.compiler.data.var.SuperstructType;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.util.SSCCUtil;
 import cz.mipit.sscc.util.annotations.Nullable;
@@ -21,7 +21,7 @@ public class SuperstructMethod {
     private final String header;
     private final @Nullable String definition;
 
-    private final @Nullable SuperstructVariable returnType;
+    private final @Nullable SuperstructType returnType;
 
     private final ParserRuleContext context;
 
@@ -31,7 +31,7 @@ public class SuperstructMethod {
             String name,
             String header,
             String definition,
-            @Nullable SuperstructVariable returnType,
+            @Nullable SuperstructType returnType,
             ParserRuleContext context
     ) {
         Objects.requireNonNull(metadata);
@@ -98,7 +98,7 @@ public class SuperstructMethod {
         );
     }
 
-    public static Optional<SuperstructVariable> getSuperstructReturnType(
+    public static Optional<SuperstructType> getSuperstructReturnType(
             final VisitorDispatcher dispatcher,
             final SSCParser.DeclarationSpecifiersContext declarationSpecifiers,
             final List<Pointer> pointers
@@ -116,9 +116,9 @@ public class SuperstructMethod {
                 continue;
             }
             final String ssName = maybeSSName.get();
-            final SuperStruct ss = dispatcher.state.getSuperstruct(ssName);
-            if (ss != null) {
-                final SuperstructVariable var = new SuperstructVariable(ss, pointers, null);
+            final Optional<SuperStruct> ss = dispatcher.state.getSuperstruct(ssName);
+            if (ss.isPresent()) {
+                final SuperstructType var = SuperstructType.variable(ss.get(), pointers, null);
                 return Optional.of(var);
             }
         }
@@ -145,7 +145,7 @@ public class SuperstructMethod {
         return context;
     }
 
-    public Optional<SuperstructVariable> returnType() {
+    public Optional<SuperstructType> returnType() {
         return Optional.ofNullable(returnType);
     }
 

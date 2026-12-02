@@ -6,8 +6,7 @@ todo.md
 
 ssc-examples/*
 ssc-examples/**
-!ssc-examples/**/
-!ssc-examples/**/*.ssc
+!ssc-examples/*/*.ssc
 
 *.interp
 *.tokens
@@ -23,3 +22,7 @@ SSC-C/src/main/java/antlr/ssc/*.java
 !SSC-C/src/main/java/antlr/ssc/TypeClassification.java
 
 SSC-C/target
+
+cmake-build-debug
+script.sh
+*.txt
