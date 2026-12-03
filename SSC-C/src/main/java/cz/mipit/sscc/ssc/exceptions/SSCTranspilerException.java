@@ -216,11 +216,11 @@ public class SSCTranspilerException extends RuntimeException {
         }
 
         public final String humanReadableName() {
-            final String replaced = name().replace('_', ' ');
             if (this == Warning) {
-                return replaced;
+                return Language.humanReadableName();
             }
 
+            final String replaced = name().replace('_', ' ');
             return replaced + " exception";
         }
     }

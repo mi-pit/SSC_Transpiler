@@ -145,7 +145,7 @@ public class SuperstructInterfaceConvertor extends Convertor<SSCParser.SuperStru
 
         if (interfaceOf.isComplete()) {
             externalDeclarationsJoiner.add(
-                    interfaceOf.emitStructDefinition() + "/* struct definition */"
+                    interfaceOf.emitStructDefinition() + ";/* struct definition */"
             );
         }
 

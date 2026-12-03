@@ -90,39 +90,6 @@ public class FormattingConvertor extends BaseConvertorVisitor {
         return TypedExpression.nonSuperstruct(literal);
     }
 
-    @Override
-    public TypedExpression visitChildren(RuleNode node) {
-        if (node.getChildCount() == 1) {
-            try {
-                return visit(node.getChild(0));
-            } catch (final SSCTranspilerException e) {
-                processTranspilerException(e);
-                return TypedExpression.empty();
-            }
-        }
-        return TypedExpression.nonSuperstruct(visitChildrenSimple(node));
-    }
-
-    private String visitChildrenSimple(RuleNode node) {
-        final int childCount = node.getChildCount();
-        final List<String> childrenAsStrings = new ArrayList<>(childCount);
-        for (int i = 0; i < childCount; i++) {
-            final ParseTree child = node.getChild(i);
-
-            final String childText;
-            try {
-                childText = visit(child).expression();
-            } catch (final SSCTranspilerException e) {
-                processTranspilerException(e);
-                continue;
-            }
-
-            childrenAsStrings.add(childText);
-        }
-
-        return String.join(" ", childrenAsStrings);
-    }
-
 
     @Override
     public TypedExpression visitDeclaration(SSCParser.DeclarationContext ctx) {

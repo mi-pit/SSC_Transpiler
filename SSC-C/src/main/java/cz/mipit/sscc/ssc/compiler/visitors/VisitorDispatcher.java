@@ -363,7 +363,7 @@ public class VisitorDispatcher extends TypingConvertor {
 
         Main.logger.printDebug("Templates:");
         for (final Map.Entry<String, Template> entry : state.templates().entrySet()) {
-            Main.logger.printDebug("\t" + entry.getValue());
+            Main.logger.printDebug(() -> "\t" + entry.getValue());
         }
 
         Main.logger.printDebug("Debug dump complete");

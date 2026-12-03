@@ -1,11 +1,29 @@
 package cz.mipit.sscc.util;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
 public final class Util {
-    private Util() {
+    public record Pair<A, B>(A a, B b) {
     }
+
+    public static <A, B> List<Pair<A, B>> zip(List<A> as, List<B> bs) {
+        final int lenA = as.size();
+        final int lenB = bs.size();
+
+        final int len = Math.max(lenA, lenB);
+        final List<Pair<A, B>> result = new ArrayList<>(len);
+        for (int i = 0; i < len; ++i) {
+            final A a = i < as.size() ? as.get(i) : null;
+            final B b = i < bs.size() ? bs.get(i) : null;
+            final Pair<A, B> pair = new Pair<>(a, b);
+            result.add(pair);
+        }
+        return result;
+    }
+
 
     public static String requireNonBlank(String string) {
         if (string.isBlank()) {

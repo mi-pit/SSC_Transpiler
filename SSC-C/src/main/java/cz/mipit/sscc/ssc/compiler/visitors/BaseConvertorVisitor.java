@@ -16,6 +16,7 @@ import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.RuleNode;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -74,10 +75,6 @@ public abstract class BaseConvertorVisitor extends SSCParserBaseVisitor<TypedExp
         return super.visit(node);
     }
 
-    @Override
-    protected final TypedExpression defaultResult() {
-        return TypedExpression.empty();
-    }
 
     @Override
     public TypedExpression visitTerminal(TerminalNode node) {
@@ -90,10 +87,22 @@ public abstract class BaseConvertorVisitor extends SSCParserBaseVisitor<TypedExp
 
 
     @Override
-    public TypedExpression visitChildren(RuleNode node) {
-        final StringBuilder builder = new StringBuilder();
+    final public TypedExpression visitChildren(RuleNode node) {
+        if (node.getChildCount() == 1) {
+            try {
+                return visit(node.getChild(0));
+            } catch (final SSCTranspilerException e) {
+                processTranspilerException(e);
+                return TypedExpression.empty();
+            }
+        }
+        return TypedExpression.nonSuperstruct(visitChildrenSimple(node));
+    }
 
-        for (int i = 0; i < node.getChildCount(); i++) {
+    private String visitChildrenSimple(RuleNode node) {
+        final int childCount = node.getChildCount();
+        final List<String> childrenAsStrings = new ArrayList<>(childCount);
+        for (int i = 0; i < childCount; i++) {
             final ParseTree child = node.getChild(i);
 
             final String childText;
@@ -104,17 +113,12 @@ public abstract class BaseConvertorVisitor extends SSCParserBaseVisitor<TypedExp
                 continue;
             }
 
-            if (!builder.isEmpty()
-                && builder.charAt(builder.length() - 1) != '\n'
-                && !childText.equals(";")) {
-                builder.append(" ");
-            }
-
-            builder.append(childText);
+            childrenAsStrings.add(childText);
         }
 
-        return TypedExpression.nonSuperstruct(builder.toString());
+        return String.join(" ", childrenAsStrings);
     }
+
 
     /// Returns the literal input, including whitespace and SSC-only keywords. Only meant for debugging/exceptions
     public String getLiteral(final ParseTree node) {

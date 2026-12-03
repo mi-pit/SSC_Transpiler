@@ -127,7 +127,7 @@ public class SuperStruct {
                     .append(";")
                     .append(System.lineSeparator());
         }
-        resultBuilder.append("};");
+        resultBuilder.append("}");
 
         return resultBuilder.toString();
     }

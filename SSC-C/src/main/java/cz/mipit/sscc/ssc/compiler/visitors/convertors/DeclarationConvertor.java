@@ -1,6 +1,7 @@
 package cz.mipit.sscc.ssc.compiler.visitors.convertors;
 
 import antlr.ssc.SSCParser;
+import cz.mipit.sscc.Main;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperstructMethod;
 import cz.mipit.sscc.ssc.compiler.data.var.Pointer;
@@ -90,10 +91,15 @@ public class DeclarationConvertor extends Convertor<SSCParser.DeclarationContext
         }
 
         if (manualNode != null && ss == null) {
-            throw dispatcher.getSSCLanguageException(
-                    "Cannot use " + dispatcher.getLiteral(manualNode) + " for non-superstruct variables",
-                    manualNode
-            );
+            if (!dispatcher.state.isInATemplate()) {
+                dispatcher.warn(
+                        "'" + dispatcher.getLiteral(manualNode) + "' has no effect on non-superstruct variables",
+                        List.of(manualNode)
+                );
+            } else {
+                Main.logger.printDebug("");
+            }
+            return;
         }
 
         if (ss == null || manualNode != null) {

@@ -88,7 +88,7 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
         final SuperStruct ss = ssVar.getSuperstruct();
 
         if (isSpecialArrayAccess(ctx)) {
-            Main.logger.printDebug("Found special array access `" + dispatcher.getLiteral(ctx) + "`");
+            Main.logger.printDebug(() -> "Found special array access `" + dispatcher.getLiteral(ctx) + "`");
             if (ARRAY_TYPES.contains(ss.getClass())) {
                 return convertArraySuperstructAccess(ctx, prev.expression(), ssVar, arrowOrDot);
             }

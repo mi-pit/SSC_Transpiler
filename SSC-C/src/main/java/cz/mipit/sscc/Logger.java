@@ -28,13 +28,13 @@ public final class Logger {
     }
 
 
-    public static Exit.Void errExit(final ExitValue exitCode, String fmt, Object... args) {
+    public static RuntimeException errExit(final ExitValue exitCode, String fmt, Object... args) {
         errReturn(exitCode, fmt, args);
         errReturn(exitCode, "Exiting with code %d", exitCode.ordinal());
         return Exit.withCode(exitCode);
     }
 
-    public static Exit.Void errExit(final ExitValue exitCode, String message) {
+    public static RuntimeException errExit(final ExitValue exitCode, String message) {
         return errExit(exitCode, "%s", message);
     }
 
@@ -79,24 +79,31 @@ public final class Logger {
     }
 
     public void printDebug(Supplier<String> supplier) {
-        printDebug("%s", supplier.get());
+        if (!options.debug())
+            return;
+
+        printDebug(supplier.get());
     }
 
-    synchronized public void printDebug(String fmt, Object... objects) {
-        if (!options.debug()) {
+    public void printDebug(String fmt, Object... objects) {
+        if (!options.debug())
             return;
+
+        synchronized (this) {
+            Colors.DEBUG_COLOR.print("[DEBUG] ");
+            Colors.DEBUG_COLOR.printf(fmt, objects);
+            System.out.println();
         }
-        Colors.DEBUG_COLOR.print("[DEBUG] ");
-        Colors.DEBUG_COLOR.printf(fmt, objects);
-        System.out.println();
     }
 
-    synchronized public void printVerbose(String fmt, Object... objects) {
-        if (!options.verbose()) {
+    public void printVerbose(String fmt, Object... objects) {
+        if (!options.verbose())
             return;
+
+        synchronized (this) {
+            Colors.VERBOSE_COLOR.printf(fmt, objects);
+            System.out.println();
         }
-        Colors.VERBOSE_COLOR.printf(fmt, objects);
-        System.out.println();
     }
 
     public void printVerboseFilename(String message, String fileName) {
@@ -105,6 +112,7 @@ public final class Logger {
 
     synchronized private void printException(final boolean isUnexpected, Throwable e) {
         System.out.flush();
+        System.err.flush();
 
         Colors.COLOR_ERROR.setConsoleColor(System.err);
         System.err.print(Main.SSCC_NAME + ": ");

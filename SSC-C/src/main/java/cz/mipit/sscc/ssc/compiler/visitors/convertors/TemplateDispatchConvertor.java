@@ -87,7 +87,12 @@ public class TemplateDispatchConvertor extends Convertor<SSCParser.TemplateDispa
                         nameRaw,
                         nameTypeResolved
                 );
-                optSSVar.ifPresent(var -> alreadyEmitted.put(nameTypeResolved, Optional.of(var)));
+                if (optSSVar.isPresent()) {
+                    alreadyEmitted.put(
+                            nameTypeResolved,
+                            optSSVar
+                    );
+                }
             }
         }
 
@@ -100,7 +105,8 @@ public class TemplateDispatchConvertor extends Convertor<SSCParser.TemplateDispa
     ) {
         if (typeArgumentsAsStrings.size() != 1) {
             throw getInvalidNumberOfTypeArgumentsException(
-                    ctx, 1, typeArgumentsAsStrings.size()
+                    ctx,
+                    1, typeArgumentsAsStrings.size()
             );
         }
 
@@ -120,7 +126,7 @@ public class TemplateDispatchConvertor extends Convertor<SSCParser.TemplateDispa
         emittedSpecialSuperstructs.put(ssName, arraySuperstruct);
         dispatcher.state.registerSuperstructIfNotDefined(arraySuperstruct, null);
 
-        dispatcher.externalDeclarations.before().add(arraySuperstruct.emitStructDefinition());
+        dispatcher.externalDeclarations.before().add(arraySuperstruct.emitStructDefinition() + ";\n");
         dispatcher.externalDeclarations.before().add(arraySuperstruct.emitMethodDeclarations());
         dispatcher.externalDeclarations.after().add(arraySuperstruct.emitMethodDefinitions(null));
 

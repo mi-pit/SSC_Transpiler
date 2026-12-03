@@ -60,8 +60,6 @@ public class SuperstructConvertor extends Convertor<SSCParser.SuperStructSpecifi
 
         dispatcher.state.popSuperstruct();
 
-        final String structDeclaration = superStruct.emitStructSpecifier() + ";\n";
-
         final String structDefinition;
         if (superStruct.isDefined()) {
             structDefinition = "";
@@ -82,7 +80,7 @@ public class SuperstructConvertor extends Convertor<SSCParser.SuperStructSpecifi
                 /* SuperstructSpecifier -- definition; START */
                 %s
                 /* SuperstructSpecifier -- definition; END */
-                """.formatted(structDefinition)
+                """.formatted(structDefinition + ";")
         );
         dispatcher.externalDeclarations.before().add("""
                 /* SuperstructSpecifier -- method declarations; START */
@@ -99,11 +97,18 @@ public class SuperstructConvertor extends Convertor<SSCParser.SuperStructSpecifi
                         """.formatted(methodDefinitions)
         );
 
-        assert superStruct.isComplete();
-
         registerDestructor(dispatcher, ctx.superstructDestructorSpecifier(), superStruct);
 
-        return TypedExpression.nonSuperstruct(structDeclaration);
+        assert superStruct.isComplete();
+
+        if (dispatcher.state.isInATemplate()) {
+            // superstruct-specifier in a template definition should be
+            return TypedExpression.empty();
+        }
+
+        return TypedExpression.nonSuperstruct(
+                superStruct.emitStructSpecifier()
+        );
     }
 
     public static void registerDestructor(
@@ -116,7 +121,8 @@ public class SuperstructConvertor extends Convertor<SSCParser.SuperStructSpecifi
         }
 
         Main.logger.printDebug(() ->
-                "Superstruct '" + ss.prettyName() + "' has a destructor \"" + dispatcher.getLiteral(destructorCtx) + "\"");
+                "Superstruct '" + ss.prettyName() + "' has a destructor \"" + dispatcher.getLiteral(destructorCtx) + "\""
+        );
 
         final String methodName = dispatcher.visit(destructorCtx.Identifier()).expression();
         final Optional<SuperstructMethod> maybeMethod = ss.findMethod(methodName);
