@@ -1,5 +1,6 @@
-#include <printf.h>
+#include <stdio.h>
 #include <stddef.h>
+#include <assert.h>
 
 object String
 {
@@ -20,8 +21,32 @@ void test() {
     ( void ) s;
 }
 
-int main( void )
+
+tmpl<Type>
+object Obj {
+    Type *items;
+
+    void print( void ) {
+        (void) this;
+    }
+};
+
+#define TYPE const char *const *const
+typedef TYPE type_t;
+typedef type_t transitive_t;
+
+int main()
 {
+    Obj<TYPE> verbose = {};
+    Obj<type_t> typedeffed = {};
+    Obj<transitive_t> type2deffed = {};
+
+    assert( sizeof verbose == sizeof typedeffed );
+    assert( sizeof type2deffed == sizeof typedeffed );
+    typedeffed = verbose;
+    type2deffed = typedeffed;
+
+
     string_t str_object_1 = {
         .items = "abcde",
         .size  = 3,
@@ -40,12 +65,14 @@ int main( void )
     StringSSPtr *str_double_ptr = &str_pointer_2;
     ( void ) str_double_ptr;
 
-    typedef StringSS StringSS_local; // todo
-    StringSS_local str_loc;
-    ( void ) str_loc;
+    typedef StringSS **ptrptr; // todo
+    ptrptr strptrptr = {};
+    (*strptrptr)->print();
 
     str_object_1.print();
     str_pointer_2->print();
 
-    return if str_object_1.size > 1 then 0 else 1;
+    return str_object_1.size > 1
+            ? 0
+            : 1;
 }

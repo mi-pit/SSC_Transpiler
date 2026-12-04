@@ -1,15 +1,15 @@
 package antlr.ssc;
 
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.StringJoiner;
 
 public class Symbol {
     private String name;
     private Symbol parent;
     private boolean predefined = false;
-    private HashSet<TypeClassification> classification;
+    private Set<TypeClassification> classification;
 
     // For blocks (scopes)
     private final Map<String, Symbol> members = new HashMap<>();
@@ -59,11 +59,11 @@ public class Symbol {
         this.name = name;
     }
 
-    public HashSet<TypeClassification> getClassification() {
+    public Set<TypeClassification> getClassification() {
         return classification;
     }
 
-    public void setClassification(HashSet<TypeClassification> classification) {
+    public void setClassification(Set<TypeClassification> classification) {
         this.classification = classification;
     }
 

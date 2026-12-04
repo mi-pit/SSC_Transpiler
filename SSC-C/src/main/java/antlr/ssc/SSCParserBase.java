@@ -5,6 +5,7 @@ import cz.mipit.sscc.util.SSCCUtil;
 import org.antlr.v4.runtime.CommonTokenStream;
 import org.antlr.v4.runtime.Parser;
 import org.antlr.v4.runtime.ParserRuleContext;
+import org.antlr.v4.runtime.RuleContext;
 import org.antlr.v4.runtime.Token;
 import org.antlr.v4.runtime.TokenStream;
 import org.antlr.v4.runtime.tree.TerminalNode;
@@ -12,7 +13,9 @@ import org.antlr.v4.runtime.tree.TerminalNode;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 public abstract class SSCParserBase extends Parser {
     private final SymbolTable symbolTable = new SymbolTable();
@@ -24,12 +27,25 @@ public abstract class SSCParserBase extends Parser {
 
     // List of all semantic function names
     private static final String[] ALL_SEMANTIC_FUNCTIONS = {
-            "IsAlignmentSpecifier", "IsAtomicTypeSpecifier", "IsAttributeDeclaration",
-            "IsAttributeSpecifier", "IsAttributeSpecifierSequence", "IsDeclaration",
-            "IsDeclarationSpecifier", "IsTypeSpecifierQualifier", "IsEnumSpecifier",
-            "IsFunctionSpecifier", "IsStatement", "IsStaticAssertDeclaration",
-            "IsStorageClassSpecifier", "IsStructOrUnionSpecifier", "IsTypedefName",
-            "IsTypeofSpecifier", "IsTypeQualifier", "IsTypeSpecifier", "IsCast",
+            "IsAlignmentSpecifier",
+            "IsAtomicTypeSpecifier",
+            "IsAttributeDeclaration",
+            "IsAttributeSpecifier",
+            "IsAttributeSpecifierSequence",
+            "IsDeclaration",
+            "IsDeclarationSpecifier",
+            "IsTypeSpecifierQualifier",
+            "IsEnumSpecifier",
+            "IsFunctionSpecifier",
+            "IsStatement",
+            "IsStaticAssertDeclaration",
+            "IsStorageClassSpecifier",
+            "IsStructOrUnionSpecifier",
+            "IsTypedefName",
+            "IsTypeofSpecifier",
+            "IsTypeQualifier",
+            "IsTypeSpecifier",
+            "IsCast",
             "IsNullStructDeclarationListExtension"
     };
 
@@ -409,130 +425,160 @@ public abstract class SSCParserBase extends Parser {
         final TerminalNode ident = identifier;
         final String identifierText = ident.getText();
 
-        final Symbol symbol = new Symbol();
-        symbol.setName(identifierText);
-        symbol.setClassification(new HashSet<>(List.of(
-                TypeClassification.TypeSpecifier_
-        )));
         SourceLocation loc = getSourceLocation(identifier.getSymbol());
-        symbol.setDefinedLine(loc.line);
-        symbol.setDefinedColumn(loc.column);
-        symbol.setDefinedFile(loc.file);
-
+        final Symbol symbol = createSymbol(identifierText, List.of(TypeClassification.TypeSpecifier_), loc);
         symbolTable.define(symbol);
     }
 
     public void EnterDeclaration() {
         debugPrintln("EnterDeclaration");
         ParserRuleContext context = this.getContext();
-        while (context != null) {
-            if (context instanceof SSCParser.DeclarationContext declaration_context) {
-                SSCParser.DeclarationSpecifiersContext declaration_specifiers = declaration_context.declarationSpecifiers();
-                SSCParser.DeclarationSpecifierContext[] declaration_specifier = declaration_specifiers != null ?
-                        declaration_specifiers.declarationSpecifier().toArray(new SSCParser.DeclarationSpecifierContext[0]) : null;
+        if (context == null) {
+            return;
+        }
 
-                // Declare any typeSpecifiers that declare something.
-                if (declaration_specifier != null) {
-                    for (SSCParser.DeclarationSpecifierContext ds : declaration_specifier) {
-                        if (ds.storageClassSpecifier() != null && ds.storageClassSpecifier().Typedef() != null) {
-                            break;
-                        }
-                    }
-                    for (SSCParser.DeclarationSpecifierContext ds : declaration_specifier) {
-                        if (ds != null && ds.typeSpecifier() != null) {
-                            var sous = ds.typeSpecifier().structOrUnionSpecifier();
-                            if (sous != null && sous.Identifier() != null) {
-                                var idToken = sous.Identifier().getSymbol();
-                                var id = idToken.getText();
-                                if (id != null) {
-                                    debugPrintln("New symbol Declaration1 Declarator " + id);
-                                    Symbol symbol = new Symbol();
-                                    symbol.setName(id);
-                                    HashSet<TypeClassification> classSet = new HashSet<>();
-                                    classSet.add(TypeClassification.TypeSpecifier_);
-                                    symbol.setClassification(classSet);
-                                    SourceLocation loc = getSourceLocation(idToken);
-                                    symbol.setDefinedFile(loc.file);
-                                    symbol.setDefinedLine(loc.line);
-                                    symbol.setDefinedColumn(loc.column);
-                                    symbolTable.define(symbol);
-                                }
-                            }
-                        }
-                    }
-                }
-
-                SSCParser.InitDeclaratorListContext init_declarator_list = declaration_context.initDeclaratorList();
-                List<SSCParser.InitDeclaratorContext> init_declarators = init_declarator_list != null ?
-                        init_declarator_list.initDeclarator() : null;
-
-                if (init_declarators != null) {
-                    boolean isTypedef = false;
-                    if (declaration_specifier != null) {
-                        for (SSCParser.DeclarationSpecifierContext ds : declaration_specifier) {
-                            if (ds.storageClassSpecifier() != null && ds.storageClassSpecifier().Typedef() != null) {
-                                isTypedef = true;
-                                break;
-                            }
-                        }
-                    }
-                    for (SSCParser.InitDeclaratorContext id : init_declarators) {
-                        SSCParser.DeclaratorContext y = id != null ? id.declarator() : null;
-                        Token idToken = getDeclarationToken(y);
-                        if (idToken != null) {
-                            String text = idToken.getText();
-                            SourceLocation loc = getSourceLocation(idToken);
-                            Symbol symbol = new Symbol();
-                            symbol.setName(text);
-                            HashSet<TypeClassification> classSet = new HashSet<>();
-                            if (isTypedef) {
-                                classSet.add(TypeClassification.TypeSpecifier_);
-                                symbol.setClassification(classSet);
-                                symbol.setDefinedFile(loc.file);
-                                symbol.setDefinedLine(loc.line);
-                                symbol.setDefinedColumn(loc.column);
-                                symbolTable.define(symbol);
-                                debugPrintln("New symbol Declaration2 Declarator " + symbol);
-                            } else {
-                                classSet.add(TypeClassification.Variable_);
-                                symbol.setClassification(classSet);
-                                symbol.setDefinedFile(loc.file);
-                                symbol.setDefinedLine(loc.line);
-                                symbol.setDefinedColumn(loc.column);
-                                symbolTable.define(symbol);
-                                debugPrintln("New symbol Declaration3 Declarator " + symbol);
-                            }
-                        }
-                    }
-                }
-            }
+        do {
             if (context instanceof SSCParser.FunctionDefinitionContext funcdefCtx) {
                 SSCParser.DeclaratorContext de = funcdefCtx.simpleDeclaration().declarator();
-                SSCParser.DirectDeclaratorContext dd = de != null ? de.directDeclarator() : null;
-                if (dd != null && dd.Identifier() != null) {
-                    Token idToken = dd.Identifier().getSymbol();
-                    String text = idToken.getText();
-                    SourceLocation loc = getSourceLocation(idToken);
-                    Symbol symbol = new Symbol();
-                    symbol.setName(text);
-                    HashSet<TypeClassification> classSet = new HashSet<>();
-                    classSet.add(TypeClassification.Function_);
-                    symbol.setClassification(classSet);
-                    symbol.setDefinedFile(loc.file);
-                    symbol.setDefinedLine(loc.line);
-                    symbol.setDefinedColumn(loc.column);
-                    symbolTable.define(symbol);
-                    debugPrintln("New symbol Declarationf Declarator " + symbol);
-                    return;
+                if (de == null || de.directDeclarator() == null || de.directDeclarator().Identifier() == null) {
+                    continue;
                 }
+                addFunctionSymbol(de.directDeclarator());
+                return;
             }
-            context = context.getParent();
-        }
+
+            if (!(context instanceof SSCParser.DeclarationContext declarationCtx)) {
+                continue;
+            }
+
+            final SSCParser.DeclarationSpecifiersContext declSpecsCtx = declarationCtx.declarationSpecifiers();
+            if (declSpecsCtx == null) {
+                continue;
+            }
+            final List<SSCParser.DeclarationSpecifierContext> declSpecsLs = declSpecsCtx.declarationSpecifier();
+
+            // Declare any typeSpecifiers that declare something.
+            for (final SSCParser.DeclarationSpecifierContext ds : declSpecsLs) {
+                if (ds == null || ds.typeSpecifier() == null) {
+                    continue;
+                }
+
+                final SSCParser.StructOrUnionSpecifierContext sous = ds.typeSpecifier().structOrUnionSpecifier();
+                if (sous == null || sous.Identifier() == null) {
+                    continue;
+                }
+
+                final Token idToken = sous.Identifier().getSymbol();
+                final String id = idToken.getText();
+                if (id == null) {
+                    continue;
+                }
+
+                debugPrintln("New symbol Declaration1 Declarator " + id);
+                final Symbol symbol = new Symbol();
+                symbol.setName(id);
+
+                symbol.setClassification(
+                        new HashSet<>(List.of(TypeClassification.TypeSpecifier_))
+                );
+
+                final SourceLocation loc = getSourceLocation(idToken);
+                symbol.setDefinedFile(loc.file);
+                symbol.setDefinedLine(loc.line);
+                symbol.setDefinedColumn(loc.column);
+
+                symbolTable.define(symbol);
+            }
+
+            final SSCParser.InitDeclaratorListContext initDeclaratorListCtx = declarationCtx.initDeclaratorList();
+            if (initDeclaratorListCtx == null) {
+                continue;
+            }
+            final List<SSCParser.InitDeclaratorContext> initDeclLs = initDeclaratorListCtx.initDeclarator();
+
+            if (initDeclLs == null) {
+                continue;
+            }
+
+            final boolean isTypedef = SSCCUtil.declarationSpecifiersContainStorageClass(
+                    declSpecsLs,
+                    SSCParser.StorageClassSpecifierContext::Typedef
+            );
+
+            for (final SSCParser.InitDeclaratorContext id : initDeclLs) {
+                final Token idToken = getDeclarationToken(
+                        Optional.ofNullable(id)
+                                .map(SSCParser.InitDeclaratorContext::declarator)
+                                .orElse(null)
+                );
+                if (idToken == null) {
+                    continue;
+                }
+
+                final String identifier = idToken.getText();
+                final SourceLocation loc = getSourceLocation(idToken);
+                final Symbol symbol = createSymbol(
+                        identifier,
+                        List.of(isTypedef
+                                ? TypeClassification.TypeSpecifier_
+                                : TypeClassification.Variable_),
+                        loc
+                );
+
+                symbolTable.define(symbol);
+                debugPrintln("New symbol Declaration2 Declarator " + symbol);
+
+                if (!isTypedef) {
+                    continue;
+                }
+
+                final SSCParser.DeclaratorContext declaratorCtx = id.declarator();
+
+                // creates a list of strings
+                final Stream<String> declSpecsAsStrings = declSpecsLs
+                        .stream()
+                        .filter(declSpec ->
+                                declSpec.storageClassSpecifier() == null
+                                || declSpec.storageClassSpecifier().Typedef() == null)
+                        .map(RuleContext::getText)
+                        .flatMap(name -> {
+                            final List<String> typedef = symbolTable.typedefs.get(name);
+                            if (typedef == null)
+                                return Stream.of(name);
+                            return typedef.stream();
+                        });
+                final Stream<String> declaratorAsStrings = declaratorCtx
+                        .pointer()
+                        .stream()
+                        .map(RuleContext::getText);
+
+                final List<String> typeString = Stream.concat(declSpecsAsStrings, declaratorAsStrings).toList();
+
+                symbolTable.typedefs.put(identifier, typeString);
+            }
+        } while ((context = context.getParent()) != null);
     }
 
-    private String getDeclarationId(SSCParser.DeclaratorContext y) {
-        Token token = getDeclarationToken(y);
-        return token != null ? token.getText() : null;
+    private static Symbol createSymbol(String text, List<TypeClassification> cl, SourceLocation loc) {
+        final Symbol symbol = new Symbol();
+        symbol.setName(text);
+        final HashSet<TypeClassification> classSet = new HashSet<>(cl);
+        symbol.setClassification(classSet);
+        symbol.setDefinedFile(loc.file);
+        symbol.setDefinedLine(loc.line);
+        symbol.setDefinedColumn(loc.column);
+        return symbol;
+    }
+
+    private void addFunctionSymbol(SSCParser.DirectDeclaratorContext dd) {
+        final Token idToken = dd.Identifier().getSymbol();
+        final String text = idToken.getText();
+        final SourceLocation loc = getSourceLocation(idToken);
+
+        final Symbol symbol = createSymbol(text, List.of(TypeClassification.Function_), loc);
+
+        symbolTable.define(symbol);
+        debugPrintln("New symbol Declarationf Declarator " + symbol);
     }
 
     private Token getDeclarationToken(SSCParser.DeclaratorContext y) {
@@ -563,9 +609,6 @@ public abstract class SSCParserBase extends Parser {
     // Define to return "true" because "gcc -c -std=c2x" accepts an empty
     // struct-declaration-list.
     public boolean IsNullStructDeclarationListExtension() {
-        //TODO? figure out what they meant by this
-        if (noSemantics.contains("IsNullStructDeclarationListExtension"))
-            return true;
         return true;
     }
 

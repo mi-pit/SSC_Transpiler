@@ -114,7 +114,7 @@ public class SuperstructInterfaceConvertor extends Convertor<SSCParser.SuperStru
             }
 
             final SSCParser.DeclarationSpecifiersContext declSpecs = simpleDecl.declarationSpecifiers();
-            final boolean isPrivate = SSCCUtil.declarationSpecifiersContain(
+            final boolean isPrivate = SSCCUtil.declarationSpecifiersContainSSMemberSpec(
                     declSpecs.declarationSpecifier(),
                     SSCParser.SuperstructMemberDeclarationSpecifierContext::Private
             );

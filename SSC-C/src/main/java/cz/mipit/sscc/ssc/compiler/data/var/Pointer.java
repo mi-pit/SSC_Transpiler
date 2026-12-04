@@ -7,7 +7,6 @@ import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -22,7 +21,7 @@ public class Pointer {
     private final List<String> qualifiers;
 
     private Pointer(final List<String> qualifiers) {
-        this.qualifiers = qualifiers;
+        this.qualifiers = List.copyOf(qualifiers);
     }
 
     private Pointer() {
@@ -144,7 +143,7 @@ public class Pointer {
     }
 
     public List<String> qualifiers() {
-        return Collections.unmodifiableList(qualifiers);
+        return qualifiers;
     }
 
     @Override

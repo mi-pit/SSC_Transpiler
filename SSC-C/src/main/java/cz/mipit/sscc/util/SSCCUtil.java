@@ -49,7 +49,19 @@ public final class SSCCUtil {
     }
 
 
-    public static boolean declarationSpecifiersContain(
+    public static boolean declarationSpecifiersContainStorageClass(
+            final List<SSCParser.DeclarationSpecifierContext> declSpecs,
+            final Function<SSCParser.StorageClassSpecifierContext, TerminalNode> declSpecGetter
+    ) {
+        return declSpecs
+                .stream()
+                .map(SSCParser.DeclarationSpecifierContext::storageClassSpecifier)
+                .filter(Objects::nonNull)
+                .map(declSpecGetter)
+                .anyMatch(Objects::nonNull);
+    }
+
+    public static boolean declarationSpecifiersContainSSMemberSpec(
             final List<SSCParser.DeclarationSpecifierContext> declSpecs,
             final Function<SSCParser.SuperstructMemberDeclarationSpecifierContext, TerminalNode> declSpecGetter
     ) {

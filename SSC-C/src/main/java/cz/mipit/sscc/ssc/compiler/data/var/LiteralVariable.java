@@ -44,15 +44,13 @@ public final class LiteralVariable extends LambdaVariable {
             final boolean removeConst,
             final String newIdentifier
     ) {
-        final boolean removeConstFromDeclSpecs = removeConst && this.declarator.pointer().isEmpty();
-        final boolean removeConstFromRightmostPointer = removeConst && !this.declarator.pointer().isEmpty();
+        final boolean removeConstFromDeclSpecs = removeConst && declarator.pointer().isEmpty();
+        final boolean removeConstFromRightmostPointer = removeConst && !declarator.pointer().isEmpty();
         return
-                getDeclSpecsPadded(
-                        removeConstFromDeclSpecs
-                )
+                getDeclSpecsPadded(removeConstFromDeclSpecs)
                 + SSCCUtil.getDeclaratorForLambdaPassover(
                         dispatcher,
-                        this.declarator,
+                        declarator,
                         newIdentifier,
                         removeConstFromRightmostPointer
                 );
@@ -66,6 +64,9 @@ public final class LiteralVariable extends LambdaVariable {
                         || declSpec.typeQualifier().Const() == null
                 )
                 .map(dispatcher::visit)
+                .peek(v -> {
+                    assert v.superstructVariable().isEmpty();
+                })
                 .map(TypedExpression::expression)
                 .collect(Collectors.joining(" ", "", " "));
     }

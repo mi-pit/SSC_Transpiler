@@ -90,7 +90,7 @@ public class SuperstructMemberConvertor extends Convertor<SSCParser.SuperStructM
 
         // declarationSpecifiers initDeclaratorList? ';'
         final SSCParser.DeclarationSpecifiersContext declSpecs = declarationCtx.declarationSpecifiers();
-        final boolean isPrivate = SSCCUtil.declarationSpecifiersContain(
+        final boolean isPrivate = SSCCUtil.declarationSpecifiersContainSSMemberSpec(
                 declSpecs.declarationSpecifier(),
                 SSCParser.SuperstructMemberDeclarationSpecifierContext::Private
         );

@@ -1,7 +1,9 @@
 package antlr.ssc;
 
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Stack;
 
@@ -9,6 +11,8 @@ public class SymbolTable {
     private final Stack<Symbol> scopeStack = new Stack<>();
     private final Symbol GlobalScope;
     private int blockCounter = 0;
+
+    final Map<String, List<String>> typedefs = new HashMap<>();
 
     public SymbolTable() {
         GlobalScope = createSymbol("global", TypeClassification.Global_);
@@ -197,6 +201,10 @@ public class SymbolTable {
         }
 
         return null; // Symbol not found
+    }
+
+    public List<String> resolveTypedef(String name) {
+        return typedefs.get(name);
     }
 
     public Symbol pushBlockScope() {

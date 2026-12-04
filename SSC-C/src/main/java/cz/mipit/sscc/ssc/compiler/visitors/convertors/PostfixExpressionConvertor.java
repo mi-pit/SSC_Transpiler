@@ -212,11 +212,7 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
             final String nameUnqualifiedMangled = TemplateDispatchConvertor.mangleFunctionName(methodName);
             final String nameUnqualifiedTyped = TemplateDispatchConvertor.typeSpecifyTemplateName(
                     nameUnqualifiedMangled,
-                    typeArgsCtx
-                            .typeArgument()
-                            .stream()
-                            .map(o -> TemplateDispatchConvertor.convertTypeArgumentToShorthand(dispatcher, o))
-                            .toList()
+                    TemplateDispatchConvertor.getTypeArgumentsAsShorthands(dispatcher, typeArgsCtx.typeArgument())
             );
 
             if (!emittedMethodTemplates.contains(nameUnqualifiedTyped)) {

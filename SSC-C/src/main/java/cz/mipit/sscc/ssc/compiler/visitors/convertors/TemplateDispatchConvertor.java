@@ -12,7 +12,6 @@ import cz.mipit.sscc.ssc.exceptions.SSCTranspilerException;
 import cz.mipit.sscc.util.SSCCUtil;
 import cz.mipit.sscc.util.collection.Enumerated;
 import cz.mipit.sscc.util.collection.Enumerator;
-import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
 import java.util.HashMap;
@@ -34,10 +33,7 @@ public class TemplateDispatchConvertor extends Convertor<SSCParser.TemplateDispa
         Main.logger.printDebug(() -> "Converting template dispatch: " + dispatcher.getLiteral(ctx));
         final List<SSCParser.TypeArgumentContext> typeArgs = ctx.templateDispatchTypeArguments().typeArgument();
 
-        final List<String> typeArgumentsAsShorthands = typeArgs
-                .stream()
-                .map(o -> TemplateDispatchConvertor.convertTypeArgumentToShorthand(dispatcher, o))
-                .toList();
+        final List<String> typeArgumentsAsShorthands = getTypeArgumentsAsShorthands(dispatcher, typeArgs);
 
         final String nameRaw = dispatcher.getLiteral(ctx.Identifier());
         Main.logger.printDebug(() -> "\tRaw name: " + nameRaw);
@@ -97,6 +93,24 @@ public class TemplateDispatchConvertor extends Convertor<SSCParser.TemplateDispa
         }
 
         return TypedExpression.maybeSuperstruct(nameTypeResolved, alreadyEmitted.get(nameTypeResolved));
+    }
+
+    public static List<String> getTypeArgumentsAsShorthands(
+            VisitorDispatcher dispatcher,
+            List<SSCParser.TypeArgumentContext> typeArgs
+    ) {
+        return typeArgs
+                .stream()
+                .map(dispatcher::visit)
+                .map(TypedExpression::expression)
+                .map(name -> {
+                    final List<String> typedef = dispatcher.state.symbolTable().resolveTypedef(name);
+                    if (typedef == null)
+                        return name;
+                    return String.join("", typedef);
+                })
+                .map(TemplateDispatchConvertor::convertTypeToIdentifierPart)
+                .toList();
     }
 
     private String processArraySuperstructDispatch(
@@ -245,20 +259,6 @@ public class TemplateDispatchConvertor extends Convertor<SSCParser.TemplateDispa
         }
 
         return sBuilder.toString();
-    }
-
-    public static String convertTypeArgumentToShorthand(
-            VisitorDispatcher dispatcher,
-            SSCParser.TypeArgumentContext ctx
-    ) {
-        final StringBuilder builder = new StringBuilder();
-        for (ParseTree child : ctx.children) {
-            final String type = dispatcher.visit(child).expression();
-            final String converted = convertTypeToIdentifierPart(type);
-            builder.append(converted);
-        }
-
-        return builder.toString();
     }
 
     /**

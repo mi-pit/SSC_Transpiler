@@ -68,22 +68,6 @@ public class TypingConvertor extends FormattingConvertor {
                 default -> throw new IllegalStateException("Unexpected child: " + child.getClass().getSimpleName());
             }
         }
-//        if (ctx.postfixExpression() != null) {
-//            optVar = visit(ctx.postfixExpression()).superstructVariable();
-//        } else if (ctx.unaryOperator != null) {
-//            final Optional<SuperstructVariable> prev = visit(ctx.castExpression()).superstructVariable();
-//
-//            final Token unaryOperator = ctx.unaryOperator;
-//            if (unaryOperator.getType() == SSCParser.And) {
-//                optVar = prev.map(SuperstructVariable::addressOf);
-//            } else if (unaryOperator.getType() == SSCParser.Star) {
-//                optVar = prev.map(SuperstructVariable::dereference);
-//            } else {
-//                optVar = prev;
-//            }
-//        } else {
-//            optVar = Optional.empty();
-//        }
 
         final int finalNDerefs = nDerefs;
 
@@ -98,8 +82,15 @@ public class TypingConvertor extends FormattingConvertor {
             if (finalNDerefs == 0)
                 return ss;
 
-            if (finalNDerefs > 0)
+            if (finalNDerefs > 0) {
+                if (ss.getPointers().size() < finalNDerefs) {
+                    throw getSSCLanguageException(
+                            "Cannot dereference expression -- pointer type required",
+                            ctx
+                    );
+                }
                 return ss.dereference(finalNDerefs);
+            }
 
             assert finalNDerefs == -1;
             return ss.addressOf();
