@@ -123,6 +123,10 @@ public final class ArgumentParser {
                     if (OPTION_HELP.matches(arg)) {
                         printHelpAndExit();
                     }
+                    if (arg.startsWith(SSCCOptions.OPTSTR_NO_SEMANTICS)) {
+                        /// this option is processed in {@link antlr.ssc.SSCParserBase}
+                        yield NextOperation.None;
+                    }
                     if (arg.startsWith("--cc")) {
                         if (arg.length() == 4 || arg.charAt(4) != '=') {
                             throw invalidArgException("Expected '='", args, arg);
@@ -244,7 +248,7 @@ public final class ArgumentParser {
             throw invalidArgException("File is not a regular file", args, arg);
         }
 
-        final File file = File.fromPath(path.toAbsolutePath());
+        final File file = File.fromPath(path);
 
         if (file.suffix() == null) {
             throw invalidArgException("Could not verify type of file", args, arg);

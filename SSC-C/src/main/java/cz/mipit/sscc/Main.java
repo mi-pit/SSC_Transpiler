@@ -22,6 +22,7 @@ public final class Main {
         try {
             final SSCCOptions options = ArgumentParser.parse(args);
             logger.setOptions(options);
+            logger.printDebug(() -> "Invocation: '" + String.join(" ", args) + "'");
 
             final SSCCompiler compiler = new SSCCompiler(options);
             final ExitValue ev = compiler.run();

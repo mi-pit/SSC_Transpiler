@@ -56,7 +56,7 @@ public abstract class SSCParserBase extends Parser {
         String[] args = cmdLine != null ? cmdLine.split("\\s+") : new String[0];
         noSemantics = parseNoSemantics(args);
         debug = hasArg(args, SSCCOptions.OPTSTR_ANTLR_DEBUG);
-        outputSymbolTable = hasArg(args, "--output-symbol-table");
+        outputSymbolTable = hasArg(args, SSCCOptions.OPTSTR_OUTPUT_SYMBOL_TABLE);
         outputAppliedOccurrences = hasArg(args, "--output-applied-occurrences");
     }
 

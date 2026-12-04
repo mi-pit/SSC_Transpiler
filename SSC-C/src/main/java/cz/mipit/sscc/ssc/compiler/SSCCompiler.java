@@ -10,6 +10,7 @@ import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.ssc.exceptions.SSCTranspilerException;
 import cz.mipit.sscc.util.Either;
 import cz.mipit.sscc.util.ExitValue;
+import cz.mipit.sscc.util.Util;
 import cz.mipit.sscc.util.VisitorInput;
 import cz.mipit.sscc.util.collection.builder.ListBuilder;
 import cz.mipit.sscc.util.exception.InternalErrorException;
@@ -166,7 +167,7 @@ public final class SSCCompiler {
                 exitValues.put(fileArg, ExitValue.INTERNAL_ERROR);
                 logger.printException(e);
             } finally {
-                logger.printVerboseFilename("Processed", fileArg.absolutePathString());
+                logger.printVerboseFilename("Processed", Util.toTildePath(fileArg.toAbsolutePath()));
             }
         });
 
@@ -177,7 +178,7 @@ public final class SSCCompiler {
             final File file,
             final File workingFile
     ) {
-        logger.printVerboseFilename("Processing file", file.absolutePathString());
+        logger.printVerboseFilename("Processing file", Util.toTildePath(file.toAbsolutePath()));
 
         final Path workingFileAbsolutePath = workingFile.toAbsolutePath();
 

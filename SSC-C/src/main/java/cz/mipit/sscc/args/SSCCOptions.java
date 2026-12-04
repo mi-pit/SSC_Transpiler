@@ -89,9 +89,14 @@ public final class SSCCOptions implements Iterable<Option<?>> {
             new OptionString(OPTSTR_FILETYPE_SHORT, OPTSTR_FILETYPE_LONG),
             "Filetype",
             "Treat the following file as if it had the extension given as the first argument to this option (`-x c file.ssc` treats it as a c file)",
-            List.of(new Option.Argument("c|ssc", "type of the following file"),
-                    new Option.Argument("file", "file to be processed")),
-            Path.class, null, NextOperation.FileType, false
+            List.of(
+                    new Option.Argument("c|ssc", "type of the following file"),
+                    new Option.Argument("file", "file to be processed")
+            ),
+            Path.class,
+            null,
+            NextOperation.FileType,
+            false
     );
 
     public static final String OPTSTR_STOP_OPTS = "--";
@@ -111,7 +116,7 @@ public final class SSCCOptions implements Iterable<Option<?>> {
             File.class, null, NextOperation.OutputFile, false
     );
 
-    private static final String OPTSTR_CC_OPTION_LONG = "--cc=...";
+    public static final String OPTSTR_CC_OPTION_LONG = "--cc=...";
     /* if only i could do Option<List<String>> */
     private static final Option<Void> OPTION_CC_OPTION = new Option<>(
             new OptionString(OPTSTR_CC_OPTION_LONG),
@@ -123,7 +128,7 @@ public final class SSCCOptions implements Iterable<Option<?>> {
             Void.class, null, NextOperation.None, false
     );
 
-    private static final String OPTSTR_PP_DEFINE_SHORT = "-D...";
+    public static final String OPTSTR_PP_DEFINE_SHORT = "-D...";
     private static final Option<Void> OPTION_PP_DEFINE = new Option<>(
             new OptionString(OPTSTR_PP_DEFINE_SHORT),
             "Preprocessor macro definition",
@@ -133,13 +138,21 @@ public final class SSCCOptions implements Iterable<Option<?>> {
     );
 
     // -O0, -O1, -O2, -O3, -Ofast, -Os, -Oz, -Og, -O, -O4
-    private static final String OPTSTR_OPTIMIZATION_SHORT = "-O...";
+    public static final String OPTSTR_OPTIMIZATION_SHORT = "-O...";
     private static final Option<Character> OPTION_OPTIMIZATION = new Option<>(
             new OptionString(OPTSTR_OPTIMIZATION_SHORT),
             "C Compiler optimizations",
             "Invokes the C Compiler's optimization option",
             List.of(),
             Character.class, '0', NextOperation.None, false
+    );
+
+    public static final String OPTSTR_NO_SEMANTICS = "--no-semantics";
+    private static final Option<Void> OPTION_NO_SEMANTICS = new Option<>(
+            new OptionString(OPTSTR_NO_SEMANTICS + "(=...)?"),
+            "Antlr: no semantic parsing",
+            "Turns off semantic parsing for a specific issue (or all)",
+            List.of(), Void.class, null, NextOperation.None, false
     );
 
 
@@ -156,7 +169,11 @@ public final class SSCCOptions implements Iterable<Option<?>> {
             OPTION_VERBOSE,
             OPTION_DEBUG,
             OPTION_AST_PRINT,
-            OPTION_ANTLR_DEBUG, OPTION_OUTPUT_SYMBOL_TABLE ///< @see {@link antlr.ssc.SSCParserBase}
+
+            /// @see {@link antlr.ssc.SSCParserBase}
+            OPTION_ANTLR_DEBUG,
+            OPTION_OUTPUT_SYMBOL_TABLE,
+            OPTION_NO_SEMANTICS
     );
 
     private final Set<File> filesToProcess = new HashSet<>();

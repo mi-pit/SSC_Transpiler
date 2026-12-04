@@ -1,5 +1,6 @@
 package cz.mipit.sscc.util;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -24,33 +25,25 @@ public final class Util {
         return result;
     }
 
+    public static String toTildePath(Path path) {
+        final Path normalized = path.normalize();
+        final Path home = Path.of(System.getProperty("user.home")).normalize();
+
+        if (normalized.startsWith(home)) {
+            final Path relative = home.relativize(normalized);
+            final String relStr = relative.toString();
+            return "~/" + relStr;
+        }
+
+        // Path is outside the home directory
+        return normalized.toString();
+    }
 
     public static String requireNonBlank(String string) {
         if (string.isBlank()) {
             throw new IllegalArgumentException();
         }
         return string;
-    }
-
-    public static long requirePositive(long number) {
-        if (number <= 0) {
-            throw new IllegalArgumentException();
-        }
-        return number;
-    }
-
-    public static int requirePositive(int number) {
-        if (number <= 0) {
-            throw new IllegalArgumentException();
-        }
-        return number;
-    }
-
-    public static int requireNonNegative(int number) {
-        if (number < 0) {
-            throw new IllegalArgumentException();
-        }
-        return number;
     }
 
     public static boolean not(boolean b) {
