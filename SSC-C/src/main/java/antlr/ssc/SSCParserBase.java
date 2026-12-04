@@ -152,7 +152,7 @@ public abstract class SSCParserBase extends Parser {
             return true;
         debugPrintln("IsDeclaration");
 
-        final boolean result = IsDeclarationSpecifiers()
+        final boolean result = IsDeclarationSpecifier()
                                || IsAttributeSpecifierSequence()
                                || IsStaticAssertDeclaration()
                                || IsAttributeDeclaration();
@@ -179,18 +179,12 @@ public abstract class SSCParserBase extends Parser {
             return true;
         debugPrintln("IsDeclarationSpecifier");
 
-        final boolean result = IsTypeSpecifier()
-                               || IsTypeQualifier()
+        final boolean result = IsTypeQualifier()
                                || IsAlignmentSpecifier()
-                               || IsTemplateTypeSpecifier() // SSC
-                ;
+                               || IsTypeSpecifier();
 
         debugPrintln("IsDeclarationSpecifier " + result);
         return result;
-    }
-
-    public boolean IsDeclarationSpecifiers() {
-        return IsDeclarationSpecifier();
     }
 
     public boolean IsEnumSpecifier() {
@@ -198,7 +192,10 @@ public abstract class SSCParserBase extends Parser {
             return true;
         Token lt1 = this.getInputStream().LT(1);
         debugPrint("IsEnumSpecifier " + lt1);
-        boolean result = lt1.getType() == SSCLexer.Enum;
+
+        final Symbol resolved = resolveWithOutput(lt1);
+
+        boolean result = resolved != null && resolved.getClassification().contains(TypeClassification.EnumSpecifier_);
         debugPrintln(" " + result);
         return result;
     }
@@ -270,8 +267,10 @@ public abstract class SSCParserBase extends Parser {
             return true;
         Token token = this.getInputStream().LT(1);
         debugPrint("IsStructOrUnionSpecifier " + token);
+
         boolean result = token.getType() == SSCLexer.Struct ||
-                         token.getType() == SSCLexer.Union;
+                         token.getType() == SSCLexer.Union ||
+                         token.getType() == SSCLexer.Superstruct;
         debugPrintln(" " + result);
         return result;
     }
@@ -288,7 +287,7 @@ public abstract class SSCParserBase extends Parser {
                          && !resolved.getClassification().contains(TypeClassification.Variable_)
                          && !resolved.getClassification().contains(TypeClassification.Function_)
                          && !resolved.getClassification().contains(TypeClassification.TemplateTypeSpecifier_) // treat these differently
-                ;
+                         && symbolTable.typedefs.containsKey(lt1.getText());
 
         debugPrintln(" " + result);
         return result;
@@ -321,10 +320,14 @@ public abstract class SSCParserBase extends Parser {
         if (noSemantics.contains("IsTypeSpecifier"))
             return true;
         Token lt1 = this.getInputStream().LT(1);
+        Token next = this.getInputStream().LT(2);
         debugPrint("IsTypeSpecifier " + lt1);
-        Symbol resolved = resolveWithOutput(lt1);
+
+        final Symbol resolved = resolveWithOutput(lt1);
         final boolean isExplicitlyTypeSpecifier =
-                resolved != null && resolved.getClassification().contains(TypeClassification.TypeSpecifier_);
+                resolved != null
+                && resolved.getClassification().contains(TypeClassification.TypeSpecifier_)
+                && !"::".equals(next.getText());
 
         if (isExplicitlyTypeSpecifier) {
             debugPrintln(" true");
