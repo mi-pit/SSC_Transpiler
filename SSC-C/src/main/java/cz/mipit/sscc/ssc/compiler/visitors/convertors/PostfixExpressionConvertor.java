@@ -133,14 +133,13 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
             assert isAField && ctx.LeftParen() != null;
 
             final Field field = maybeField.get();
-            final Optional<SuperstructType> v = Optional.empty();
-            //todo: get v from field
+            final Optional<SuperstructType> v = field.getSuperstructVariable();
 
             // has parens, so
             // field is a method (probably)
             return TypedExpression.maybeSuperstruct(
                     prev.expression() + getRestOfExpression(ctx),
-                    v
+                    v.flatMap(SuperstructType::call)
             );
         }
     }

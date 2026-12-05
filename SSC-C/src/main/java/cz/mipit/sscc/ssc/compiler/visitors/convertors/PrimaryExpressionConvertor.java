@@ -175,7 +175,7 @@ public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpre
             } else {
                 if (superstruct.findField(identText).isEmpty()) {
                     throw dispatcher.getSSCLanguageException(
-                            "Superstruct '" + superstruct.prettyName() + "' has no member called \"" + identText + "\"",
+                            "Superstruct '" + superstruct.name() + "' has no member called \"" + identText + "\"",
                             designator
                     );
                 }
