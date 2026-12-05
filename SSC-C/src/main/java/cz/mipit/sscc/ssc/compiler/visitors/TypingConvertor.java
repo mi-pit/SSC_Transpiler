@@ -5,7 +5,6 @@ import cz.mipit.sscc.file.File;
 import cz.mipit.sscc.ssc.compiler.data.var.SuperstructType;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.PostfixExpressionConvertor;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.PrimaryExpressionConvertor;
-import cz.mipit.sscc.util.SSCCUtil;
 import org.antlr.v4.runtime.CommonTokenStream;
 import org.antlr.v4.runtime.ParserRuleContext;
 import org.antlr.v4.runtime.Token;
@@ -119,10 +118,7 @@ public class TypingConvertor extends FormattingConvertor {
             return super.visitCastExpression(ctx);
         }
 
-        final Optional<SuperstructType> optVar = SSCCUtil.getSSVariableFromTypeName(
-                dispatcher,
-                ctx.typeName()
-        );
+        final Optional<SuperstructType> optVar = dispatcher.worker.getSSVariableFromTypeName(ctx.typeName());
 
         return TypedExpression.maybeSuperstruct(super.visitCastExpression(ctx).expression(), optVar);
     }

@@ -167,7 +167,7 @@ public class SuperstructInterfaceConvertor extends Convertor<SSCParser.SuperStru
                 .stream()
                 .map(SSCParser.DeclarationSpecifierContext::typeSpecifier)
                 .filter(Objects::nonNull)
-                .map(ts -> SSCCUtil.superstructNameFromTypeSpecifier(dispatcher, ts))
+                .map(dispatcher.worker::superstructNameFromTypeSpecifier)
                 .filter(Optional::isPresent)
                 .map(Optional::get)
                 .map(dispatcher.state::getSuperstruct)

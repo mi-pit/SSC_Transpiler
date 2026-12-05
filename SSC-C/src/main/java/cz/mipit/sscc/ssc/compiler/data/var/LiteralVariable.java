@@ -3,7 +3,6 @@ package cz.mipit.sscc.ssc.compiler.data.var;
 import antlr.ssc.SSCParser;
 import cz.mipit.sscc.ssc.compiler.visitors.TypedExpression;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
-import cz.mipit.sscc.util.SSCCUtil;
 
 import java.util.List;
 import java.util.Objects;
@@ -48,8 +47,7 @@ public final class LiteralVariable extends LambdaVariable {
         final boolean removeConstFromRightmostPointer = removeConst && !declarator.pointer().isEmpty();
         return
                 getDeclSpecsPadded(removeConstFromDeclSpecs)
-                + SSCCUtil.getDeclaratorForLambdaPassover(
-                        dispatcher,
+                + dispatcher.worker.getDeclaratorForLambdaPassover(
                         declarator,
                         newIdentifier,
                         removeConstFromRightmostPointer

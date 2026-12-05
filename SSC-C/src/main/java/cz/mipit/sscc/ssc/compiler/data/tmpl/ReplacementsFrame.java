@@ -3,6 +3,7 @@ package cz.mipit.sscc.ssc.compiler.data.tmpl;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.stream.Stream;
 
 public class ReplacementsFrame implements Iterable<Map.Entry<String, String>> {
     private final Map<String, String> replacements = new HashMap<>();
@@ -32,5 +33,9 @@ public class ReplacementsFrame implements Iterable<Map.Entry<String, String>> {
     @Override
     public Iterator<Map.Entry<String, String>> iterator() {
         return replacements.entrySet().iterator();
+    }
+
+    public Stream<Map.Entry<String, String>> stream() {
+        return replacements.entrySet().stream();
     }
 }

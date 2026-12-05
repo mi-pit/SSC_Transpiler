@@ -18,7 +18,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.StringJoiner;
 
-import static cz.mipit.sscc.util.SSCCUtil.findSuperstructNameInDeclarationSpecifiers;
 
 public class DeclarationConvertor extends Convertor<SSCParser.DeclarationContext> {
     private final Set<String> superstructForWhichDestructorWrappersAreAlreadyEmitted = new HashSet<>();
@@ -68,8 +67,8 @@ public class DeclarationConvertor extends Convertor<SSCParser.DeclarationContext
                 continue;
             }
 
-            final Optional<Either<String, Typedef<SuperStruct>>> maybeEither =
-                    findSuperstructNameInDeclarationSpecifiers(dispatcher, declSpecLs);
+            final Optional<Either<String, Typedef<SuperStruct>>> maybeEither = dispatcher.worker
+                    .findSuperstructNameInDeclarationSpecifiers(declSpecLs);
             if (maybeEither.isEmpty()) {
                 continue;
             }
@@ -214,8 +213,7 @@ public class DeclarationConvertor extends Convertor<SSCParser.DeclarationContext
                     throw new AssertionError();
 
                 case SSCParser.DirectDeclaratorContext directDeclarator:
-                    final String got = SSCCUtil.renameDeclarator(
-                            dispatcher,
+                    final String got = dispatcher.worker.renameDeclarator(
                             SSCCUtil.getIdentifierFromDeclarator(declarator),
                             directDeclarator,
                             newIdentifier

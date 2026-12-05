@@ -49,6 +49,7 @@ import java.util.regex.Pattern;
 
 public class VisitorDispatcher extends TypingConvertor {
     public final CompilerState state;
+    public final Worker worker;
 
     public final Dumpable externalDeclarations = new Dumpable();
     public final Dumpable blockItems = new Dumpable();
@@ -64,6 +65,7 @@ public class VisitorDispatcher extends TypingConvertor {
         super(input.tokens(), input.file());
 
         state = new CompilerState(input.symbolTable(), this);
+        worker = new Worker(this);
 
         final List<Collector<? extends ParserRuleContext>> collectorsList = List.of(
                 new DeclarationCollector(this),

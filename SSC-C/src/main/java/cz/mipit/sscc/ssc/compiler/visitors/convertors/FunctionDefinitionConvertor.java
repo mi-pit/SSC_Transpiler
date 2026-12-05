@@ -56,7 +56,7 @@ public class FunctionDefinitionConvertor extends Convertor<SSCParser.FunctionDef
 
         final String prettyName = currentSuperstruct
                 .map(ss -> ss.prettyName() + "::" + unqualifiedName)
-                .orElseGet(() -> SSCCUtil.getPrettyName(dispatcher, identifier));
+                .orElseGet(() -> dispatcher.worker.getPrettyName(identifier));
 
         dispatcher.pushFunction(
                 prettyName,

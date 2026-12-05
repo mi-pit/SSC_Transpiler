@@ -6,7 +6,6 @@ import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperstructMethod;
 import cz.mipit.sscc.ssc.compiler.visitors.TypedExpression;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
-import cz.mipit.sscc.util.SSCCUtil;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
 import java.util.Optional;
@@ -20,7 +19,7 @@ public class SuperstructConvertor extends Convertor<SSCParser.SuperStructSpecifi
     public TypedExpression convert(SSCParser.SuperStructSpecifierContext ctx) {
         final TerminalNode identifier = ctx.Identifier();
         final String thisSSName = dispatcher.visit(identifier).expression();
-        final String prettyName = SSCCUtil.getPrettyName(dispatcher, identifier);
+        final String prettyName = dispatcher.worker.getPrettyName(identifier);
 
         dispatcher.state.registerSuperstructIfNotDefined(
                 thisSSName,

@@ -17,7 +17,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-import static cz.mipit.sscc.util.SSCCUtil.findSuperstructNameInDeclarationSpecifiers;
 
 public abstract class Collector<T extends ParserRuleContext> extends Visitor<T> {
     protected Collector(VisitorDispatcher dispatcher, Class<T> clazz) {
@@ -40,7 +39,7 @@ public abstract class Collector<T extends ParserRuleContext> extends Visitor<T> 
         collectLiteralVariable(dispatcher, declarators, declSpecs);
 
         final Optional<Either<String, Typedef<SuperStruct>>> maybeEither =
-                findSuperstructNameInDeclarationSpecifiers(dispatcher, declSpecs);
+                dispatcher.worker.findSuperstructNameInDeclarationSpecifiers(declSpecs);
         if (maybeEither.isEmpty()) {
             return;
         }

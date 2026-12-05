@@ -3,7 +3,6 @@ package cz.mipit.sscc.ssc.compiler.visitors.convertors;
 import antlr.ssc.SSCParser;
 import cz.mipit.sscc.ssc.compiler.data.lambda.LambdaFunction;
 import cz.mipit.sscc.ssc.compiler.data.var.LambdaVariable;
-import cz.mipit.sscc.ssc.compiler.data.var.SuperstructType;
 import cz.mipit.sscc.ssc.compiler.visitors.CompilerState;
 import cz.mipit.sscc.ssc.compiler.visitors.TypedExpression;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
@@ -14,8 +13,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
-
-import static cz.mipit.sscc.util.SSCCUtil.createTypedef;
 
 public class LambdaConvertor extends Convertor<SSCParser.LambdaFunctionContext> {
     public LambdaConvertor(VisitorDispatcher dispatcher) {
@@ -59,8 +56,7 @@ public class LambdaConvertor extends Convertor<SSCParser.LambdaFunctionContext> 
 
         final SSCParser.TypeNameContext typeNameCtx = ctx.typeName();
 
-        final String typedefIdentifier = createTypedef(
-                dispatcher,
+        final String typedefIdentifier = dispatcher.worker.createTypedef(
                 "__ssc_lambda_type",
                 surroundingFunctionName,
                 typeNameCtx
@@ -89,14 +85,7 @@ public class LambdaConvertor extends Convertor<SSCParser.LambdaFunctionContext> 
 
         return TypedExpression.maybeSuperstruct(
                 lambda.getName(),
-                getLambdaReturnTypeAsVariable(dispatcher, typeNameCtx)
+                dispatcher.worker.getLambdaReturnTypeAsVariable(typeNameCtx)
         );
-    }
-
-    public static Optional<SuperstructType> getLambdaReturnTypeAsVariable(
-            final VisitorDispatcher dispatcher,
-            final SSCParser.TypeNameContext typeNameCtx
-    ) {
-        return SSCCUtil.getSSVariableFromTypeName(dispatcher, typeNameCtx).map(SuperstructType::toFunction);
     }
 }

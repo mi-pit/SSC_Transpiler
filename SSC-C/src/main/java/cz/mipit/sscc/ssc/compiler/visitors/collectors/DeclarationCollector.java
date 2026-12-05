@@ -6,7 +6,6 @@ import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.data.var.Pointer;
 import cz.mipit.sscc.ssc.compiler.data.var.Typedef;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
-import cz.mipit.sscc.util.SSCCUtil;
 import org.antlr.v4.runtime.ParserRuleContext;
 
 import java.util.List;
@@ -35,14 +34,13 @@ public class DeclarationCollector extends Collector<SSCParser.DeclarationContext
                 );
 
         if (isTypedef) {
-            collectTypedefs(dispatcher, ctx, declSpecsLs);
+            collectTypedefs(ctx, declSpecsLs);
         } else {
-            collectVariablesFromDeclaration(dispatcher, ctx);
+            collectVariablesFromDeclaration(ctx);
         }
     }
 
-    private static void collectTypedefs(
-            final VisitorDispatcher dispatcher,
+    private void collectTypedefs(
             final SSCParser.DeclarationContext ctx,
             final List<SSCParser.DeclarationSpecifierContext> declSpecsLs
     ) {
@@ -66,7 +64,7 @@ public class DeclarationCollector extends Collector<SSCParser.DeclarationContext
                 .stream()
                 .map(SSCParser.DeclarationSpecifierContext::typeSpecifier)
                 .filter(Objects::nonNull)
-                .map(type -> SSCCUtil.superstructNameFromTypeSpecifier(dispatcher, type))
+                .map(dispatcher.worker::superstructNameFromTypeSpecifier)
                 .filter(Optional::isPresent)
                 .map(Optional::get)
                 .toList();
@@ -107,8 +105,7 @@ public class DeclarationCollector extends Collector<SSCParser.DeclarationContext
         }
     }
 
-    private static void collectVariablesFromDeclaration(
-            final VisitorDispatcher dispatcher,
+    private void collectVariablesFromDeclaration(
             final SSCParser.DeclarationContext ctx
     ) {
         if (ctx.initDeclaratorList() == null) {

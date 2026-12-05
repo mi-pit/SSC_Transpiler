@@ -6,7 +6,6 @@ import cz.mipit.sscc.ssc.compiler.data.FunctionSSCData;
 import cz.mipit.sscc.ssc.compiler.data.var.Pointer;
 import cz.mipit.sscc.ssc.compiler.data.var.SuperstructType;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
-import cz.mipit.sscc.util.SSCCUtil;
 import cz.mipit.sscc.util.annotations.Nullable;
 import org.antlr.v4.runtime.ParserRuleContext;
 
@@ -111,7 +110,7 @@ public class SuperstructMethod {
                 continue;
             }
 
-            final Optional<String> maybeSSName = SSCCUtil.superstructNameFromTypeSpecifier(dispatcher, typeSpecifier);
+            final Optional<String> maybeSSName = dispatcher.worker.superstructNameFromTypeSpecifier(typeSpecifier);
             if (maybeSSName.isEmpty()) {
                 continue;
             }
