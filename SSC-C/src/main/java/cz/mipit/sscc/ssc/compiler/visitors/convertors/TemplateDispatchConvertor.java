@@ -14,20 +14,29 @@ import cz.mipit.sscc.util.collection.Enumerated;
 import cz.mipit.sscc.util.collection.Enumerator;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public class TemplateDispatchConvertor extends Convertor<SSCParser.TemplateDispatchContext> {
-    private final Map<String, Optional<SuperstructType>> alreadyEmitted = new HashMap<>();
+    private static class Data {
+        private Optional<SuperstructType> superstructType = Optional.empty();
+        private final Set<SSCParser.TemplateDefinitionContext> emitted = new HashSet<>();
+    }
+
+    private final Map<String, Data> alreadyEmitted = new HashMap<>();
     private final Map<String, SuperStruct> emittedSpecialSuperstructs = new HashMap<>();
 
     public TemplateDispatchConvertor(VisitorDispatcher dispatcher) {
         super(dispatcher, SSCParser.TemplateDispatchContext.class);
     }
 
-    // Called `func<t1, t2>`
+    // Called `func<t1, t2>` or Superstruct<T>
     @Override
     public TypedExpression convert(SSCParser.TemplateDispatchContext ctx) {
         Main.logger.printDebug(() -> "Converting template dispatch: " + dispatcher.getLiteral(ctx));
@@ -68,31 +77,52 @@ public class TemplateDispatchConvertor extends Convertor<SSCParser.TemplateDispa
         }
         Main.logger.printDebug(() -> "\t\tTemplate found");
 
+        final Data currentData;
+
         if (alreadyEmitted.containsKey(nameTypeResolved)) {
-            Main.logger.printDebug("\tAlready emitted template '" + nameTypeResolved + "'; no need to re-emit.");
-            return TypedExpression.maybeSuperstruct(nameTypeResolved, alreadyEmitted.get(nameTypeResolved));
+            currentData = alreadyEmitted.get(nameTypeResolved);
+            if (currentData.emitted.containsAll(tmpl.contexts())) {
+                Main.logger.printDebug("\tAlready emitted template '" + nameTypeResolved + "'; no need to re-emit.");
+                return TypedExpression.maybeSuperstruct(
+                        nameTypeResolved,
+                        alreadyEmitted.get(nameTypeResolved).superstructType
+                );
+            }
+        } else {
+            currentData = new Data();
+            alreadyEmitted.put(nameTypeResolved, currentData);
         }
+
+        final Deque<SSCParser.TemplateDefinitionContext> queuedContexts = new ArrayDeque<>();
 
         try (final Template.Open tmplCtxs = tmpl.open()) {
             for (final SSCParser.TemplateDefinitionContext tmplContext : tmplCtxs) {
-                alreadyEmitted.put(nameTypeResolved, Optional.empty());
-                final Optional<SuperstructType> optSSVar = convertAndEmit(
-                        ctx,
-                        tmplContext,
-                        typeArgs,
-                        nameRaw,
-                        nameTypeResolved
-                );
-                if (optSSVar.isPresent()) {
-                    alreadyEmitted.put(
-                            nameTypeResolved,
-                            optSSVar
-                    );
+                if (currentData.emitted.contains(tmplContext)) {
+                    continue;
                 }
+                currentData.emitted.add(tmplContext);
+                queuedContexts.addFirst(tmplContext);
             }
         }
 
-        return TypedExpression.maybeSuperstruct(nameTypeResolved, alreadyEmitted.get(nameTypeResolved));
+        while (!queuedContexts.isEmpty()) {
+            final SSCParser.TemplateDefinitionContext tmplContext = queuedContexts.removeLast();
+            final Optional<SuperstructType> optSSVar = convertAndEmit(
+                    ctx,
+                    tmplContext,
+                    typeArgs,
+                    nameRaw,
+                    nameTypeResolved
+            );
+
+            if (optSSVar.isPresent())
+                currentData.superstructType = optSSVar;
+        }
+
+        return TypedExpression.maybeSuperstruct(
+                nameTypeResolved,
+                alreadyEmitted.get(nameTypeResolved).superstructType
+        );
     }
 
     public static List<String> getTypeArgumentsAsShorthands(
@@ -155,15 +185,16 @@ public class TemplateDispatchConvertor extends Convertor<SSCParser.TemplateDispa
             String nameTypeResolved
     ) {
         final Map<String, String> typeArgMap = new HashMap<>();
-        final int templateTypeArgs = tmplContext.templateHeader().templateTypes().Identifier().size();
+
+        final List<TerminalNode> typeAliasIdentifiers = tmplContext.templateHeader().templateTypes().Identifier();
+        final int templateTypeArgs = typeAliasIdentifiers.size();
         final int calledTypeArgs = typeArgs.size();
         if (templateTypeArgs != calledTypeArgs) {
             throw getInvalidNumberOfTypeArgumentsException(ctx, templateTypeArgs, calledTypeArgs);
         }
 
-        final List<TerminalNode> aliasIdentifiers = tmplContext.templateHeader().templateTypes().Identifier();
         for (int i = 0; i < typeArgs.size(); i++) {
-            final String typeAlias = dispatcher.getLiteral(aliasIdentifiers.get(i));
+            final String typeAlias = dispatcher.getLiteral(typeAliasIdentifiers.get(i));
             final String actualType = dispatcher.visit(typeArgs.get(i)).expression();
 
             if (typeArgMap.put(typeAlias, actualType) != null) {
@@ -189,7 +220,7 @@ public class TemplateDispatchConvertor extends Convertor<SSCParser.TemplateDispa
                                      + "` -> `" + nameTypeResolved + "`");
 
         dispatcher.state.enterTemplate();
-        final TypedExpression tmplConverted = getTemplateConverted(tmplContext);
+        final TypedExpression tmplConverted = visitTemplate(tmplContext);
         dispatcher.state.leaveTemplate();
 
         dispatcher.externalDeclarations.before().add(tmplConverted.expression());
@@ -216,7 +247,7 @@ public class TemplateDispatchConvertor extends Convertor<SSCParser.TemplateDispa
         );
     }
 
-    private TypedExpression getTemplateConverted(SSCParser.TemplateDefinitionContext tmplContext) {
+    private TypedExpression visitTemplate(SSCParser.TemplateDefinitionContext tmplContext) {
         if (tmplContext.functionDefinition() != null) {
             return dispatcher.visit(tmplContext.functionDefinition());
         } else if (tmplContext.superStructInterface() != null) {

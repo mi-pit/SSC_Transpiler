@@ -44,8 +44,42 @@ object Array {
 };
 
 
-int main()
+tmpl<T>
+autodestroy = destroy
+object Box
 {
+    private T item;
+
+    meta Box<T> of( T value )
+    {
+        return ( Box<T> ) { .item = value };
+    }
+
+    copypass inline T unwrap()
+    {
+        return .item;
+    }
+
+    // Triggers the bug when Box<int> is instantiated:
+    meta T create_and_unwrap( T value )
+    {
+        // All three operations require `Box<int>`'s `SuperstructType`:
+        // 1. `Box<T>::of(...)` -> resolving a `meta` method on the superstruct
+        // 2. `Box<T> tmp = ...` -> attaching `autodestroy` cleanup to the variable
+        // 3. `tmp.unwrap()`     -> rewriting the superstruct instance method call
+        Box<T> tmp = Box<T>::of( value );
+        return tmp.unwrap();
+    }
+
+    private void destroy() {
+        (void) this;
+    }
+};
+
+int main( void )
+{
+    int x = Box<int>::create_and_unwrap( 42 );
+
     manual Array<int> *man = Array<int>::sized( 69 );
     manual Array<int> *man2 = Array<int>::sized( 609 );
     manual Array<int> **at_man = &man;
@@ -61,4 +95,6 @@ int main()
     Array<bool> local = Array<bool>::local( 1'000'000'000 );
 
     Array<int> a, b, c, d, e, f;
+
+    return x;
 }

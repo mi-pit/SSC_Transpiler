@@ -2,44 +2,49 @@
 void exit(int);
 
 
+tmpl<T>
 object Sup interface
 {
     private int num;
     private bool is;
+    private T extra;
 
-    meta object Sup *singleton();
-    meta object Sup new();
+    meta object Sup<T> *singleton();
+    meta object Sup<T> new();
 
-    pure int get_num();
+    pure int get_num( T t );
     pure bool is();
     pure bool isnt();
 
     void enable();
 }
 
-
-static object Sup _singleton = {
+static object Sup<int> _singleton = {
     .num = 0,
     .is  = true,
 };
 
+
+tmpl<T>
 object Sup
 {
-    meta object Sup *singleton() {
+    meta object Sup<T> *singleton() {
         return &_singleton;
     }
 
-    meta object Sup new() {
-        return (object Sup) {
+    meta object Sup<T> new() {
+        assert( Sup<T>::singleton()->is() );
+        return ( object Sup<T> ) {
             .num = 0,
             .is  = false,
         };
     }
 
-    pure int get_num() {
+    pure int get_num( T t ) {
         if ( .isnt() ) {
             exit( 1 );
         }
+        ( void ) t;
         return .num;
     }
     pure bool is()   { return .is; }
@@ -51,12 +56,12 @@ object Sup
 
 int main()
 {
-    if (!Sup::singleton()->is()) {
+    if (!Sup<int>::singleton()->is()) {
         return 1;
     }
 
-    object Sup s = Sup::new();
+    object Sup<int> s = Sup<int>::new();
     s.enable();
-    assert( s.get_num() == 0 );
+    assert( Sup<int>::get_num( &s, 123 ) == 0 );
     return 0;
 }

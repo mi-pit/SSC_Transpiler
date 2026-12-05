@@ -3,7 +3,6 @@ package cz.mipit.sscc.ssc.compiler.visitors.convertors;
 import antlr.ssc.SSCParser;
 import cz.mipit.sscc.Main;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
-import cz.mipit.sscc.ssc.compiler.data.ss.SuperstructMethod;
 import cz.mipit.sscc.ssc.compiler.data.var.Pointer;
 import cz.mipit.sscc.ssc.compiler.data.var.Typedef;
 import cz.mipit.sscc.ssc.compiler.visitors.TypedExpression;
@@ -83,7 +82,7 @@ public class DeclarationConvertor extends Convertor<SSCParser.DeclarationContext
                                     // this exception currently doesn't ever get thrown bc parser doesn't
                                     // recognize undeclared superstructs as a type-specifier
                                     "Variable has undeclared superstruct type '" + name + "'",
-                                    ctx
+                                    ctx.declarationSpecifiers()
                             )),
                     Typedef::getRepresentedType
             );
@@ -109,14 +108,11 @@ public class DeclarationConvertor extends Convertor<SSCParser.DeclarationContext
         assert manualNode == null;
         assert ssDeclSpec != null;
 
-        final Optional<SuperstructMethod> maybeDestructor = ss.getDestructor();
-        if (maybeDestructor.isEmpty()) {
+        final Optional<String> optDestructorQualifiedName = ss.getDestructorQualifiedName();
+        if (optDestructorQualifiedName.isEmpty()) {
             return;
         }
-        final SuperstructMethod destructor = maybeDestructor.get();
-        final String unqual = destructor.name();
-        final String qualifiedDestructorName = ss.qualifyName(unqual);
-
+        final String qualifiedDestructorName = optDestructorQualifiedName.get();
 
         // declarator ('=' initializer)?
         final List<SSCParser.DeclaratorContext> declarators = initDeclListCtx

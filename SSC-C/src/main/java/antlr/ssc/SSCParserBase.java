@@ -319,17 +319,22 @@ public abstract class SSCParserBase extends Parser {
     public boolean IsTypeSpecifier() {
         if (noSemantics.contains("IsTypeSpecifier"))
             return true;
-        Token lt1 = this.getInputStream().LT(1);
-        Token next = this.getInputStream().LT(2);
+        final Token lt1 = this.getInputStream().LT(1);
+        final Optional<Token> possibleDoubleColon = getPossibleDoubleColon();
         debugPrint("IsTypeSpecifier " + lt1);
 
         final Symbol resolved = resolveWithOutput(lt1);
+
         final boolean isExplicitlyTypeSpecifier =
                 resolved != null
-                && resolved.getClassification().contains(TypeClassification.TypeSpecifier_)
-                && !"::".equals(next.getText());
+                && resolved.getClassification().contains(TypeClassification.TypeSpecifier_);
 
-        if (isExplicitlyTypeSpecifier) {
+        final boolean isMetaMethodCall = possibleDoubleColon
+                .map(Token::getText)
+                .map("::"::equals)
+                .orElse(false);
+
+        if (isExplicitlyTypeSpecifier && !isMetaMethodCall) {
             debugPrintln(" true");
             return true;
         }
@@ -345,6 +350,26 @@ public abstract class SSCParserBase extends Parser {
         debugPrintln("> IsTypeSpecifier = " + result);
 
         return result;
+    }
+
+    private Optional<Token> getPossibleDoubleColon() {
+        int index = 2;
+        final Token lt2 = this.getInputStream().LT(index++);
+        final boolean inTemplateBrackets = lt2.getType() == SSCLexer.Less;
+        boolean justLeftTemplate = false;
+        for (Token tok = lt2; tok != null; tok = this.getInputStream().LT(index++)) {
+            final int tokType = tok.getType();
+            if (tokType == SSCLexer.DoubleColon) {
+                return Optional.of(tok);
+            }
+            if (justLeftTemplate || !inTemplateBrackets) {
+                return Optional.empty();
+            }
+            if (tokType == SSCLexer.Greater) {
+                justLeftTemplate = true;
+            }
+        }
+        return Optional.empty();
     }
 
     // SSC

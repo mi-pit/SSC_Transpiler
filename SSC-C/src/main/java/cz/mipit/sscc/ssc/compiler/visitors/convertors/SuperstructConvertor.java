@@ -37,6 +37,8 @@ public class SuperstructConvertor extends Convertor<SSCParser.SuperStructSpecifi
                 .getSuperstruct(thisSSName)
                 .get(); // ok; registered in this method
 
+        final String destructorName = registerDestructor(dispatcher, ctx.superstructDestructorSpecifier(), superStruct);
+
         Main.logger.printDebug("Entering superstruct body: " + superStruct.prettyName());
 
         dispatcher.state.pushSuperstruct(superStruct, ctx);
@@ -68,11 +70,19 @@ public class SuperstructConvertor extends Convertor<SSCParser.SuperStructSpecifi
             structDefinition = superStruct.emitStructDefinition();
         }
 
+        if (destructorName != null) {
+            for (final SuperstructMethod fn : superStruct.methods()) {
+                if (fn.name().equals(destructorName)) {
+                    superStruct.setDestructor(fn);
+                }
+            }
+        }
+
         final String methodDeclarations = superStruct.emitMethodDeclarations();
         final String methodDefinitions = superStruct.emitMethodDefinitions(
-                fnDef -> dispatcher.getSSCLanguageException(
-                        "Method '" + fnDef.name() + "' in superstruct '" + thisSSName + "' is not defined.",
-                        fnDef.context()
+                (name, defCtx) -> dispatcher.getSSCLanguageException(
+                        "Method '" + name + "' in superstruct '" + superStruct.prettyName() + "' is not defined.",
+                        defCtx
                 )
         );
 
@@ -97,8 +107,6 @@ public class SuperstructConvertor extends Convertor<SSCParser.SuperStructSpecifi
                         """.formatted(methodDefinitions)
         );
 
-        registerDestructor(dispatcher, ctx.superstructDestructorSpecifier(), superStruct);
-
         assert superStruct.isComplete();
 
         if (dispatcher.state.isInATemplate()) {
@@ -111,13 +119,14 @@ public class SuperstructConvertor extends Convertor<SSCParser.SuperStructSpecifi
         );
     }
 
-    public static void registerDestructor(
+    /// @return destructor name (unqualified)
+    public static String registerDestructor(
             VisitorDispatcher dispatcher,
             final SSCParser.SuperstructDestructorSpecifierContext destructorCtx,
             SuperStruct ss
     ) {
         if (destructorCtx == null) {
-            return;
+            return null;
         }
 
         Main.logger.printDebug(() ->
@@ -126,15 +135,12 @@ public class SuperstructConvertor extends Convertor<SSCParser.SuperStructSpecifi
 
         final String methodName = dispatcher.visit(destructorCtx.Identifier()).expression();
         final Optional<SuperstructMethod> maybeMethod = ss.findMethod(methodName);
-        if (maybeMethod.isEmpty()) {
-            throw dispatcher.getSSCLanguageException(
-                    "Superstruct '" + ss.prettyName() + "' has no method called \"" + methodName + "\"",
-                    destructorCtx
-            );
-        }
 
-        ss.setDestructor(
-                maybeMethod.get()
-        );
+        if (maybeMethod.isPresent()) {
+            ss.setDestructor(maybeMethod.get());
+        } else {
+            ss.setDestructor(methodName);
+        }
+        return methodName;
     }
 }

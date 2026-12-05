@@ -1,0 +1,19 @@
+#include <ssclib.ssch>
+
+void main_()
+{
+    StrView view = v"Hello, world";
+    String s = d"Hello, world\n <- that\'s an endline\n";
+
+    s.append( "Nextline" );
+
+    assert_that( view.eq( "Hello, world" ) );
+    assert_that( s.equals( "Hello, world\n <- that\'s an endline\nNextline" ) );
+
+    println( "%s\n%s", s.data(), view.chars() );
+}
+
+int main()
+{
+    return main_(), 0;
+}

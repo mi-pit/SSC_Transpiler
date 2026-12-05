@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.StringJoiner;
-import java.util.function.Function;
+import java.util.function.BiFunction;
 import java.util.stream.Collectors;
 
 public class SuperStruct {
@@ -35,6 +35,7 @@ public class SuperStruct {
 
     private WhereDefined def;
 
+    private String destructorName;
     private @Nullable SuperstructMethod destructor;
 
     private final List<ParserRuleContext> definitionContexts;
@@ -49,6 +50,8 @@ public class SuperStruct {
         fields = new ArrayList<>();
         methods = new ArrayList<>();
         templates = new ArrayList<>();
+
+        destructorName = null;
         destructor = null;
 
         def = WhereDefined.NOT_YET_DEFINED;
@@ -56,11 +59,26 @@ public class SuperStruct {
     }
 
     public void setDestructor(SuperstructMethod destructor) {
-        this.destructor = destructor;
+        if (destructorName != null)
+            assert destructorName.equals(destructor.name());
+        else
+            destructorName = destructor.name();
+
+        this.destructor = Objects.requireNonNull(destructor);
     }
 
-    public Optional<SuperstructMethod> getDestructor() {
-        return Optional.ofNullable(destructor);
+    public void setDestructor(String name) {
+        destructorName = Objects.requireNonNull(name);
+    }
+
+    public Optional<String> getDestructorQualifiedName() {
+        if (destructorName != null) {
+            return Optional.of(
+                    this.qualifyName(destructorName)
+            );
+        }
+
+        return Optional.empty();
     }
 
 
@@ -142,18 +160,22 @@ public class SuperStruct {
     }
 
     public String emitMethodDefinitions(
-            Function<SuperstructMethod, SSCTranspilerException> throwsIfMethodIsNotDefined
+            BiFunction<String, ParserRuleContext, SSCTranspilerException> toThrowIfMethodIsNotDefined
     ) {
         final StringJoiner resultBuilder = new StringJoiner(System.lineSeparator());
         for (final SuperstructMethod fnDef : methods) {
             final Optional<String> def = fnDef.definition();
 
             if (def.isEmpty()) {
-                throw throwsIfMethodIsNotDefined.apply(fnDef);
+                throw toThrowIfMethodIsNotDefined.apply(fnDef.name(), fnDef.context());
             }
 
             resultBuilder.add(def.get());
         }
+
+        if (destructorName != null && destructor == null)
+            throw toThrowIfMethodIsNotDefined.apply(destructorName, definitionContexts.getFirst());
+
         return resultBuilder.toString();
     }
 
@@ -252,8 +274,7 @@ public class SuperStruct {
         final String fields = this.fields.stream().map(Field::toString).collect(Collectors.joining("; "));
         final String methods = this.methods.stream().map(SuperstructMethod::toString).collect(Collectors.joining("; "));
         final String templates = this.templates.stream().map(Template::toString).collect(Collectors.joining("; "));
-        final String destructor = getDestructor()
-                .map(SuperstructMethod::name)
+        final String destructor = getDestructorQualifiedName()
                 .map(s -> " destructor='" + s + "'")
                 .orElse("");
         return String.format(

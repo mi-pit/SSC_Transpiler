@@ -51,7 +51,7 @@ public class TestStubs {
         final Box<ExitValue> exitValue = new Box<>();
         final SSCCompiler compiler = new SSCCompiler(options);
         Assertions.assertDoesNotThrow(() -> exitValue.item = compiler.run());
-        Assertions.assertTrue(exitValue.item.isSuccess());
+        Assertions.assertSame(ExitValue.SUCCESS, exitValue.item);
     }
 
     @Test
