@@ -6,7 +6,7 @@ import cz.mipit.sscc.ssc.compiler.data.FunctionSSCData;
 import cz.mipit.sscc.ssc.compiler.data.var.Pointer;
 import cz.mipit.sscc.ssc.compiler.data.var.SuperstructType;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
-import cz.mipit.sscc.ssc.compiler.visitors.convertors.TemplateDispatchConvertor;
+import cz.mipit.sscc.util.SSCCUtil;
 import cz.mipit.sscc.util.color.ConsoleColorFactory;
 
 import java.util.Optional;
@@ -34,7 +34,7 @@ import java.util.Optional;
 public class ArraySuperstruct extends SuperStruct {
     private static final String METHOD_ATTRIBUTES = "static __attribute__(( unused ))";
 
-    private static final String ARRAY_SUPERSTRUCT_NAME = "array";
+    public static final String ARRAY_SUPERSTRUCT_NAME = "array";
     private static final String DESTRUCTOR_BODY = """
             {
                 void free( void * );
@@ -251,7 +251,7 @@ public class ArraySuperstruct extends SuperStruct {
 
     public static String typeQualifyName(String typeName) {
         return "__ssc_builtin_struct_" + ARRAY_SUPERSTRUCT_NAME + "_"
-               + TemplateDispatchConvertor.convertTypeToIdentifierPart(typeName);
+               + SSCCUtil.convertTypeToIdentifierPart(typeName);
     }
 
     public static boolean isTypeOf(String name) {

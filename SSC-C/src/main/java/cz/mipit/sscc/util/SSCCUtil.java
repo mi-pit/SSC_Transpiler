@@ -1,8 +1,11 @@
 package cz.mipit.sscc.util;
 
+
 import antlr.ssc.SSCParser;
+import cz.mipit.sscc.args.Colors;
 import cz.mipit.sscc.ssc.compiler.visitors.CompilerState;
-import cz.mipit.sscc.util.color.ConsoleColor;
+import cz.mipit.sscc.util.annotations.NotNull;
+import cz.mipit.sscc.util.annotations.Nullable;
 import cz.mipit.sscc.util.color.ConsoleColorFactory;
 import org.antlr.v4.runtime.CommonTokenStream;
 import org.antlr.v4.runtime.Parser;
@@ -22,16 +25,8 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
-import static cz.mipit.sscc.util.SSCCUtil.Maths.digitsOf;
-import static cz.mipit.sscc.util.color.ConsoleColorFactory.COLOR_DEFAULT;
 
 public final class SSCCUtil {
-    private static final ConsoleColor COLOR_GREEN = ConsoleColorFactory.create(
-            ConsoleColorFactory.Ground.FORE,
-            ConsoleColorFactory.Color.GREEN
-    );
-
-
     public static boolean simpleDeclarationIsFunction(SSCParser.SimpleDeclarationContext simpleDecl) {
         return declaratorIsFunction(simpleDecl.declarator());
     }
@@ -91,39 +86,47 @@ public final class SSCCUtil {
 
     private static final AtomicLong IDS = new AtomicLong();
 
-
-    public static String createNameWithID(
-            final String sscIdentifier
+    /**
+     * Creates a guaranteed-unique identifier based on the supplied parameters.
+     *
+     * @return the identifier
+     */
+    public static String createUniqueName(
+            final @NotNull String prefix,
+            final @Nullable String suffix
     ) {
-        return createNameWithID(sscIdentifier, (String) null);
-    }
+        Objects.requireNonNull(prefix);
 
-    public static String createNameWithID(
-            final String sscIdentifier,
-            final String surroundingFunctionName
-    ) {
-        Text.verifyStringCanBeIdentifier(sscIdentifier).ifPresent(i -> {
+        Text.verifyStringCanBeIdentifier(prefix).ifPresent(i -> {
             throw new IllegalArgumentException(
-                    String.format("Invalid character '%c' (idx %d)", sscIdentifier.charAt(i), i)
+                    String.format("Invalid character '%c' (idx %d)", prefix.charAt(i), i)
             );
         });
+
         return String.format(
                 "%s_id%d%s",
-                sscIdentifier,
+                prefix,
                 IDS.getAndIncrement(),
                 Optional
-                        .ofNullable(surroundingFunctionName)
-                        .map(str -> "_" + str)
+                        .ofNullable(suffix)
+                        .map("_"::concat)
                         .orElse("")
         );
     }
 
-    public static String createNameWithID(
-            final String sscIdentifier,
+    /**
+     * Creates a guaranteed-unique identifier based on the supplied parameters.
+     *
+     * @param prefix                  prefix
+     * @param surroundingFunctionName suffix
+     * @return the identifier
+     */
+    public static String createUniqueName(
+            final String prefix,
             final CompilerState.FunctionName surroundingFunctionName
     ) {
-        return createNameWithID(
-                sscIdentifier,
+        return createUniqueName(
+                prefix,
                 surroundingFunctionName == null ? null : surroundingFunctionName.canonical()
         );
     }
@@ -146,7 +149,7 @@ public final class SSCCUtil {
     /**
      * For debugging
      *
-     * @param tree   root
+     * @param tree   root ({@link antlr.ssc.SSCParser.CompilationUnitContext})
      * @param parser parser
      */
     public static void ASTPrint(ParseTree tree, Parser parser) {
@@ -162,7 +165,7 @@ public final class SSCCUtil {
             nodeName = parser.getRuleNames()[ruleIndex];
         } else {
             assert node instanceof TerminalNode;
-            nodeName = "" + COLOR_GREEN + '"' + node.getText() + '"' + COLOR_DEFAULT;
+            nodeName = "" + Colors.FORE_GREEN + '"' + node.getText() + '"' + ConsoleColorFactory.COLOR_DEFAULT;
         }
 
         System.out.println(indent + nodeName);
@@ -179,6 +182,68 @@ public final class SSCCUtil {
         }
 
         return declarator.directDeclarator().Identifier();
+    }
+
+    /**
+     * return a string converted char-by-char according to this contract:
+     * <table>
+     *   <tr>
+     *     <th>Condition</th>
+     *     <th>Conversion</th>
+     *   </tr>
+     *   <tr>
+     *     <td>char is c-identifier-part</td>
+     *     <td>no conversion</td>
+     *   </tr>
+     *   <tr>
+     *     <td>char is '*'</td>
+     *     <td>'p'</td>
+     *   </tr>
+     *   <tr>
+     *     <td>char is whitespace</td>
+     *     <td>char is discarded</td>
+     *   </tr>
+     *   <tr>
+     *     <td>any other char (invalid identifier part, not a pointer)</td>
+     *     <td>'0'</td>
+     *   </tr>
+     * </table>
+     *
+     * @param type String representation of the type. Preferably should be only a single keyword (like `int` or `size_t`),
+     *             but this function is made to accept any string
+     */
+    public static String convertTypeToIdentifierPart(
+            final String type
+    ) {
+        final StringBuilder builder = new StringBuilder();
+
+        final char[] charArray = type.toCharArray();
+        for (int i = 0; i < charArray.length; i++) {
+            final char ch = charArray[i];
+            if (Text.charMayBePartOfCIdentifier(i, ch)) {
+                builder.append(ch);
+            } else if (ch == '*') {
+                builder.append('p');
+            } else if (!Character.isWhitespace(ch)) {
+                // '0' is an invalid start of an identifier => must be coming from here
+                builder.append('0');
+            }
+        }
+
+        // Verify
+        for (int i = 0; i < builder.length(); i++) {
+            final char c = builder.charAt(i);
+
+            if (Text.charMayBePartOfCIdentifier(i, c))
+                continue;
+
+            throw new IllegalStateException(
+                    "Something went wrong while converting template type: \"" + type + "\". " +
+                    "Convertor emitted an invalid c-identifier character '" + c + "'"
+            );
+        }
+
+        return builder.toString();
     }
 
 
@@ -215,11 +280,12 @@ public final class SSCCUtil {
         }
 
         public static int getLineNumberLength(final int min, final int max) {
-            return Math.max(1, Math.max(digitsOf(min), digitsOf(max)));
+            return Math.max(1, Math.max(Maths.digitsOf(min), Maths.digitsOf(max)));
         }
     }
 
     public static class Maths {
+        /// @return the number of digits a number has (0 for zero)
         public static int digitsOf(int num) {
             int ndigs = 0;
             while (num > 0) {

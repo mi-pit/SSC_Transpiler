@@ -186,7 +186,7 @@ switchExpressionBranch
     ;
 
 switchExpressionCaseExpression
-    : negatableConstant
+    : negatableConstant // todo: constantExpression
     | StringLiteral
     ;
 

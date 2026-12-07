@@ -54,9 +54,11 @@ public class FunctionDefinitionConvertor extends Convertor<SSCParser.FunctionDef
                 .map(ss -> ss.qualifyName(unqualifiedName))
                 .orElse(unqualifiedName);
 
+        final String prettyNameUnqualified = dispatcher.worker.getPrettyName(identifier);
+
         final String prettyName = currentSuperstruct
-                .map(ss -> ss.prettyName() + "::" + unqualifiedName)
-                .orElseGet(() -> dispatcher.worker.getPrettyName(identifier));
+                .map(ss -> ss.prettyName() + "::" + prettyNameUnqualified)
+                .orElse(prettyNameUnqualified);
 
         dispatcher.pushFunction(
                 prettyName,

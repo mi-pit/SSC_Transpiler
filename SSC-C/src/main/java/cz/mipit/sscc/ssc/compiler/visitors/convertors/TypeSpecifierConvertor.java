@@ -4,6 +4,10 @@ import antlr.ssc.SSCParser;
 import cz.mipit.sscc.ssc.compiler.visitors.TypedExpression;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 
+/**
+ * Turns a type-specifier template-dispatch (e.g. {@code List<int>}) into a C-valid
+ * {@code struct} + {@code ‹visited template-dispatch›}
+ */
 public class TypeSpecifierConvertor extends Convertor<SSCParser.TypeSpecifierContext> {
     public TypeSpecifierConvertor(VisitorDispatcher dispatcher) {
         super(dispatcher, SSCParser.TypeSpecifierContext.class);

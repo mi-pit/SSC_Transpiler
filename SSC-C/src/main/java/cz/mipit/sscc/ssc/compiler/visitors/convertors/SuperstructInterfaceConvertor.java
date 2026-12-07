@@ -224,7 +224,7 @@ public class SuperstructInterfaceConvertor extends Convertor<SSCParser.SuperStru
 
         final SuperStruct newSS = new SuperStruct(
                 ssName,
-                dispatcher.getLiteral(ctx.Identifier())
+                dispatcher.worker.getPrettyName(ssName)
         );
         interfaceContexts.put(ssName, ctx);
         return newSS;

@@ -139,7 +139,7 @@ public class TemplateDispatchConvertor extends Convertor<SSCParser.TemplateDispa
                         return name;
                     return String.join("", typedef);
                 })
-                .map(TemplateDispatchConvertor::convertTypeToIdentifierPart)
+                .map(SSCCUtil::convertTypeToIdentifierPart)
                 .toList();
     }
 
@@ -290,67 +290,5 @@ public class TemplateDispatchConvertor extends Convertor<SSCParser.TemplateDispa
         }
 
         return sBuilder.toString();
-    }
-
-    /**
-     * return a string converted char-by-char according to this contract:
-     * <table>
-     *   <tr>
-     *     <th>Condition</th>
-     *     <th>Conversion</th>
-     *   </tr>
-     *   <tr>
-     *     <td>char is c-identifier-part</td>
-     *     <td>no conversion</td>
-     *   </tr>
-     *   <tr>
-     *     <td>char is '*'</td>
-     *     <td>'p'</td>
-     *   </tr>
-     *   <tr>
-     *     <td>char is whitespace</td>
-     *     <td>char is discarded</td>
-     *   </tr>
-     *   <tr>
-     *     <td>any other char (invalid identifier part, not a pointer)</td>
-     *     <td>'0'</td>
-     *   </tr>
-     * </table>
-     *
-     * @param type String representation of the type. Preferably should be only a single keyword (like `int` or `size_t`),
-     *             but this function is made to accept any string
-     */
-    public static String convertTypeToIdentifierPart(
-            final String type
-    ) {
-        final StringBuilder builder = new StringBuilder();
-
-        final char[] charArray = type.toCharArray();
-        for (int i = 0; i < charArray.length; i++) {
-            final char ch = charArray[i];
-            if (SSCCUtil.Text.charMayBePartOfCIdentifier(i, ch)) {
-                builder.append(ch);
-            } else if (ch == '*') {
-                builder.append('p');
-            } else if (!Character.isWhitespace(ch)) {
-                // '0' is an invalid start of an identifier => must be coming from here
-                builder.append('0');
-            }
-        }
-
-        // Verify
-        for (int i = 0; i < builder.length(); i++) {
-            final char c = builder.charAt(i);
-
-            if (SSCCUtil.Text.charMayBePartOfCIdentifier(i, c))
-                continue;
-
-            throw new IllegalStateException(
-                    "Something went wrong while converting template type: \"" + type + "\". " +
-                    "Convertor emitted an invalid c-identifier character '" + c + "'"
-            );
-        }
-
-        return builder.toString();
     }
 }

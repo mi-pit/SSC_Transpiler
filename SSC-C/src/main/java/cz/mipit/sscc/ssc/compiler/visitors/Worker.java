@@ -17,6 +17,10 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.StringJoiner;
 
+/**
+ * A utility "worker" class which does miscellaneous tasks akin to {@link SSCCUtil},
+ * but require a {@link VisitorDispatcher} object
+ */
 final public class Worker {
     private final VisitorDispatcher dispatcher;
 
@@ -24,12 +28,23 @@ final public class Worker {
         this.dispatcher = Objects.requireNonNull(dispatcher);
     }
 
-    // specifierQualifierList abstractDeclarator?
+    /**
+     * Creates a typedef.
+     * The `typedef` declaration is added to {@link VisitorDispatcher#externalDeclarations}
+     * and it's identifier is returned.
+     *
+     * @param prefix                  as the start of the identifier (something like {@code __ssc_typedef})
+     * @param surroundingFunctionName name of the current function (may be null)
+     * @param typeName                type to be typedef-d
+     * @return identifier (guaranteed unique)
+     */
     public String createTypedef(
             final String prefix,
             final String surroundingFunctionName,
             final SSCParser.TypeNameContext typeName
     ) {
+        // specifierQualifierList abstractDeclarator?
+
         // typeSpecifierQualifier+
         if (SSCCUtil.typeNameIsVoid(typeName)) {
             return "void";
@@ -45,8 +60,8 @@ final public class Worker {
             );
         });
 
-        final String typedefIdentifier = SSCCUtil.createNameWithID(prefix, surroundingFunctionName);
-        final String typedefDeclarator = dispatcher.worker.insertIdentifierIntoDeclarator(
+        final String typedefIdentifier = SSCCUtil.createUniqueName(prefix, surroundingFunctionName);
+        final String typedefDeclarator = insertIdentifierIntoDeclarator(
                 typeName.abstractDeclarator(),
                 typedefIdentifier
         );
@@ -56,12 +71,17 @@ final public class Worker {
         return typedefIdentifier;
     }
 
-    // declarator: (pointer declarationSpecifiers?)* directDeclarator
+    /**
+     * Removes {@code const} from the right-most pointer (if there are any)
+     *
+     * @return new declarator as a string
+     */
     public String getDeclaratorForLambdaPassover(
             final SSCParser.DeclaratorContext declarator,
             final String newIdentifier,
             final boolean removeConstFromRightmostPointer
     ) {
+        // declarator: (pointer declarationSpecifiers?)* directDeclarator
         final StringJoiner joiner = new StringJoiner(" ");
 
         final SSCParser.PointerContext rightmostPointer = !removeConstFromRightmostPointer || declarator.pointer().isEmpty()
@@ -76,11 +96,13 @@ final public class Worker {
                         newIdentifier
                 );
                 joiner.add(got);
-                break;
+                continue;
             }
 
             if (child == rightmostPointer) {
-                assert child != null;
+                if (child == null)
+                    throw new AssertionError();
+
                 joiner.add(
                         removeConstFromPointer(rightmostPointer)
                 );
@@ -92,7 +114,7 @@ final public class Worker {
         return joiner.toString();
     }
 
-    public String removeConstFromPointer(
+    private String removeConstFromPointer(
             final SSCParser.PointerContext rightmostPointer
     ) {
         final StringJoiner pointerJoiner = new StringJoiner(" ");
@@ -181,12 +203,20 @@ final public class Worker {
         return getSSVariableFromTypeName(typeNameCtx).map(SuperstructType::toFunction);
     }
 
-    // vcSpecificModifer? pointer
-    // vcSpecificModifer? pointer? directAbstractDeclarator gccDeclaratorExtension*
+    /**
+     * For example {@code (*)(int, ...)} -> {@code (*identifier)(int, ...)}.
+     * (with potentially questionable formatting)
+     *
+     * @param ctx        Abstract declarator (no identifier)
+     * @param identifier new identifier
+     * @return the whole new declarator
+     */
     public String insertIdentifierIntoDeclarator(
             SSCParser.AbstractDeclaratorContext ctx,
             String identifier
     ) {
+        // vcSpecificModifer? pointer
+        // vcSpecificModifer? pointer? directAbstractDeclarator gccDeclaratorExtension*
         if (ctx == null) {
             return identifier;
         }
@@ -211,21 +241,25 @@ final public class Worker {
                );
     }
 
-    // '(' abstractDeclarator ')' gccDeclaratorExtension*
-    // '[' typeQualifierList? assignmentExpression? ']'
-    // '[' 'static' typeQualifierList? assignmentExpression ']'
-    // '[' typeQualifierList 'static' assignmentExpression ']'
-    // '[' '*' ']'
-    // '(' parameterTypeList ')' gccDeclaratorExtension*
-    // directAbstractDeclarator '[' typeQualifierList? assignmentExpression? ']'
-    // directAbstractDeclarator '[' 'static' typeQualifierList? assignmentExpression ']'
-    // directAbstractDeclarator '[' typeQualifierList 'static' assignmentExpression ']'
-    // directAbstractDeclarator '[' '*' ']'
-    // directAbstractDeclarator '(' parameterTypeList ')' gccDeclaratorExtension*
+    /**
+     * @see Worker#insertIdentifierIntoDeclarator(SSCParser.AbstractDeclaratorContext, String)
+     */
     public String insertIdentifierIntoDeclarator(
             SSCParser.DirectAbstractDeclaratorContext ctx,
             String identifier
     ) {
+        // '(' abstractDeclarator ')' gccDeclaratorExtension*
+        // '[' typeQualifierList? assignmentExpression? ']'
+        // '[' 'static' typeQualifierList? assignmentExpression ']'
+        // '[' typeQualifierList 'static' assignmentExpression ']'
+        // '[' '*' ']'
+        // '(' parameterTypeList ')' gccDeclaratorExtension*
+        // directAbstractDeclarator '[' typeQualifierList? assignmentExpression? ']'
+        // directAbstractDeclarator '[' 'static' typeQualifierList? assignmentExpression ']'
+        // directAbstractDeclarator '[' typeQualifierList 'static' assignmentExpression ']'
+        // directAbstractDeclarator '[' '*' ']'
+        // directAbstractDeclarator '(' parameterTypeList ')' gccDeclaratorExtension*
+
         if (ctx.abstractDeclarator() != null) {
             return String.format(
                     "( %s ) %s",
@@ -245,7 +279,7 @@ final public class Worker {
         return identifier + " " + getRestOfChildren(ctx, 0);
     }
 
-    public String getRestOfChildren(
+    private String getRestOfChildren(
             final ParseTree node,
             final int offset
     ) {
@@ -257,16 +291,10 @@ final public class Worker {
         return buf.toString();
     }
 
-    public String getRestOfChildren(
-            final List<ParseTree> children
-    ) {
-        final StringJoiner buf = new StringJoiner(" ");
-        for (final ParseTree child : children) {
-            buf.add(dispatcher.visit(child).expression());
-        }
-        return buf.toString();
-    }
-
+    /**
+     * @param type valid type-specifier
+     * @return the superstruct name if it exists (possibly as a template or typedef)
+     */
     public Optional<String> superstructNameFromTypeSpecifier(
             final SSCParser.TypeSpecifierContext type
     ) {
@@ -342,34 +370,48 @@ final public class Worker {
         return Optional.empty();
     }
 
-    public String getPrettyName(TerminalNode identifier) {
-        final String literal = dispatcher.getLiteral(identifier);
-        final StringBuilder builder = new StringBuilder(literal);
+    /**
+     * Creates a pretty name (for example for a function or superstruct) based on the current template stack.
+     *
+     * @param identifier to base the new one on
+     * @return a "pretty" name, may not be usable in an identifier
+     */
+    public String getPrettyName(String identifier) {
+        final StringBuilder builder = new StringBuilder(identifier);
         if (dispatcher.state.isInATemplate()) {
-            for (final ReplacementsFrame replacementFrame : dispatcher.getReplacementsStack()) {
-                final StringJoiner tmplJoiner = new StringJoiner(", ", "<", ">");
+            final ReplacementsFrame replacementFrame = dispatcher.getReplacementsStack().getLast();
+            final StringJoiner tmplJoiner = new StringJoiner(", ", "<", ">");
 
-                replacementFrame
-                        .stream()
-                        .map(Map.Entry::getValue)
-                        .forEach(tmplJoiner::add);
+            replacementFrame
+                    .stream()
+                    .map(Map.Entry::getValue)
+                    .forEach(tmplJoiner::add);
 
-                builder.append(tmplJoiner);
-            }
+            builder.append(tmplJoiner);
         }
         return builder.toString();
     }
 
+    /**
+     * @see Worker#getPrettyName(String)
+     */
+    public String getPrettyName(TerminalNode identifier) {
+        return getPrettyName(dispatcher.getLiteral(identifier));
+    }
+
+    /**
+     * Creates a new {@link SuperstructType} from a type-name context.
+     *
+     * @return empty if type-name is not a superstruct
+     */
     public Optional<SuperstructType> getSSVariableFromTypeName(
             final SSCParser.TypeNameContext typeNameCtx
     ) {
-        final Optional<SuperStruct> optSSReturnType = superstructFromTypeName(typeNameCtx);
-        final Optional<SuperstructType> returnType = optSSReturnType
+        return superstructFromTypeName(typeNameCtx)
                 .map(ss -> SuperstructType.variable(
                         ss,
                         Pointer.fromAbstractDeclarator(dispatcher, typeNameCtx.abstractDeclarator()),
                         null
                 ));
-        return returnType;
     }
 }

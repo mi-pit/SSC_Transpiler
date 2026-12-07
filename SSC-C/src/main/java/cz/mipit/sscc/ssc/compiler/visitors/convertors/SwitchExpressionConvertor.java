@@ -42,7 +42,7 @@ public class SwitchExpressionConvertor extends Convertor<SSCParser.SwitchExpress
         final SSCParser.TypeNameContext typeName = ctx.typeName();
 
         final String surroundingFunctionName = dispatcher.getCurrentFunctionName().canonical();
-        final String swexFunctionName = SSCCUtil.createNameWithID("__ssc_swex_fn", surroundingFunctionName);
+        final String swexFunctionName = SSCCUtil.createUniqueName("__ssc_swex_fn", surroundingFunctionName);
 
         final String returnTypeIdentifier = dispatcher.worker.createTypedef(
                 "__ssc_swex_type",
@@ -412,7 +412,7 @@ public class SwitchExpressionConvertor extends Convertor<SSCParser.SwitchExpress
 
         final LambdaFunction subLambda = LambdaFunction.withCaptures(
                 dispatcher,
-                SSCCUtil.createNameWithID("__ssc_swex_branch", surroundingFunctionName),
+                SSCCUtil.createUniqueName("__ssc_swex_branch", surroundingFunctionName),
                 surroundingFunctionName,
                 returnType,
                 "",

@@ -1,6 +1,5 @@
 package cz.mipit.sscc.util;
 
-import cz.mipit.sscc.ssc.compiler.visitors.convertors.TemplateDispatchConvertor;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -53,12 +52,12 @@ public class TestText {
 
         Assertions.assertTrue(
                 SSCCUtil.Text.verifyStringCanBeIdentifier(
-                        TemplateDispatchConvertor.convertTypeToIdentifierPart("char *")
+                        SSCCUtil.convertTypeToIdentifierPart("char *")
                 ).isEmpty()
         );
 
         for (final String randomString : randomStrings) {
-            final String converted = TemplateDispatchConvertor.convertTypeToIdentifierPart(randomString);
+            final String converted = SSCCUtil.convertTypeToIdentifierPart(randomString);
             System.out.println("Original String:  " + randomString);
             System.out.println("Converted String: " + converted);
 

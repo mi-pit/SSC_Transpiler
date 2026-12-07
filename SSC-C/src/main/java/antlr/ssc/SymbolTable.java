@@ -1,5 +1,7 @@
 package antlr.ssc;
 
+import cz.mipit.sscc.ssc.compiler.data.ss.ArraySuperstruct;
+
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -91,7 +93,10 @@ public class SymbolTable {
         define(createSymbol("__builtin_goacc_parlevel_size",        TypeClassification.TypeSpecifier_));
 
         // SSC
-        define(createSymbol("array", TypeClassification.TypeSpecifier_, TypeClassification.TemplateTypeSpecifier_));
+        define(createSymbol(
+                ArraySuperstruct.ARRAY_SUPERSTRUCT_NAME,
+                TypeClassification.TypeSpecifier_
+        ));
 
         /* SSC */
         define(createSymbol("pure",     TypeClassification.FunctionSpecifier_));

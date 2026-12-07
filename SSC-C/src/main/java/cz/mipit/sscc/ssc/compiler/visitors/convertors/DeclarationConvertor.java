@@ -137,7 +137,7 @@ public class DeclarationConvertor extends Convertor<SSCParser.DeclarationContext
 
             final TerminalNode oldIdentifierNode = SSCCUtil.getIdentifierFromDeclarator(declaratorCtx);
             final String oldIdentifier = dispatcher.visit(oldIdentifierNode).expression();
-            final String newIdentifier = SSCCUtil.createNameWithID(
+            final String newIdentifier = SSCCUtil.createUniqueName(
                     "__ssc_cleanup_var__" + oldIdentifier, dispatcher.getCurrentFunctionName()
             );
 

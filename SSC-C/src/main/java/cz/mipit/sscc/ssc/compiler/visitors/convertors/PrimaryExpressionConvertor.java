@@ -10,6 +10,7 @@ import cz.mipit.sscc.ssc.compiler.data.var.SuperstructType;
 import cz.mipit.sscc.ssc.compiler.visitors.TypedExpression;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.util.SSCCUtil;
+import cz.mipit.sscc.util.Util;
 import org.antlr.v4.runtime.ParserRuleContext;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
@@ -50,8 +51,11 @@ public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpre
     //    | '__builtin_complex' '(' assignmentExpression ',' assignmentExpression ')'
     @Override
     public TypedExpression convert(SSCParser.PrimaryExpressionContext ctx) {
-        if ("__func__".equals(dispatcher.getLiteral(ctx))) {
-            return TypedExpression.nonSuperstruct("\"" + dispatcher.getCurrentFunctionName().pretty() + "\"" + "/* __func__ */");
+        if (ctx.KW__func__() != null) {
+            final String pretty = dispatcher.getCurrentFunctionName().pretty();
+            return TypedExpression.nonSuperstruct(
+                    "\"" + Util.escapeString(pretty) + "\"" + "/* __func__ */"
+            );
         }
 
         if (ctx.superstructMethodReference() != null) {

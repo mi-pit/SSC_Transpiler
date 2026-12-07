@@ -24,10 +24,10 @@ public class LambdaConvertor extends Convertor<SSCParser.LambdaFunctionContext> 
         final String surroundingFunctionName = Optional.ofNullable(dispatcher.getCurrentFunctionName())
                 .map(CompilerState.FunctionName::canonical)
                 .orElse("global");
-        final String lambdaName = SSCCUtil.createNameWithID("__ssc_lambda", surroundingFunctionName);
+        final String lambdaName = SSCCUtil.createUniqueName("__ssc_lambda", surroundingFunctionName);
 
         dispatcher.pushFunction(
-                "lambda \"" + lambdaName + ", defined in " + surroundingFunctionName + "\"",
+                "<lambda \"" + lambdaName + ", defined in " + surroundingFunctionName + "\">",
                 lambdaName,
                 null
         );
