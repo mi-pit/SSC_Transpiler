@@ -44,6 +44,8 @@ public class Template {
 
     public class Open implements AutoCloseable, Iterable<SSCParser.TemplateDefinitionContext> {
         private Open() {
+            // 'enter template' must be BEFORE 'push superstruct'
+            // otherwise, you might get stuff like "Cannot use 'pure' declaration specifier outside of a superstruct"
             dispatcher.state.enterTemplate();
             replacementsFrame.ifPresent(dispatcher::pushReplacementsFrame);
             superstruct.ifPresent(ss -> dispatcher.state.pushSuperstruct(ss, null));
