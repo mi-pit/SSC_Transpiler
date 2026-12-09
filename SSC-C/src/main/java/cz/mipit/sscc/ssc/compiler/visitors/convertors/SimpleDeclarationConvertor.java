@@ -18,14 +18,40 @@ public class SimpleDeclarationConvertor extends Convertor<SSCParser.SimpleDeclar
     @Override
     public TypedExpression convert(SSCParser.SimpleDeclarationContext ctx) {
         if (!simpleDeclarationIsFunction(ctx)) {
-            // only convert functions
+            // only change functions
             return dispatcher.visitSuper(ctx);
         }
 
-        final String tmplStatic = dispatcher.state.isInATemplate() ? "static " : "";
-        final String converted = convertFunction(ctx);
+        final String decl = allowUnusedIfTemplate(ctx) + convertFunction(ctx);
+        return TypedExpression.nonSuperstruct(decl);
+    }
 
-        return TypedExpression.nonSuperstruct(tmplStatic + converted);
+    /**
+     * Since (superstruct) templates of different specializations may not get much use
+     * out of specific methods, let them go unused
+     *
+     * @return GCC/Clang's "attribute unused" if not in a template
+     */
+    private String allowUnusedIfTemplate(SSCParser.SimpleDeclarationContext ctx) {
+        if (!dispatcher.state.isInATemplate()) {
+            return "";
+        }
+
+        final StringBuilder sb = new StringBuilder();
+        sb.append("__attribute__(( unused )) ");
+
+        final SSCParser.DeclarationSpecifiersContext declSpecsCtx = ctx.declarationSpecifiers();
+        if (
+                declSpecsCtx != null
+                && !SSCCUtil.declarationSpecifiersContainStorageClass(
+                        declSpecsCtx.declarationSpecifier(),
+                        SSCParser.StorageClassSpecifierContext::Static
+                )
+        ) {
+            sb.append("static ");
+        }
+
+        return sb.toString();
     }
 
     private String convertFunction(SSCParser.SimpleDeclarationContext ctx) {

@@ -20,20 +20,7 @@ public class FunctionDefinitionConvertor extends Convertor<SSCParser.FunctionDef
         final TypedExpression te = dispatcher.visitSuper(ctx);
         afterVisit();
 
-        return TypedExpression.nonSuperstruct(allowUnusedIfTemplate() + te.expression());
-    }
-
-    /**
-     * Since (superstruct) templates of different specializations may not get much use
-     * out of specific methods, let them go unused
-     *
-     * @return GCC/Clang's "attribute unused" if not in a template
-     */
-    private String allowUnusedIfTemplate() {
-        if (!dispatcher.state.isInATemplate())
-            return "";
-
-        return "__attribute__(( unused )) ";
+        return te;
     }
 
     private void beforeVisit(final SSCParser.FunctionDefinitionContext ctx) {

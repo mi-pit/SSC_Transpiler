@@ -44,12 +44,14 @@ public class Template {
 
     public class Open implements AutoCloseable, Iterable<SSCParser.TemplateDefinitionContext> {
         private Open() {
+            dispatcher.state.enterTemplate();
             replacementsFrame.ifPresent(dispatcher::pushReplacementsFrame);
             superstruct.ifPresent(ss -> dispatcher.state.pushSuperstruct(ss, null));
         }
 
         @Override
         public void close() {
+            dispatcher.state.leaveTemplate();
             replacementsFrame.ifPresent(f -> dispatcher.popReplacementsFrame());
             superstruct.ifPresent(s -> dispatcher.state.popSuperstruct());
         }

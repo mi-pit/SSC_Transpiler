@@ -42,9 +42,8 @@ public final class CompilerState {
     public record FunctionName(String pretty, String canonical) {
     }
 
-    private final Deque<FunctionName> functionCallStack;
-
-    private final Deque<FunctionSSCData> functionSSCDataStack;
+    private final Deque<FunctionName> functionCallStack = new ArrayDeque<>();
+    private final Deque<FunctionSSCData> functionSSCDataStack = new ArrayDeque<>();
 
     public boolean inAnInterface = false;
 
@@ -53,13 +52,10 @@ public final class CompilerState {
         this.symbolTable = symbolTable;
         this.dispatcher = dispatcher;
 
+        superstructStack = new ArrayDeque<>();
+
         scopes = new ArrayDeque<>();
         pushScope(GLOBAL_SCOPE_NAME);
-
-        superstructStack = new ArrayDeque<>();
-        functionCallStack = new ArrayDeque<>();
-
-        functionSSCDataStack = new ArrayDeque<>();
 
         templateStack = 0;
     }

@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.OptionalInt;
 import java.util.Random;
+import java.util.stream.Collectors;
 
 public class TestText {
     static final int N_LETTERS = 'Z' - 'A' + 1;
@@ -15,7 +16,7 @@ public class TestText {
     @BeforeEach
     void setUp() {
         for (int i = 0; i < randomStrings.length; i++) {
-            final StringBuilder randStr = random
+            final String randStr = random
                     .ints(Math.abs(random.nextInt()) % 1024)
                     .map(_i -> {
                         _i %= N_LETTERS;
@@ -25,12 +26,11 @@ public class TestText {
                         }
                         return _i;
                     })
+                    .mapToObj(__i -> String.valueOf((char) __i))
                     .collect(
-                            () -> new StringBuilder("A"),
-                            (sb, num) -> sb.append((char) num),
-                            (s1, s2) -> {}
+                            Collectors.joining("", "A", "")
                     );
-            randomStrings[i] = randStr.toString();
+            randomStrings[i] = randStr;
         }
     }
 

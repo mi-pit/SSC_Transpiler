@@ -50,7 +50,7 @@ public final class Util {
     public static class Text {
         public static final String INDENT = "    ";
 
-        /// returns index where the first invalid character is
+        /// @return index where the first invalid character is
         public static OptionalInt verifyStringCanBeIdentifier(String s) {
             if (s.isEmpty()) {
                 return OptionalInt.of(0);
