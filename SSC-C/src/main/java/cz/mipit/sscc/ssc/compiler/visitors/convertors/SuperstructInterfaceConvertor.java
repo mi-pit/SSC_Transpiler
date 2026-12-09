@@ -192,7 +192,7 @@ public class SuperstructInterfaceConvertor extends Convertor<SSCParser.SuperStru
     ) {
         final SSCParser.ParameterTypeListContext paramTypeListCtx =
                 SSCCUtil.getParameterTypeListFromSimpleDeclaration(declCtx);
-        dispatcher.toInjectWithThis.add(paramTypeListCtx);
+        dispatcher.addParameterTypeListToInjectWithSelfReference(paramTypeListCtx);
 
         final TerminalNode identifier = SSCCUtil.getIdentifierFromDeclarator(declCtx.declarator());
         final String unqualifiedName = dispatcher.visit(identifier).expression();

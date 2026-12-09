@@ -47,7 +47,7 @@ public class FunctionDefinitionConvertor extends Convertor<SSCParser.FunctionDef
         final SSCParser.ParameterTypeListContext paramsCtx = SSCCUtil.getParameterTypeListFromSimpleDeclaration(
                 ctx.simpleDeclaration()
         );
-        dispatcher.toInjectWithThis.add(paramsCtx);
+        dispatcher.addParameterTypeListToInjectWithSelfReference(paramsCtx);
 
         final TerminalNode identifier = SSCCUtil.getIdentifierFromDeclarator(ctx.simpleDeclaration().declarator());
         assert identifier != null;

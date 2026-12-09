@@ -57,11 +57,11 @@ public class VisitorDispatcher extends TypingConvertor {
     public final Dumpable externalDeclarations = new Dumpable();
     public final Dumpable blockItems = new Dumpable();
 
-    // todo: encapsulate
-    public final Set<SSCParser.ParameterTypeListContext> toInjectWithThis = new HashSet<>();
-
     private final Deque<ReplacementsFrame> replacementsStack = new ArrayDeque<>();
     private final Map<TerminalNode, String> terminalReplacements = new HashMap<>();
+
+    // Set of parameter-type-lists which need `this` added as the first parameter
+    private final Set<SSCParser.ParameterTypeListContext> toInjectWithThis = new HashSet<>();
 
     private final Map<Class<? extends ParserRuleContext>, Convertor<? extends ParserRuleContext>> convertors = new HashMap<>();
     private final Map<Class<? extends ParserRuleContext>, Collector<? extends ParserRuleContext>> collectors = new HashMap<>();
@@ -217,14 +217,20 @@ public class VisitorDispatcher extends TypingConvertor {
 
     @Override
     public TypedExpression visitCompilationUnit(SSCParser.CompilationUnitContext ctx) {
-        final TypedExpression sup = super.visitCompilationUnit(ctx);
+        final TypedExpression compilationUnit = super.visitCompilationUnit(ctx);
 
         // here is the end of the compilation process
-        if (!externalDeclarations.before().isEmpty() || !externalDeclarations.after().isEmpty()) {
+        if (!externalDeclarations.before().isEmpty() ||
+            !externalDeclarations.after().isEmpty()
+        ) {
             throw new IllegalStateException("There are still external declarations to be emitted");
         }
 
-        return sup;
+        if (!toInjectWithThis.isEmpty()) {
+            Main.logger.printDebug("There are still some parameter-type-lists which haven't been visited");
+        }
+
+        return compilationUnit;
     }
 
     @Override
@@ -414,5 +420,17 @@ public class VisitorDispatcher extends TypingConvertor {
 
     public void removeTerminalReplacement(TerminalNode node) {
         terminalReplacements.remove(node);
+    }
+
+    public void addParameterTypeListToInjectWithSelfReference(SSCParser.ParameterTypeListContext ctx) {
+        toInjectWithThis.add(ctx);
+    }
+
+    public void removeParameterTypeListFromInjectionSet(SSCParser.ParameterTypeListContext ctx) {
+        toInjectWithThis.remove(ctx);
+    }
+
+    public boolean parameterTypeListShouldBeInjected(SSCParser.ParameterTypeListContext ctx) {
+        return toInjectWithThis.contains(ctx);
     }
 }

@@ -28,10 +28,10 @@ public class ParameterTypeListConvertor extends Convertor<SSCParser.ParameterTyp
     //    | '...'
     @Override
     public TypedExpression convert(SSCParser.ParameterTypeListContext ctx) {
-        if (!dispatcher.toInjectWithThis.contains(ctx)) {
+        if (!dispatcher.parameterTypeListShouldBeInjected(ctx)) {
             return dispatcher.visitSuper(ctx);
         }
-        dispatcher.toInjectWithThis.remove(ctx);
+        dispatcher.removeParameterTypeListFromInjectionSet(ctx);
 
         final Optional<Disableable<FunctionSSCData>> optSSCFuncData = dispatcher.state.getCurrentFunctionSSCData();
         if (dispatcher.getCurrentFunctionName() == null || optSSCFuncData.isEmpty()) {
