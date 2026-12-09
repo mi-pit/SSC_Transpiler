@@ -6,7 +6,7 @@ todo.md
 
 ssc-examples/*
 !ssc-examples/valid/
-!ssc-examples/invlid/
+!ssc-examples/invalid/
 
 *.interp
 *.tokens

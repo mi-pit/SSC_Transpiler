@@ -15,7 +15,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.StringJoiner;
 
-public class TypingConvertor extends FormattingConvertor {
+abstract public class TypingConvertor extends FormattingConvertor {
     protected TypingConvertor(CommonTokenStream tokens, File currentFile) {
         super(tokens, currentFile);
     }

@@ -17,7 +17,7 @@ public class ParameterCollector extends Collector<SSCParser.ParameterDeclaration
     }
 
     private void _collect(SSCParser.ParameterDeclarationContext ctx) {
-        if (dispatcher.getCurrentFunctionName() == null) {
+        if (dispatcher.getCurrentFunctionName().isEmpty()) {
             return;
         }
 

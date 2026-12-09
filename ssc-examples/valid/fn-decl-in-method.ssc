@@ -1,0 +1,37 @@
+void abort(); // ok here
+
+tmpl<T>
+object Dec
+{
+    private bool is_present;
+
+    pure T get()
+    {
+        void abort(); // comp error caused by this
+
+        if ( !.is_present )
+            abort();
+        return 0;
+    }
+
+    tmpl<O>
+    static copypass Dec<O> map()
+    {
+        if ( .is_present )
+            (void) 0;
+
+        return ( Dec<O> ) {};
+    }
+};
+
+int main() {
+    Dec<int> s = {};
+    s
+     .map<long >()
+     .map<short>()
+     .map<int  >()
+    ;
+    // parameter-type-lists get confused
+    // and Dec<long>'s (and later) methods don't get injected
+    // with `this`
+}

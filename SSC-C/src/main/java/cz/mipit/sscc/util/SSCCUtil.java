@@ -79,7 +79,7 @@ public final class SSCCUtil {
 
     public static List<ParseTree> allMatchingChildren(ParseTree node, Predicate<ParseTree> matcher) {
         if (node == null) {
-            return Collections.emptyList();
+            return List.of();
         }
 
         if (matcher.test(node)) {

@@ -7,6 +7,7 @@ import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
 import cz.mipit.sscc.ssc.compiler.data.ss.SuperstructMethod;
 import cz.mipit.sscc.ssc.compiler.data.var.Pointer;
 import cz.mipit.sscc.ssc.compiler.data.var.SuperstructType;
+import cz.mipit.sscc.ssc.compiler.visitors.CompilerState;
 import cz.mipit.sscc.ssc.compiler.visitors.TypedExpression;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.util.Util;
@@ -51,7 +52,12 @@ public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpre
     @Override
     public TypedExpression convert(SSCParser.PrimaryExpressionContext ctx) {
         if (ctx.KW__func__() != null) {
-            final String pretty = dispatcher.getCurrentFunctionName().pretty();
+            final CompilerState.FunctionName functionName = dispatcher
+                    .getCurrentFunctionName()
+                    .orElseThrow(() -> dispatcher.getSSCLanguageException(
+                            "Not in a function", ctx
+                    ));
+            final String pretty = functionName.pretty();
             return TypedExpression.nonSuperstruct(
                     "\"" + Util.escapeString(pretty) + "\"" + "/* __func__ */"
             );
@@ -197,10 +203,13 @@ public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpre
         }
 
         final String params = getCallParameters(designator, method);
-        Main.logger.printDebug(() -> "From '" + dispatcher.getCurrentFunctionName().pretty() + "';\n" +
-                                     "    " + dispatcher.state.getCurrentFunctionSSCData() + "\n" +
-                                     "calling '" + qualifiedName + "';\n" +
-                                     "params='" + params + "'\n");
+        Main.logger.printDebug(
+                () -> "From '" + dispatcher.getCurrentFunctionName().map(CompilerState.FunctionName::pretty).orElse("")
+                      + "';\n" +
+                      "    " + dispatcher.state.getCurrentFunctionSSCData() + "\n" +
+                      "calling '" + qualifiedName + "';\n" +
+                      "params='" + params + "'\n"
+        );
 
         final String wholeExpression = qualifiedName + params;
 

@@ -8,7 +8,6 @@ import cz.mipit.sscc.ssc.compiler.data.var.Pointer;
 import cz.mipit.sscc.ssc.compiler.data.var.SuperstructType;
 import cz.mipit.sscc.ssc.compiler.visitors.TypedExpression;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
-import cz.mipit.sscc.util.Disableable;
 import cz.mipit.sscc.util.collection.Enumerated;
 import cz.mipit.sscc.util.collection.Enumerator;
 import org.antlr.v4.runtime.tree.ParseTree;
@@ -33,11 +32,11 @@ public class ParameterTypeListConvertor extends Convertor<SSCParser.ParameterTyp
         }
         dispatcher.removeParameterTypeListFromInjectionSet(ctx);
 
-        final Optional<Disableable<FunctionSSCData>> optSSCFuncData = dispatcher.state.getCurrentFunctionSSCData();
-        if (dispatcher.getCurrentFunctionName() == null || optSSCFuncData.isEmpty()) {
+        final Optional<FunctionSSCData> optSSCFuncData = dispatcher.state.getCurrentFunctionSSCData();
+        if (dispatcher.getCurrentFunctionName().isEmpty() || optSSCFuncData.isEmpty()) {
             return dispatcher.visitSuper(ctx);
         }
-        final Disableable<FunctionSSCData> currentFunctionSSCData = optSSCFuncData.get();
+        final FunctionSSCData currentFunctionSSCData = optSSCFuncData.get();
 
         final Optional<SuperStruct> maybeCurrentSuperstruct = dispatcher.state.currentSuperstruct();
         if (maybeCurrentSuperstruct.isEmpty()) {
@@ -45,25 +44,18 @@ public class ParameterTypeListConvertor extends Convertor<SSCParser.ParameterTyp
         }
         final SuperStruct superstruct = maybeCurrentSuperstruct.get();
 
-        if (currentFunctionSSCData.item().isMeta()) {
+        if (currentFunctionSSCData.isMeta()) {
             return dispatcher.visitSuper(ctx);
         }
 
         final List<String> parameterListList = new ArrayList<>();
 
-        if (currentFunctionSSCData.isEnabled()) {
-            final String selfRef = constructAndRegisterSelfReferenceVariable(
-                    superstruct,
-                    ctx,
-                    currentFunctionSSCData.item()
-            );
-            parameterListList.add(selfRef);
-
-            /* ensures that in cases where declaration has nested parameter-type-lists,
-             * only the first one gets the self-reference variable injected
-             */
-            currentFunctionSSCData.disable();
-        }
+        final String selfRef = constructAndRegisterSelfReferenceVariable(
+                superstruct,
+                ctx,
+                currentFunctionSSCData
+        );
+        parameterListList.add(selfRef);
 
         // parameterDeclaration (',' parameterDeclaration)*
         final List<SSCParser.ParameterDeclarationContext> parameterDeclaration = ctx.parameterList().parameterDeclaration();

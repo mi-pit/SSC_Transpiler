@@ -31,7 +31,7 @@ public class SwitchExpressionConvertor extends Convertor<SSCParser.SwitchExpress
     //  '}'
     @Override
     public TypedExpression convert(SSCParser.SwitchExpressionContext ctx) {
-        if (dispatcher.getCurrentFunctionName() == null) {
+        if (dispatcher.getCurrentFunctionName().isEmpty()) {
             throw dispatcher.getSSCLanguageException(
                     "Switch expressions may not be used outside of functions", ctx
             );
@@ -41,7 +41,7 @@ public class SwitchExpressionConvertor extends Convertor<SSCParser.SwitchExpress
 
         final SSCParser.TypeNameContext typeName = ctx.typeName();
 
-        final String surroundingFunctionName = dispatcher.getCurrentFunctionName().canonical();
+        final String surroundingFunctionName = dispatcher.getCurrentFunctionName().get().canonical();
         final String swexFunctionName = SSCCUtil.createUniqueName("__ssc_swex_fn", surroundingFunctionName);
 
         final String returnTypeIdentifier = dispatcher.worker.createTypedef(

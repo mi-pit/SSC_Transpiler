@@ -10,7 +10,6 @@ import cz.mipit.sscc.util.SSCCUtil;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
@@ -21,25 +20,20 @@ public class LambdaConvertor extends Convertor<SSCParser.LambdaFunctionContext> 
 
     @Override
     public TypedExpression convert(SSCParser.LambdaFunctionContext ctx) {
-        final String surroundingFunctionName = Optional.ofNullable(dispatcher.getCurrentFunctionName())
+        final String surroundingFunctionName = dispatcher.getCurrentFunctionName()
                 .map(CompilerState.FunctionName::canonical)
                 .orElse("global");
         final String lambdaName = SSCCUtil.createUniqueName("__ssc_lambda", surroundingFunctionName);
 
         dispatcher.pushFunction(
-                "<lambda \"" + lambdaName + ", defined in " + surroundingFunctionName + "\">",
+                "<lambda \"" + lambdaName + "\", defined in '" + surroundingFunctionName + "'>",
                 lambdaName,
                 null
         );
 
         final List<TerminalNode> captureIdentifiers = Optional.ofNullable(ctx.identifierList())
                 .map(SSCParser.IdentifierListContext::Identifier)
-                .map(ls ->
-                        ls
-                                .stream()
-                                .toList()
-                )
-                .orElse(Collections.emptyList());
+                .orElse(List.of());
 
         final List<LambdaVariable> captures = new ArrayList<>();
         for (final TerminalNode captureIdentifier : captureIdentifiers) {

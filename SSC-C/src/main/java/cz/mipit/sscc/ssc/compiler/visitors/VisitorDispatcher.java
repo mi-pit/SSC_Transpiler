@@ -44,6 +44,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.StringJoiner;
 import java.util.regex.Matcher;
@@ -304,7 +305,9 @@ public class VisitorDispatcher extends TypingConvertor {
 
     @Override
     public TypedExpression visitCompoundStatement(SSCParser.CompoundStatementContext ctx) {
-        state.pushScope("<compound statement in " + getCurrentFunctionName().pretty() + ">");
+        state.pushScope("<compound statement in "
+                        + getCurrentFunctionName().map(CompilerState.FunctionName::pretty).orElse("(no function)")
+                        + ">");
         final var s = super.visitCompoundStatement(ctx);
         state.popScope();
 
@@ -361,8 +364,8 @@ public class VisitorDispatcher extends TypingConvertor {
         state.functionStack().poll();
     }
 
-    public CompilerState.FunctionName getCurrentFunctionName() {
-        return state.functionStack().peek();
+    public Optional<CompilerState.FunctionName> getCurrentFunctionName() {
+        return Optional.ofNullable(state.functionStack().peek());
     }
 
 

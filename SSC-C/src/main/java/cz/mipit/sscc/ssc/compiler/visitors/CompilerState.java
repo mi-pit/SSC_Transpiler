@@ -7,7 +7,6 @@ import cz.mipit.sscc.ssc.compiler.data.tmpl.Template;
 import cz.mipit.sscc.ssc.compiler.data.var.LambdaVariable;
 import cz.mipit.sscc.ssc.compiler.data.var.SuperstructType;
 import cz.mipit.sscc.ssc.compiler.data.var.Typedef;
-import cz.mipit.sscc.util.Disableable;
 import cz.mipit.sscc.util.Util;
 import org.antlr.v4.runtime.tree.ParseTree;
 
@@ -45,7 +44,7 @@ public final class CompilerState {
 
     private final Deque<FunctionName> functionCallStack;
 
-    private final Deque<Disableable<FunctionSSCData>> functionSSCData;
+    private final Deque<FunctionSSCData> functionSSCDataStack;
 
     public boolean inAnInterface = false;
 
@@ -60,7 +59,7 @@ public final class CompilerState {
         superstructStack = new ArrayDeque<>();
         functionCallStack = new ArrayDeque<>();
 
-        functionSSCData = new ArrayDeque<>();
+        functionSSCDataStack = new ArrayDeque<>();
 
         templateStack = 0;
     }
@@ -162,28 +161,27 @@ public final class CompilerState {
     }
 
 
-    public Optional<Disableable<FunctionSSCData>> getCurrentFunctionSSCData() {
-        if (functionSSCData.isEmpty()) {
+    public Optional<FunctionSSCData> getCurrentFunctionSSCData() {
+        if (functionSSCDataStack.isEmpty()) {
             return Optional.empty();
         }
-        final Disableable<FunctionSSCData> f = functionSSCData.peekFirst();
-        return Optional.of(f);
+        return Optional.of(functionSSCDataStack.peekFirst());
     }
 
     public void pushCurrentFunctionSSCData(FunctionSSCData currentFunctionSSCData) {
         Objects.requireNonNull(currentFunctionSSCData);
-        functionSSCData.push(
-                new Disableable<>(currentFunctionSSCData)
+        functionSSCDataStack.push(
+                currentFunctionSSCData
         );
     }
 
     public void popCurrentFunctionSSCData() {
-        if (functionSSCData.isEmpty()) {
+        if (functionSSCDataStack.isEmpty()) {
             // may be empty if method returns a function pointer
             return;
         }
 
-        functionSSCData.pop();
+        functionSSCDataStack.pop();
     }
 
 
