@@ -95,7 +95,8 @@ public class DeclarationConvertor extends Convertor<SSCParser.DeclarationContext
                         List.of(manualNode)
                 );
             } else {
-                Main.logger.printDebug("");
+                final TerminalNode finalManualNode = manualNode;
+                Main.logger.printDebug(() -> "'" + dispatcher.getLiteral(finalManualNode) + "' has no effect on non-superstruct variables");
             }
             return;
         }

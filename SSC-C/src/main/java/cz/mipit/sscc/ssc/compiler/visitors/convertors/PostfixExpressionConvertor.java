@@ -101,10 +101,23 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
 
         final String unqualifiedMethodName = dispatcher.visit(ctx.Identifier()).expression();
 
+        if (ss.getClass() == ArraySuperstruct.class && "len".equals(unqualifiedMethodName)) {
+            if (ctx.LeftParen() != null) {
+                throw dispatcher.getSSCLanguageException(
+                        "array<T>::len is not a method",
+                        ctx.LeftParen()
+                );
+            }
+            final TypedExpression arrayLen = TypedExpression.arrayLen(
+                    dispatcher.visitSuper(ctx).expression(),
+                    ss
+            );
+            return arrayLen;
+        }
+
         // field access
         if (ctx.LeftParen() == null) {
-            final TypedExpression fieldAccessString = getFieldAccessOrThrowIfPrivate(ctx, ss, unqualifiedMethodName);
-            return fieldAccessString;
+            return getFieldAccessOrThrowIfPrivate(ctx, ss, unqualifiedMethodName);
         }
 
         final Optional<Field> maybeField = ss.findField(unqualifiedMethodName);
@@ -402,12 +415,12 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
     private TypedExpression getFieldAccessOrThrowIfPrivate(
             final SSCParser.PostfixExpressionContext ctx,
             final SuperStruct superStruct,
-            final String methodName
+            final String fieldName
     ) {
-        final Optional<Field> mField = superStruct.findField(methodName);
+        final Optional<Field> mField = superStruct.findField(fieldName);
         if (mField.isEmpty()) {
             throw dispatcher.getSSCLanguageException(
-                    "No field named '" + methodName + "' in superstruct '" + superStruct.prettyName() + "'",
+                    "No field named '" + fieldName + "' in superstruct '" + superStruct.prettyName() + "'",
                     ctx
             );
         }
@@ -416,7 +429,7 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
         final Field field = mField.get();
         if (isIllegallyAccessingPrivateMember(field.isPrivate(), superStruct.name())) {
             throw dispatcher.getSSCLanguageException(
-                    "Cannot access private field '" + methodName + "' from outside the superstruct", ctx
+                    "Cannot access private field '" + fieldName + "' from outside the superstruct", ctx
             );
         }
 

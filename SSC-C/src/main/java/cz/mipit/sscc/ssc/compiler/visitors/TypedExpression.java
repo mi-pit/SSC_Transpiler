@@ -1,5 +1,7 @@
 package cz.mipit.sscc.ssc.compiler.visitors;
 
+import cz.mipit.sscc.ssc.compiler.data.ss.SuperStruct;
+import cz.mipit.sscc.ssc.compiler.data.var.Pointer;
 import cz.mipit.sscc.ssc.compiler.data.var.SuperstructType;
 import cz.mipit.sscc.util.annotations.NotNull;
 import cz.mipit.sscc.util.annotations.Nullable;
@@ -10,10 +12,16 @@ import java.util.Optional;
 public class TypedExpression {
     private final String expression;
     private final @Nullable SuperstructType superstructType;
+    private final boolean arrayLen;
 
-    private TypedExpression(String expression, SuperstructType superstructType) {
+    private TypedExpression(
+            final String expression,
+            final SuperstructType superstructType,
+            final boolean arrayLen
+    ) {
         this.expression = Objects.requireNonNull(expression);
         this.superstructType = superstructType;
+        this.arrayLen = arrayLen;
     }
 
     public static TypedExpression empty() {
@@ -25,25 +33,32 @@ public class TypedExpression {
     }
 
     public static TypedExpression maybeSuperstruct(
-            String expression,
-            Optional<SuperstructType> superstructVariable
+            final String expression,
+            final Optional<SuperstructType> superstructVariable
     ) {
-        return _superstruct(expression, superstructVariable.orElse(null));
+        return new TypedExpression(expression, superstructVariable.orElse(null), false);
     }
 
     public static TypedExpression superstruct(
             final String expression,
             final @NotNull SuperstructType superstructType
     ) {
-        return _superstruct(expression, Objects.requireNonNull(superstructType));
+        return new TypedExpression(expression, Objects.requireNonNull(superstructType), false);
     }
 
-    private static TypedExpression _superstruct(
+    public static TypedExpression arrayLen(
             final String expression,
-            final @Nullable SuperstructType superstructType
+            final @NotNull SuperStruct arrayType
     ) {
-        return new TypedExpression(expression, superstructType);
+        return new TypedExpression(
+                expression,
+                SuperstructType.type(
+                        arrayType, Pointer.none()
+                ),
+                true
+        );
     }
+
 
     public String expression() {
         return expression;
@@ -51,6 +66,10 @@ public class TypedExpression {
 
     public Optional<SuperstructType> superstructVariable() {
         return Optional.ofNullable(superstructType);
+    }
+
+    public boolean isArrayLengthAccess() {
+        return arrayLen;
     }
 
     public boolean typeEquals(TypedExpression that) {

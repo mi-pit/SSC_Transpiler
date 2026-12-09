@@ -8,6 +8,7 @@ import cz.mipit.sscc.ssc.compiler.data.var.SuperstructType;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.util.SSCCUtil;
 import cz.mipit.sscc.util.color.ConsoleColorFactory;
+import org.antlr.v4.runtime.tree.ParseTree;
 
 import java.util.Optional;
 
@@ -56,15 +57,24 @@ public class ArraySuperstruct extends SuperStruct {
 
     public static final String ITEMS_FIELD_NAME = "_items";
     public static final String LEN_FIELD_NAME = "len";
+    private static final String LEN_FIELD_TYPENAME_SIZE_T = "size_t";
 
     public ArraySuperstruct(
+            final VisitorDispatcher dispatcher,
             final String type,
-            final VisitorDispatcher dispatcher
+            final ParseTree ctx
     ) {
         super(
                 typeQualifyName(type),
                 ARRAY_SUPERSTRUCT_NAME + "<" + type + ">"
         );
+
+        if (dispatcher.state.symbolTable().resolve(LEN_FIELD_TYPENAME_SIZE_T) == null) {
+            throw dispatcher.getSSCLanguageException(
+                    "Cannot resolve type '" + LEN_FIELD_TYPENAME_SIZE_T + "' (#include <stddef.h>)",
+                    ctx
+            );
+        }
 
         setWhereDefined(WhereDefined.BUILT_IN);
         assert isDefined();
@@ -87,7 +97,7 @@ public class ArraySuperstruct extends SuperStruct {
 
         final Field len = new Field(
                 false,
-                "size_t",
+                LEN_FIELD_TYPENAME_SIZE_T,
                 LEN_FIELD_NAME,
                 LEN_FIELD_NAME,
                 null
@@ -128,7 +138,9 @@ public class ArraySuperstruct extends SuperStruct {
             final VisitorDispatcher dispatcher
     ) {
         final String spec = emitStructSpecifier();
-        final String header = METHOD_ATTRIBUTES + " " + spec + " " + qualifyName(CONSTRUCTOR_METHOD_NAME) + "( size_t size )";
+        final String header = METHOD_ATTRIBUTES + " " + spec + " "
+                              + qualifyName(CONSTRUCTOR_METHOD_NAME)
+                              + "( " + LEN_FIELD_TYPENAME_SIZE_T + " size )";
 
         final String warning;
         if (dispatcher.state.symbolTable().resolve("WarnUniversal") != null) {
@@ -148,7 +160,7 @@ public class ArraySuperstruct extends SuperStruct {
         final String body = String.format(
                 """
                         {
-                            void *calloc( size_t, size_t );
+                            void *calloc( %s, %s );
                             %s *_items = calloc( size, sizeof( %s ) );
                             %s _new = {
                                 ._items = _items,
@@ -160,6 +172,8 @@ public class ArraySuperstruct extends SuperStruct {
                             return _new;
                         }
                         """,
+                LEN_FIELD_TYPENAME_SIZE_T,
+                LEN_FIELD_TYPENAME_SIZE_T,
                 typeName,
                 typeName,
                 spec,
@@ -200,8 +214,12 @@ public class ArraySuperstruct extends SuperStruct {
             SuperstructType ssVar
     ) {
         final String indexerHeader =
-                METHOD_ATTRIBUTES + " " + typeName + " *" + qualifyName(INDEXER_METHOD_NAME)
-                + "( const " + selfRefParamDeclaration + ", size_t idx, const char *_full_expr, int _lineno )";
+                METHOD_ATTRIBUTES + " " + typeName + " *" + qualifyName(INDEXER_METHOD_NAME) +
+                "( " +
+                "const " + selfRefParamDeclaration + ", " +
+                LEN_FIELD_TYPENAME_SIZE_T + " idx, " +
+                "const char *_full_expr, int _lineno" +
+                " )";
 
         final String indexOOBErrorMessageCall;
 

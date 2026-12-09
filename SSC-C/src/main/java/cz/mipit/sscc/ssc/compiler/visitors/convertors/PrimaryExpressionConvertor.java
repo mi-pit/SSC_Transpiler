@@ -185,7 +185,8 @@ public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpre
                 }
 
                 final Optional<SuperstructType> optSSVar = dispatcher.state.getSuperstructVariable("this");
-                assert optSSVar.isPresent();
+                if (optSSVar.isEmpty())
+                    throw new AssertionError("Superstruct method must contain a `this` variable");
 
                 final boolean isCopy = optSSVar.get().getPointers().isEmpty();
 

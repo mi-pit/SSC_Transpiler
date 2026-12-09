@@ -50,8 +50,10 @@ public record VisitorInput(
             return Either.left(errors);
         }
 
-        if (options.printAST())
+        if (options.printAST()) {
             SSCCUtil.ASTPrint(root, parser);
+            throw Exit.withCode(0);
+        }
 
         return Either.right(
                 new VisitorInput(tokens, root, file, parser.getSymbolTable())

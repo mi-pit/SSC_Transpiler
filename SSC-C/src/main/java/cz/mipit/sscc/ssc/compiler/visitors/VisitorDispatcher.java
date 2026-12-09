@@ -9,6 +9,7 @@ import cz.mipit.sscc.ssc.compiler.data.tmpl.Template;
 import cz.mipit.sscc.ssc.compiler.visitors.collectors.Collector;
 import cz.mipit.sscc.ssc.compiler.visitors.collectors.DeclarationCollector;
 import cz.mipit.sscc.ssc.compiler.visitors.collectors.ParameterCollector;
+import cz.mipit.sscc.ssc.compiler.visitors.convertors.AssignmentConvertor;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.Convertor;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.CustomDeclSpecConvertor;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.DeclarationConvertor;
@@ -93,6 +94,8 @@ public class VisitorDispatcher extends TypingConvertor {
 
                 new SuperstructInterfaceConvertor(this),
                 new SuperstructConvertor(this),
+
+                new AssignmentConvertor(this),
 
                 new TemplateDispatchConvertor(this),
                 new TemplateDefinitionConvertor(this)

@@ -164,7 +164,7 @@ public class TemplateDispatchConvertor extends Convertor<SSCParser.TemplateDispa
 
             return arraySuperstruct.name();
         }
-        final ArraySuperstruct arraySuperstruct = new ArraySuperstruct(typeName, dispatcher);
+        final ArraySuperstruct arraySuperstruct = new ArraySuperstruct(dispatcher, typeName, ctx);
         if (!ssName.equals(arraySuperstruct.name()))
             throw new AssertionError();
         emittedSpecialSuperstructs.put(ssName, arraySuperstruct);

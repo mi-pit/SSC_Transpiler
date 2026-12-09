@@ -45,13 +45,13 @@ public class TypingConvertor extends FormattingConvertor {
         int nDerefs = 0;
         Optional<SuperstructType> optVar = Optional.empty();
 
-        final StringJoiner sj = new StringJoiner(" ");
+        final StringJoiner expressionJoiner = new StringJoiner(" ");
         for (final ParseTree child : ctx.children) {
             switch (child) {
                 // inline operator rule
-                case Token tok -> sj.add(tok.getText());
+                case Token tok -> expressionJoiner.add(tok.getText());
                 case TerminalNode terminal -> {
-                    sj.add(visit(terminal).expression());
+                    expressionJoiner.add(visit(terminal).expression());
                     if (terminal.getSymbol().getType() == SSCParser.Star)
                         ++nDerefs;
                     else if (terminal.getSymbol().getType() == SSCParser.And)
@@ -60,7 +60,10 @@ public class TypingConvertor extends FormattingConvertor {
 
                 case ParserRuleContext childCtx -> {
                     final TypedExpression typed = visit(childCtx);
-                    sj.add(typed.expression());
+                    if (typed.isArrayLengthAccess()) {
+                        return typed;
+                    }
+                    expressionJoiner.add(typed.expression());
                     optVar = typed.superstructVariable();
                 }
 
@@ -96,7 +99,7 @@ public class TypingConvertor extends FormattingConvertor {
         });
 
         return TypedExpression.maybeSuperstruct(
-                sj.toString(),
+                expressionJoiner.toString(),
                 type
         );
     }
@@ -273,7 +276,7 @@ public class TypingConvertor extends FormattingConvertor {
         Optional<SuperstructType> typeOfLastExpr = null;
 
         for (final SSCParser.AssignmentExpressionContext ass : ctx.assignmentExpression()) {
-            final TypedExpression assEx = super.visitAssignmentExpression(ass);
+            final TypedExpression assEx = visit(ass);
             joiner.add(assEx.expression());
             if (ass == ctx.assignmentExpression().getLast()) {
                 typeOfLastExpr = assEx.superstructVariable();
@@ -283,36 +286,6 @@ public class TypingConvertor extends FormattingConvertor {
         return TypedExpression.maybeSuperstruct(
                 joiner.toString(),
                 Objects.requireNonNull(typeOfLastExpr)
-        );
-    }
-
-    // constant
-    //    : IntegerConstant
-    //    | FloatingConstant
-    //    //|   EnumerationConstant
-    //    | CharacterConstant
-    //    | predefinedConstant
-    @Override
-    public TypedExpression visitConstant(SSCParser.ConstantContext ctx) {
-        final TypedExpression typedExpressionSuper = super.visitConstant(ctx);
-
-        if (ctx.children.size() != 1) {
-            throw new IllegalStateException();
-        }
-
-        final Optional<SuperstructType> optVar;
-        if (ctx.children.getFirst() instanceof TerminalNode terminalNode) {
-            // in case I ever decide to do all types
-            optVar = switch (terminalNode.getSymbol().getType()) {
-                default -> Optional.empty();
-            };
-        } else {
-            optVar = Optional.empty();
-        }
-
-        return TypedExpression.maybeSuperstruct(
-                typedExpressionSuper.expression(),
-                optVar
         );
     }
 
