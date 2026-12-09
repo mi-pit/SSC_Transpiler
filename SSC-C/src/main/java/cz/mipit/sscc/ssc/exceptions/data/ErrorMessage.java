@@ -6,7 +6,7 @@ import cz.mipit.sscc.util.color.ConsoleColor;
 
 import java.util.Objects;
 
-import static cz.mipit.sscc.util.SSCCUtil.Text.INDENT;
+import static cz.mipit.sscc.util.Util.Text.INDENT;
 import static cz.mipit.sscc.util.color.ConsoleColorFactory.COLOR_DEFAULT;
 
 public final class ErrorMessage {

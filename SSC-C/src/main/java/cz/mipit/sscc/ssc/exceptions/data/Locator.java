@@ -3,6 +3,7 @@ package cz.mipit.sscc.ssc.exceptions.data;
 import cz.mipit.sscc.Main;
 import cz.mipit.sscc.ssc.exceptions.SSCTranspilerException;
 import cz.mipit.sscc.util.SSCCUtil;
+import cz.mipit.sscc.util.Util;
 import cz.mipit.sscc.util.color.ConsoleColor;
 import cz.mipit.sscc.util.color.ConsoleColorFactory.Color;
 import cz.mipit.sscc.util.color.ConsoleColorFactory.Ground;
@@ -110,7 +111,7 @@ public class Locator {
             return Main.SSCC_NAME.length() + 1;
         }
 
-        return SSCCUtil.Text.getLineNumberLength(
+        return Util.Text.getLineNumberLength(
                 lineNumber,
                 lineNumber - (SSCTranspilerException.LINES_BEFORE + SSCTranspilerException.LINES_AFTER)
         ) + LINENO_SEPARATOR.length();

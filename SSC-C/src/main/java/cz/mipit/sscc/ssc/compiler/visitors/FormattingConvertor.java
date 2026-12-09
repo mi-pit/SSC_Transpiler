@@ -3,12 +3,10 @@ package cz.mipit.sscc.ssc.compiler.visitors;
 import antlr.ssc.SSCParser;
 import cz.mipit.sscc.Main;
 import cz.mipit.sscc.file.File;
-import cz.mipit.sscc.ssc.exceptions.SSCTranspilerException;
-import cz.mipit.sscc.util.SSCCUtil;
+import cz.mipit.sscc.util.Util;
 import org.antlr.v4.runtime.CommonTokenStream;
 import org.antlr.v4.runtime.tree.ErrorNode;
 import org.antlr.v4.runtime.tree.ParseTree;
-import org.antlr.v4.runtime.tree.RuleNode;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
 import java.util.ArrayList;
@@ -44,7 +42,7 @@ public class FormattingConvertor extends BaseConvertorVisitor {
     }
 
     private String getIndent(int level) {
-        return SSCCUtil.Text.INDENT.repeat(level);
+        return Util.Text.INDENT.repeat(level);
     }
 
     private String getIndentedBlock(Supplier<String> s) {

@@ -8,7 +8,7 @@ import cz.mipit.sscc.ssc.compiler.data.var.LambdaVariable;
 import cz.mipit.sscc.ssc.compiler.data.var.SuperstructType;
 import cz.mipit.sscc.ssc.compiler.data.var.Typedef;
 import cz.mipit.sscc.util.Disableable;
-import cz.mipit.sscc.util.SSCCUtil;
+import cz.mipit.sscc.util.Util;
 import org.antlr.v4.runtime.tree.ParseTree;
 
 import java.util.ArrayDeque;
@@ -104,7 +104,7 @@ public final class CompilerState {
         }
 
         private String start(int depth) {
-            final String deep = SSCCUtil.Text.INDENT.repeat(depth);
+            final String deep = Util.Text.INDENT.repeat(depth);
             return String.format(
                     """
                             %s%s
@@ -117,8 +117,8 @@ public final class CompilerState {
         }
 
         private String end(int depth) {
-            final String deep = SSCCUtil.Text.INDENT.repeat(depth);
-            final String deeper = SSCCUtil.Text.INDENT.repeat(depth + 1);
+            final String deep = Util.Text.INDENT.repeat(depth);
+            final String deeper = Util.Text.INDENT.repeat(depth + 1);
 
             final String superstructs_ = mapToString(superstructs.entrySet());
             final String typedefs = mapToString(superstructTypedefs.entrySet());

@@ -5,7 +5,7 @@ import cz.mipit.sscc.ssc.compiler.data.tmpl.Template;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.TemplateDefinitionConvertor;
 import cz.mipit.sscc.ssc.exceptions.SSCTranspilerException;
-import cz.mipit.sscc.util.SSCCUtil;
+import cz.mipit.sscc.util.Util;
 import cz.mipit.sscc.util.annotations.NotNull;
 import cz.mipit.sscc.util.annotations.Nullable;
 import org.antlr.v4.runtime.ParserRuleContext;
@@ -140,7 +140,7 @@ public class SuperStruct {
         for (Field field : fields()) {
             resultBuilder
                     /* do a little bit of formatting for mid-compilation error messages */
-                    .append(SSCCUtil.Text.INDENT)
+                    .append(Util.Text.INDENT)
                     .append(field.getWhole())
                     .append(";")
                     .append(System.lineSeparator());

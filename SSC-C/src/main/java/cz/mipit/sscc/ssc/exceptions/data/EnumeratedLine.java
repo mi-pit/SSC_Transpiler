@@ -5,7 +5,7 @@ import cz.mipit.sscc.util.color.ConsoleColor;
 
 import java.util.List;
 
-import static cz.mipit.sscc.util.SSCCUtil.Text.getLineNumberLength;
+import static cz.mipit.sscc.util.Util.Text.getLineNumberLength;
 import static cz.mipit.sscc.util.color.ConsoleColorFactory.COLOR_DEFAULT;
 import static java.lang.System.lineSeparator;
 

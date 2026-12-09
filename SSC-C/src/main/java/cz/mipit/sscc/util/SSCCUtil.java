@@ -4,6 +4,7 @@ package cz.mipit.sscc.util;
 import antlr.ssc.SSCParser;
 import cz.mipit.sscc.args.Colors;
 import cz.mipit.sscc.ssc.compiler.visitors.CompilerState;
+import cz.mipit.sscc.ssc.compiler.visitors.Worker;
 import cz.mipit.sscc.util.annotations.NotNull;
 import cz.mipit.sscc.util.annotations.Nullable;
 import cz.mipit.sscc.util.color.ConsoleColorFactory;
@@ -20,19 +21,34 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
 
+/**
+ * Collection of functions specifically for working with Contexts and Nodes.
+ * <p>
+ * These are stateless, for functions which require some context, see {@link Worker}
+ * </p>
+ */
 public final class SSCCUtil {
+    public static SSCParser.DeclaratorContext deepestDeclarator(
+            SSCParser.DeclaratorContext declarator
+    ) {
+        // declarator: (pointer declarationSpecifiers?)* directDeclarator
+        while (declarator.directDeclarator().declarator() != null) {
+            declarator = declarator.directDeclarator().declarator();
+        }
+        return declarator;
+    }
+
     public static boolean simpleDeclarationIsFunction(SSCParser.SimpleDeclarationContext simpleDecl) {
         return declaratorIsFunction(simpleDecl.declarator());
     }
 
     public static boolean declaratorIsFunction(SSCParser.DeclaratorContext declarator) {
-        return !declarator.directDeclarator().parameterTypeList().isEmpty();
+        return !deepestDeclarator(declarator).directDeclarator().parameterTypeList().isEmpty();
     }
 
 
@@ -97,7 +113,7 @@ public final class SSCCUtil {
     ) {
         Objects.requireNonNull(prefix);
 
-        Text.verifyStringCanBeIdentifier(prefix).ifPresent(i -> {
+        Util.Text.verifyStringCanBeIdentifier(prefix).ifPresent(i -> {
             throw new IllegalArgumentException(
                     String.format("Invalid character '%c' (idx %d)", prefix.charAt(i), i)
             );
@@ -107,8 +123,7 @@ public final class SSCCUtil {
                 "%s_id%d%s",
                 prefix,
                 IDS.getAndIncrement(),
-                Optional
-                        .ofNullable(suffix)
+                Optional.ofNullable(suffix)
                         .map("_"::concat)
                         .orElse("")
         );
@@ -175,13 +190,10 @@ public final class SSCCUtil {
         }
     }
 
-    public static TerminalNode getIdentifierFromDeclarator(SSCParser.DeclaratorContext declarator) {
-        // declarator: (pointer declarationSpecifiers?)* directDeclarator
-        while (declarator.directDeclarator().declarator() != null) {
-            declarator = declarator.directDeclarator().declarator();
-        }
-
-        return declarator.directDeclarator().Identifier();
+    public static TerminalNode getIdentifierFromDeclarator(
+            final SSCParser.DeclaratorContext declarator
+    ) {
+        return deepestDeclarator(declarator).directDeclarator().Identifier();
     }
 
     /**
@@ -220,7 +232,7 @@ public final class SSCCUtil {
         final char[] charArray = type.toCharArray();
         for (int i = 0; i < charArray.length; i++) {
             final char ch = charArray[i];
-            if (Text.charMayBePartOfCIdentifier(i, ch)) {
+            if (Util.Text.charMayBePartOfCIdentifier(i, ch)) {
                 builder.append(ch);
             } else if (ch == '*') {
                 builder.append('p');
@@ -234,7 +246,7 @@ public final class SSCCUtil {
         for (int i = 0; i < builder.length(); i++) {
             final char c = builder.charAt(i);
 
-            if (Text.charMayBePartOfCIdentifier(i, c))
+            if (Util.Text.charMayBePartOfCIdentifier(i, c))
                 continue;
 
             throw new IllegalStateException(
@@ -246,59 +258,22 @@ public final class SSCCUtil {
         return builder.toString();
     }
 
-
-    public static class Text {
-        public static final String INDENT = "    ";
-
-        /// returns index where the first invalid character is
-        public static OptionalInt verifyStringCanBeIdentifier(String s) {
-            if (s.isEmpty()) {
-                return OptionalInt.of(0);
-            }
-
-            for (int c, i = 0; i < s.length(); i++) {
-                c = s.codePointAt(i);
-                if (!charMayBePartOfCIdentifier(i, c))
-                    return OptionalInt.of(i);
-            }
-            return OptionalInt.empty();
-        }
-
-        public static boolean charMayBePartOfCIdentifier(int index, int c) {
-            if (c > 0b0111_1111) {
-                return false;
-            }
-            assert ((char) c) == c;
-            return charMayBePartOfCIdentifier(index, (char) c);
-        }
-
-        public static boolean charMayBePartOfCIdentifier(int indexWithinIdentifier, char c) {
-            return (c >= 'a' && c <= 'z') ||
-                   (c >= 'A' && c <= 'Z') ||
-                   (indexWithinIdentifier > 0 && (c >= '0' && c <= '9')) ||
-                   (c == '_');
-        }
-
-        public static int getLineNumberLength(final int min, final int max) {
-            return Math.max(1, Math.max(Maths.digitsOf(min), Maths.digitsOf(max)));
-        }
+    public static SSCParser.ParameterTypeListContext getParameterTypeListFromSimpleDeclaration(
+            SSCParser.SimpleDeclarationContext simpleDeclarationCtx
+    ) {
+        return getParameterTypeListFromDeclarator(simpleDeclarationCtx.declarator());
     }
 
-    public static class Maths {
-        /// @return the number of digits a number has (0 for zero)
-        public static int digitsOf(int num) {
-            int ndigs = 0;
-            while (num > 0) {
-                num /= 10;
-                ++ndigs;
-            }
-
-            return ndigs;
-        }
-
-        public static boolean isPowerOfTwo(long l) {
-            return (l & (l - 1)) == 0;
-        }
+    // pointer* directDeclarator
+    //  (+ some attrs)
+    public static SSCParser.ParameterTypeListContext getParameterTypeListFromDeclarator(
+            final SSCParser.DeclaratorContext declarator
+    ) {
+        final SSCParser.DeclaratorContext deepestDeclarator = deepestDeclarator(declarator);
+        return deepestDeclarator
+                .directDeclarator()
+                .parameterTypeList()
+                .getFirst();
     }
 
 

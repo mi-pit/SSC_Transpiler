@@ -6,7 +6,7 @@ import antlr.ssc.TypeClassification;
 import cz.mipit.sscc.Main;
 import cz.mipit.sscc.ssc.compiler.visitors.TypedExpression;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
-import cz.mipit.sscc.util.SSCCUtil;
+import cz.mipit.sscc.util.Util;
 import org.antlr.v4.runtime.ParserRuleContext;
 
 import java.util.Arrays;
@@ -80,7 +80,7 @@ public class FlagsConvertor extends Convertor<SSCParser.FlagsSpecifierContext> {
         final StringBuilder valuesString = new StringBuilder();
         for (final Map.Entry<String, Long> entry : valuesMap.entrySet()) {
             valuesString
-                    .append(SSCCUtil.Text.INDENT)
+                    .append(Util.Text.INDENT)
                     .append(entry.getKey())
                     .append(" = 0x")
                     .append(Long.toHexString(entry.getValue()))
@@ -154,7 +154,7 @@ public class FlagsConvertor extends Convertor<SSCParser.FlagsSpecifierContext> {
                 currValue = getFlagValueZero(initializer);
                 assert currValue == 0;
             } else {
-                assert SSCCUtil.Maths.isPowerOfTwo(nextValue);
+                assert Util.isPowerOfTwo(nextValue);
                 assert initializer.Assign() == null;
 
                 if (!hasNextValue) {

@@ -188,8 +188,12 @@ public class SuperstructInterfaceConvertor extends Convertor<SSCParser.SuperStru
 
     private String visitHeader(
             final SuperStruct interfaceOf,
-            SSCParser.SimpleDeclarationContext declCtx
+            final SSCParser.SimpleDeclarationContext declCtx
     ) {
+        final SSCParser.ParameterTypeListContext paramTypeListCtx =
+                SSCCUtil.getParameterTypeListFromSimpleDeclaration(declCtx);
+        dispatcher.toInjectWithThis.add(paramTypeListCtx);
+
         final TerminalNode identifier = SSCCUtil.getIdentifierFromDeclarator(declCtx.declarator());
         final String unqualifiedName = dispatcher.visit(identifier).expression();
 

@@ -29,7 +29,7 @@ import cz.mipit.sscc.ssc.compiler.visitors.convertors.TemplateDispatchConvertor;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.TernaryOperatorConvertor;
 import cz.mipit.sscc.ssc.compiler.visitors.convertors.TypeSpecifierConvertor;
 import cz.mipit.sscc.util.Dumpable;
-import cz.mipit.sscc.util.SSCCUtil;
+import cz.mipit.sscc.util.Util;
 import cz.mipit.sscc.util.VisitorInput;
 import cz.mipit.sscc.util.annotations.Nullable;
 import org.antlr.v4.runtime.ParserRuleContext;
@@ -41,8 +41,10 @@ import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.StringJoiner;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -54,6 +56,9 @@ public class VisitorDispatcher extends TypingConvertor {
 
     public final Dumpable externalDeclarations = new Dumpable();
     public final Dumpable blockItems = new Dumpable();
+
+    // todo: encapsulate
+    public final Set<SSCParser.ParameterTypeListContext> toInjectWithThis = new HashSet<>();
 
     private final Deque<ReplacementsFrame> replacementsStack = new ArrayDeque<>();
     private final Map<TerminalNode, String> terminalReplacements = new HashMap<>();
@@ -305,9 +310,9 @@ public class VisitorDispatcher extends TypingConvertor {
         final TypedExpression s = super.visitBlockItem(ctx);
 
         final StringJoiner joiner = new StringJoiner(System.lineSeparator());
-        blockItems.before().dumpTo(joiner, SSCCUtil.Text.INDENT);
+        blockItems.before().dumpTo(joiner, Util.Text.INDENT);
         joiner.add(s.expression());
-        blockItems.after().dumpTo(joiner, SSCCUtil.Text.INDENT);
+        blockItems.after().dumpTo(joiner, Util.Text.INDENT);
 
         return TypedExpression.nonSuperstruct(joiner.toString());
     }

@@ -9,7 +9,6 @@ import cz.mipit.sscc.ssc.compiler.data.var.Pointer;
 import cz.mipit.sscc.ssc.compiler.data.var.SuperstructType;
 import cz.mipit.sscc.ssc.compiler.visitors.TypedExpression;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
-import cz.mipit.sscc.util.SSCCUtil;
 import cz.mipit.sscc.util.Util;
 import org.antlr.v4.runtime.ParserRuleContext;
 import org.antlr.v4.runtime.tree.ParseTree;
@@ -164,7 +163,7 @@ public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpre
         final String identText = dispatcher.visit(ident).expression();
 
         Objects.requireNonNull(identText);
-        assert SSCCUtil.Text.verifyStringCanBeIdentifier(identText).isEmpty();
+        assert Util.Text.verifyStringCanBeIdentifier(identText).isEmpty();
 
         final String qualifiedName;
         final SuperstructMethod method;

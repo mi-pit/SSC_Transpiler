@@ -1,0 +1,10 @@
+typedef unsigned long size_t;
+#define assert( EX ) do if (!(EX)) return 1; while (0)
+
+int main()
+{
+    array<int> sizes = array<int>::new( 100 );
+    assert( sizes.len == 100 );
+    sizes.len = 123;
+    assert( sizes.len == 100 );
+}

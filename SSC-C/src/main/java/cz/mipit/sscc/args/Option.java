@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
-import static cz.mipit.sscc.util.SSCCUtil.Text.INDENT;
+import static cz.mipit.sscc.util.Util.Text.INDENT;
 import static cz.mipit.sscc.util.color.ConsoleColorFactory.COLOR_DEFAULT;
 
 public final class Option<T> {

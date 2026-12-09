@@ -1,0 +1,4 @@
+int main()
+{
+    array<int> sizes = array<int>::new( 100 ); // err: no size_t
+}

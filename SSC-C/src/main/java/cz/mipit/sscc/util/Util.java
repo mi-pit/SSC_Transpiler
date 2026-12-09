@@ -4,6 +4,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.OptionalInt;
 import java.util.Set;
 
 public final class Util {
@@ -44,6 +45,58 @@ public final class Util {
             throw new IllegalArgumentException();
         }
         return string;
+    }
+
+    public static class Text {
+        public static final String INDENT = "    ";
+
+        /// returns index where the first invalid character is
+        public static OptionalInt verifyStringCanBeIdentifier(String s) {
+            if (s.isEmpty()) {
+                return OptionalInt.of(0);
+            }
+
+            for (int c, i = 0; i < s.length(); i++) {
+                c = s.codePointAt(i);
+                if (!charMayBePartOfCIdentifier(i, c))
+                    return OptionalInt.of(i);
+            }
+            return OptionalInt.empty();
+        }
+
+        public static boolean charMayBePartOfCIdentifier(int index, int c) {
+            if (c > 0b0111_1111) {
+                return false;
+            }
+            assert ((char) c) == c;
+            return charMayBePartOfCIdentifier(index, (char) c);
+        }
+
+        public static boolean charMayBePartOfCIdentifier(int indexWithinIdentifier, char c) {
+            return (c >= 'a' && c <= 'z') ||
+                   (c >= 'A' && c <= 'Z') ||
+                   (indexWithinIdentifier > 0 && (c >= '0' && c <= '9')) ||
+                   (c == '_');
+        }
+
+        public static int getLineNumberLength(final int min, final int max) {
+            return Math.max(1, Math.max(digitsOf(min), digitsOf(max)));
+        }
+    }
+
+    /// @return the number of digits a number has (0 for zero)
+    public static int digitsOf(int num) {
+        int ndigs = 0;
+        while (num > 0) {
+            num /= 10;
+            ++ndigs;
+        }
+
+        return ndigs;
+    }
+
+    public static boolean isPowerOfTwo(long l) {
+        return (l & (l - 1)) == 0;
     }
 
     public static boolean not(boolean b) {
