@@ -133,6 +133,6 @@ public class DeclarationCollector extends Collector<SSCParser.DeclarationContext
                 .map(SSCParser.InitDeclaratorContext::declarator)
                 .toList();
 
-        collectVariables(dispatcher, declSpecs, declarators);
+        collectVariables(declSpecs, declarators);
     }
 }

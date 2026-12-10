@@ -31,6 +31,6 @@ public class ParameterCollector extends Collector<SSCParser.ParameterDeclaration
             return;
         }
 
-        collectVariables(dispatcher, declSpecsCtx, List.of(declarator));
+        collectVariables(declSpecsCtx, List.of(declarator));
     }
 }

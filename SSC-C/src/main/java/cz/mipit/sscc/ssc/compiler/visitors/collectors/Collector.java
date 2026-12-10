@@ -26,8 +26,7 @@ public abstract class Collector<T extends ParserRuleContext> extends Visitor<T> 
     abstract public void collect(T ctx);
 
 
-    protected static void collectVariables(
-            VisitorDispatcher dispatcher,
+    protected void collectVariables(
             SSCParser.DeclarationSpecifiersContext declSpecsCtx,
             List<SSCParser.DeclaratorContext> declarators
     ) {
