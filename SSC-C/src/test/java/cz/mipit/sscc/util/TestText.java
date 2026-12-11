@@ -71,30 +71,34 @@ public class TestText {
 
     @Test
     void testStringSimilarity() {
-        Assertions.assertTrue(Util.isCloseEnough("_", "_"));
-        Assertions.assertTrue(Util.isCloseEnough("Hello", "Helo"));
-        Assertions.assertTrue(Util.isCloseEnough("Apend", "Append"));
-        Assertions.assertTrue(Util.isCloseEnough("apend", "Append"));
+        Assertions.assertTrue(isWithin(Util.getStringDistance("_", "_")));
+        Assertions.assertTrue(isWithin(Util.getStringDistance("Hello", "Helo")));
+        Assertions.assertTrue(isWithin(Util.getStringDistance("Apend", "Append")));
+        Assertions.assertTrue(isWithin(Util.getStringDistance("apend", "Append")));
 
-        Assertions.assertFalse(Util.isCloseEnough("Hello", "World"));
-        Assertions.assertFalse(Util.isCloseEnough("Hello", "_"));
-        Assertions.assertFalse(Util.isCloseEnough("_", "Hello"));
-        Assertions.assertFalse(Util.isCloseEnough("Foo", "bar"));
+        Assertions.assertFalse(isWithin(Util.getStringDistance("Hello", "World")));
+        Assertions.assertFalse(isWithin(Util.getStringDistance("Hello", "_")));
+        Assertions.assertFalse(isWithin(Util.getStringDistance("_", "Hello")));
+        Assertions.assertFalse(isWithin(Util.getStringDistance("Foo", "bar")));
 
-        Assertions.assertFalse(Util.isCloseEnough("foo", "Akafooka"));
-        Assertions.assertFalse(Util.isCloseEnough("___function", "function"));
-        Assertions.assertTrue(Util.isCloseEnough("_function", "function"));
+        Assertions.assertFalse(isWithin(Util.getStringDistance("foo", "Akafooka")));
+        Assertions.assertFalse(isWithin(Util.getStringDistance("___function", "function")));
+        Assertions.assertTrue(isWithin(Util.getStringDistance("_function", "function")));
 
-        Assertions.assertTrue(Util.isCloseEnough("APPEND", "append"));
-        Assertions.assertTrue(Util.isCloseEnough("_APPEND", "append"));
-        Assertions.assertTrue(Util.isCloseEnough("ApeND_", "append"));
+        Assertions.assertTrue(isWithin(Util.getStringDistance("APPEND", "append")));
+        Assertions.assertTrue(isWithin(Util.getStringDistance("_APPEND", "append")));
+        Assertions.assertTrue(isWithin(Util.getStringDistance("ApeND_", "append")));
 
-        Assertions.assertTrue(Util.isCloseEnough("estt", "test"));
+        Assertions.assertTrue(isWithin(Util.getStringDistance("estt", "test")));
 
-        Assertions.assertTrue(Util.isCloseEnough(
+        Assertions.assertTrue(isWithin(Util.getStringDistance(
                 "this si a prety loong string with som ptyos",
                 "this is a pretty long string with some typos"
-        ));
+        )));
+    }
+
+    private boolean isWithin(double stringDistance) {
+        return stringDistance >= Util.SIMILARITY_THRESHOLD;
     }
 
 

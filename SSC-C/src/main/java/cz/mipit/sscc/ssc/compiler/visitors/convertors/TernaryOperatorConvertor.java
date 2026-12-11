@@ -46,6 +46,7 @@ public class TernaryOperatorConvertor extends Convertor<SSCParser.ConditionalExp
                     exprVisited.superstructVariable()
             );
         }
+
         assert ctx.Else() != null;
         assert ctx.logicalOrExpression() != null;
         assert ctx.conditionalExpression() != null;
@@ -55,12 +56,12 @@ public class TernaryOperatorConvertor extends Convertor<SSCParser.ConditionalExp
         final TypedExpression lastPart;
 
         //     | logicalOrExpression 'else' conditionalExpression // SSC
-        final TypedExpression visitedOrExpr = logicalOrVisited;
         if (ctx.If() == null) {
-            fstPart = visitedOrExpr;
-            middlePart = visitedOrExpr;
+            fstPart = logicalOrVisited;
+            middlePart = logicalOrVisited;
         } else {
-            fstPart = visitedOrExpr;
+            // if then else
+            fstPart = logicalOrVisited;
             middlePart = dispatcher.visit(ctx.expression());
         }
         lastPart = dispatcher.visit(ctx.conditionalExpression());

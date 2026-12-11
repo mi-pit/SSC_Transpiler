@@ -137,11 +137,11 @@ public final class SSCCUtil {
      */
     public static String createUniqueName(
             final String prefix,
-            final CompilerState.FunctionName surroundingFunctionName
+            final Optional<CompilerState.FunctionName> surroundingFunctionName
     ) {
         return createUniqueName(
                 prefix,
-                surroundingFunctionName == null ? null : surroundingFunctionName.canonical()
+                surroundingFunctionName.map(CompilerState.FunctionName::canonical).orElse(null)
         );
     }
 

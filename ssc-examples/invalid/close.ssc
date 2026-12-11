@@ -1,0 +1,26 @@
+#include <ssclib.ssch>
+
+object O {
+    int field;
+
+    void method( void ) {
+        (void) this;
+    }
+
+    tmpl<T>
+    void template( T ) {
+        (void) this;
+    }
+}
+
+int main() {
+    object O n = {};
+    n._field_ = 123;
+    n.meethod();
+    n.emplate<void>();
+
+    array<int> a = {};
+    a.lenn;
+    a._items;
+    a._ittems;
+}

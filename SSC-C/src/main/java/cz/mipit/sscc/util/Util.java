@@ -12,6 +12,8 @@ import java.util.Set;
 import java.util.TreeSet;
 
 public final class Util {
+    public static final double SIMILARITY_THRESHOLD = 0.6;
+
     public record Pair<A, B>(A a, B b) {
     }
 
@@ -82,15 +84,11 @@ public final class Util {
                (c == '_');
     }
 
-    public static boolean isCloseEnough(String a, String b) {
-        return isCloseEnough(a, b, 0.6);
-    }
+    public static double getStringDistance(String a, String b) {
+        Main.logger.printDebug("got = " + a + ", tested = " + b + ", similarityThreshold = " + SIMILARITY_THRESHOLD);
 
-    public static boolean isCloseEnough(String _got, String _tested, double similarityThreshold) {
-        Main.logger.printDebug("got = " + _got + ", tested = " + _tested + ", similarityThreshold = " + similarityThreshold);
-
-        final String got = _got.toLowerCase();
-        final String tested = _tested.toLowerCase();
+        final String got = a.toLowerCase();
+        final String tested = b.toLowerCase();
 
         final SequencedSet<Integer> got_codePoints = new TreeSet<>();
         for (final int codePoint : got.codePoints().toArray()) {
@@ -105,8 +103,8 @@ public final class Util {
         final double setSizeSimilarity = ratio(got_codePoints.size(), tested_codePoints.size());
         Main.logger.printDebug("Set size similarity: " + setSizeSimilarity * 100 + "%");
 
-        if (setSizeSimilarity < similarityThreshold) {
-            return false;
+        if (setSizeSimilarity < SIMILARITY_THRESHOLD) {
+            return setSizeSimilarity;
         }
 
         int nNotMatching = 0;
@@ -137,12 +135,13 @@ public final class Util {
         final double nonMatchingRatio = ratio(nNotMatching, got.length());
         final double matchingRatio = roundabout(1 - nonMatchingRatio);
         Main.logger.printDebug("Matching similarity: " + matchingRatio * 100 + "%");
-        if (matchingRatio < similarityThreshold) {
-            return false;
+
+        if (matchingRatio < SIMILARITY_THRESHOLD) {
+            return matchingRatio;
         }
 
         Main.logger.printDebug("Is enough");
-        return true;
+        return matchingRatio;
     }
 
     private static double roundabout(double d) {

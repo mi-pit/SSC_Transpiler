@@ -19,12 +19,14 @@ import org.antlr.v4.runtime.ParserRuleContext;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -39,17 +41,6 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
         super(dispatcher, SSCParser.PostfixExpressionContext.class);
     }
 
-    // todo: add helpful hints
-    // instead of
-    //  `Superstruct 'String' has no field called "apend"`
-    // do
-    //  `Superstruct 'String' has no field called "apend"; did you mean "append"?`
-
-    @Override
-    public TypedExpression convert(SSCParser.PostfixExpressionContext ctx) {
-        return convertRecursive(ctx);
-    }
-
     //    : primaryExpression
     //    | '__extension__'? '(' typeName ')' '{' (initializerList ','?)? '}'
     //    | postfixExpression '[' expression ']'
@@ -60,7 +51,8 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
     //    | postfixExpression ('.' | '->') '[' expression ']' // SSC: array ss items access
     //    | postfixExpression '++'
     //    | postfixExpression '--'
-    private TypedExpression convertRecursive(SSCParser.PostfixExpressionContext ctx) {
+    @Override
+    public TypedExpression convert(SSCParser.PostfixExpressionContext ctx) {
         assert (ctx.LeftParen() == null) == (ctx.RightParen() == null);
 
         if (ctx.primaryExpression() != null) {
@@ -73,7 +65,7 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
             return dispatcher.visitSuper(ctx);
         }
 
-        final TypedExpression prev = convertRecursive(ctx.postfixExpression());
+        final TypedExpression prev = convert(ctx.postfixExpression());
 
         final Optional<ArrowOrDot> ad = ArrowOrDot.fromCtx(ctx);
         if (ad.isEmpty()) {
@@ -505,16 +497,23 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
             );
         }
 
+        final String hasNoMemberDidYouMeanMsg =
+                hasNoMemberMsg + "; did you mean \""
+                + closestMember.get().name
+                + (closestMember.get().isTemplate ? "<>" : "")
+                + (closestMember.get().isMethod ? "()" : "")
+                + "\"?";
+
         // is true for arrays
         if (closestMember.get().ctx == null) {
             return dispatcher.getSSCLanguageException(
-                    hasNoMemberMsg + "; did you mean \"" + closestMember.get().name + "\"?",
+                    hasNoMemberDidYouMeanMsg,
                     ctx
             );
         }
 
         return dispatcher.getSSCCallbackException(
-                hasNoMemberMsg + "; did you mean \"" + closestMember.get().name + "\"?",
+                hasNoMemberDidYouMeanMsg,
                 ctx,
                 closestMember.get().ctx
         );
@@ -523,10 +522,19 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
     private static class SSMember {
         final String name;
         final ParseTree ctx;
+        final boolean isMethod;
+        final boolean isTemplate;
 
-        SSMember(final String name, final ParseTree ctx) {
+        SSMember(
+                final String name,
+                final ParseTree ctx,
+                final boolean isMethod,
+                final boolean isTemplate
+        ) {
             this.name = name;
             this.ctx = ctx;
+            this.isMethod = isMethod;
+            this.isTemplate = isTemplate;
         }
     }
 
@@ -534,37 +542,80 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
             final String usedMemberName,
             final SuperStruct ss
     ) {
-        for (final SuperstructMethod method : ss.methods()) {
-            if (Util.isCloseEnough(usedMemberName, method.name())) {
-                if (!(method.context() instanceof SSCParser.FunctionDefinitionContext fnDefCtx))
-                    throw new AssertionError();
+        final TreeMap<Double, List<SSMember>> heap = new TreeMap<>();
 
-                return Optional.of(
-                        new SSMember(
-                                method.name(),
-                                SSCCUtil.deepestDeclarator(fnDefCtx.simpleDeclaration().declarator()).directDeclarator().Identifier()
-                        )
-                );
+        for (final SuperstructMethod method : ss.methods()) {
+            if (method.context() == null) {
+                continue; // builtin
             }
+
+            if (!(method.context() instanceof SSCParser.FunctionDefinitionContext fnDefCtx))
+                throw new AssertionError();
+
+            final double closeness = Util.getStringDistance(usedMemberName, method.name());
+            putToMapIfApplicable(
+                    new SSMember(
+                            method.name(),
+                            SSCCUtil.deepestDeclarator(fnDefCtx.simpleDeclaration().declarator()).directDeclarator().Identifier(),
+                            true,
+                            false
+                    ),
+                    heap,
+                    closeness
+            );
         }
         for (final Template tmpl : ss.templates()) {
-            if (Util.isCloseEnough(usedMemberName, tmpl.name())) {
-                return Optional.of(
-                        new SSMember(
-                                tmpl.name(),
-                                TemplateDispatchConvertor.templateContextToIdentifier(tmpl.contexts().getFirst())
-                        )
-                );
-            }
+            final double closeness = Util.getStringDistance(usedMemberName, tmpl.name());
+            putToMapIfApplicable(
+                    new SSMember(
+                            tmpl.name(),
+                            TemplateDispatchConvertor.templateContextToIdentifier(tmpl.contexts().getFirst()),
+                            true,
+                            true
+                    ),
+                    heap,
+                    closeness
+            );
         }
         for (final Field field : ss.fields()) {
-            if (Util.isCloseEnough(usedMemberName, field.getName())) {
-                return Optional.of(
-                        new SSMember(field.getName(), field.getContext())
-                );
-            }
+            final double stringDistance = Util.getStringDistance(usedMemberName, field.getName());
+            putToMapIfApplicable(
+                    new SSMember(field.getName(), field.getContext(), false, false),
+                    heap,
+                    stringDistance
+            );
         }
 
-        return Optional.empty();
+        final Map.Entry<Double, List<SSMember>> biggestEntry = heap.lastEntry();
+        if (biggestEntry == null) {
+            return Optional.empty();
+        }
+
+        final List<SSMember> ls = biggestEntry.getValue();
+        if (ls.isEmpty()) {
+            return Optional.empty();
+        }
+
+        return Optional.of(ls.getFirst());
+    }
+
+    private static void putToMapIfApplicable(
+            final SSMember field,
+            final TreeMap<Double, List<SSMember>> map,
+            final double stringDistance
+    ) {
+        if (stringDistance < Util.SIMILARITY_THRESHOLD) {
+            return;
+        }
+
+        final List<SSMember> ls;
+        if (map.containsKey(stringDistance)) {
+            ls = map.get(stringDistance);
+        } else {
+            ls = new ArrayList<>();
+            map.put(stringDistance, ls);
+        }
+
+        ls.add(field);
     }
 }
