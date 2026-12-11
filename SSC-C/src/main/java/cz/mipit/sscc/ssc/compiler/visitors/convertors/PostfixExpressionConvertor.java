@@ -65,7 +65,7 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
 
         /* compound literal */
         if (ctx.typeName() != null) {
-            // TODO: check private fields?, check type?
+            // TODO: check type?
             return dispatcher.visitSuper(ctx);
         }
 
@@ -139,9 +139,9 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
         ensureExpressionPointerLevel(ssVar, ctx, arrowOrDot);
 
         if (isATemplateMethod) {
-            return template(ctx, prev, unqualifiedMethodName, arrowOrDot, maybeTmpl.get());
+            return convertTemplateCall(ctx, prev, unqualifiedMethodName, arrowOrDot, maybeTmpl.get());
         } else if (isAMethod) {
-            return method(ctx, prev, maybeMethod.get(), arrowOrDot);
+            return convertMethodCall(ctx, prev, maybeMethod.get(), arrowOrDot);
         } else {
             assert isAField && ctx.LeftParen() != null;
 
@@ -205,13 +205,15 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
         );
     }
 
-    private TypedExpression template(
+    private TypedExpression convertTemplateCall(
             final SSCParser.PostfixExpressionContext ctx,
             final TypedExpression prev,
             final String methodName,
             final ArrowOrDot arrowOrDot,
             final TemplateMethod templateMethod
     ) {
+        boolean isVisiting = false;
+
         final SSCParser.TemplateDispatchTypeArgumentsContext typeArgsCtx = ctx.templateDispatchTypeArguments();
         try (final Template.Open tmpl = templateMethod.template().open()) {
             /* is a function definition, therefore there's only one */
@@ -227,7 +229,8 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
                     TemplateDispatchConvertor.getTypeArgumentsAsShorthands(dispatcher, typeArgsCtx.typeArgument())
             );
 
-            if (!emittedMethodTemplates.contains(nameUnqualifiedTyped)) {
+            isVisiting = !emittedMethodTemplates.contains(nameUnqualifiedTyped);
+            if (isVisiting) {
                 emittedMethodTemplates.add(nameUnqualifiedTyped);
                 visitTemplate(
                         tmplCtx,
@@ -270,11 +273,12 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
                     returnType
             );
         } finally {
-            dispatcher.popReplacementsFrame();
+            if (isVisiting)
+                dispatcher.popReplacementsFrame();
         }
     }
 
-    private TypedExpression method(
+    private TypedExpression convertMethodCall(
             final SSCParser.PostfixExpressionContext ctx,
             final TypedExpression prev,
             final SuperstructMethod method,
