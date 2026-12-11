@@ -427,26 +427,30 @@ public abstract class SSCParserBase extends Parser {
     }
 
     public void RegisterFunction() {
-        debugPrintln("Registering superstruct");
-        final ParserRuleContext context = this.getContext();
-        final SSCParser.SimpleDeclarationContext simple =
-                context instanceof SSCParser.SimpleDeclarationContext sd ? sd
-                        : context instanceof SSCParser.FunctionDefinitionContext fn ? fn.simpleDeclaration()
-                        : null;
-        if (simple == null) {
-            return;
+        try {
+            debugPrintln("Registering superstruct");
+            final ParserRuleContext context = this.getContext();
+            final SSCParser.SimpleDeclarationContext simple =
+                    context instanceof SSCParser.SimpleDeclarationContext sd ? sd
+                            : context instanceof SSCParser.FunctionDefinitionContext fn ? fn.simpleDeclaration()
+                            : null;
+            if (simple == null) {
+                return;
+            }
+
+            final TerminalNode identifier = SSCCUtil.getIdentifierFromDeclarator(simple.declarator());
+            if (identifier == null) {
+                return;
+            }
+
+            final Symbol symbol = new Symbol();
+            symbol.setName(identifier.getText());
+            symbol.setClassification(new HashSet<>(List.of(TypeClassification.Function_)));
+
+            symbolTable.define(symbol);
+        } catch (NullPointerException npe) {
+            debugPrintln("> failed: caught NullPointerException: " + npe.getMessage());
         }
-
-        final TerminalNode identifier = SSCCUtil.getIdentifierFromDeclarator(simple.declarator());
-        if (identifier == null) {
-            return;
-        }
-
-        final Symbol symbol = new Symbol();
-        symbol.setName(identifier.getText());
-        symbol.setClassification(new HashSet<>(List.of(TypeClassification.Function_)));
-
-        symbolTable.define(symbol);
     }
 
     private void registerIdentifierAsType(TerminalNode identifier) {
