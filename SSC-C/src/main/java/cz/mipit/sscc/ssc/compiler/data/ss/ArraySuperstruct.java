@@ -91,6 +91,7 @@ public class ArraySuperstruct extends SuperStruct {
                 type,
                 "*" + ITEMS_FIELD_NAME,
                 ITEMS_FIELD_NAME,
+                null,
                 null
         );
         addField(items);
@@ -100,6 +101,7 @@ public class ArraySuperstruct extends SuperStruct {
                 LEN_FIELD_TYPENAME_SIZE_T,
                 LEN_FIELD_NAME,
                 LEN_FIELD_NAME,
+                null,
                 null
         );
         addField(len);

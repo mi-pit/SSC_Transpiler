@@ -12,7 +12,11 @@ import cz.mipit.sscc.ssc.compiler.data.var.Pointer;
 import cz.mipit.sscc.ssc.compiler.data.var.SuperstructType;
 import cz.mipit.sscc.ssc.compiler.visitors.TypedExpression;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
+import cz.mipit.sscc.ssc.exceptions.SSCTranspilerException;
+import cz.mipit.sscc.util.SSCCUtil;
 import cz.mipit.sscc.util.Util;
+import org.antlr.v4.runtime.ParserRuleContext;
+import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
 import java.util.HashMap;
@@ -130,11 +134,7 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
         final boolean isATemplateMethod = maybeTmpl.isPresent();
 
         if (!isAField && !isAMethod && !isATemplateMethod) {
-            throw dispatcher.getSSCLanguageException(
-                    "Trying to access an undeclared superstruct member '"
-                    + ss.prettyName() + "::" + unqualifiedMethodName + "'",
-                    ctx.Identifier()
-            );
+            throw noSuchMemberException(ctx, unqualifiedMethodName, ss, true);
         }
         ensureExpressionPointerLevel(ssVar, ctx, arrowOrDot);
 
@@ -423,10 +423,7 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
     ) {
         final Optional<Field> mField = superStruct.findField(fieldName);
         if (mField.isEmpty()) {
-            throw dispatcher.getSSCLanguageException(
-                    "No field named '" + fieldName + "' in superstruct '" + superStruct.prettyName() + "'",
-                    ctx
-            );
+            throw noSuchMemberException(ctx, fieldName, superStruct, false);
         }
 
         assert mField.isPresent();
@@ -488,5 +485,86 @@ public class PostfixExpressionConvertor extends Convertor<SSCParser.PostfixExpre
                     ctx
             );
         }
+    }
+
+    private SSCTranspilerException noSuchMemberException(
+            final ParserRuleContext ctx,
+            final String memberName,
+            final SuperStruct ss,
+            final boolean isCalled
+    ) {
+        final String hasNoMemberMsg = "Superstruct '" + ss.prettyName() + "' has no "
+                                      + (isCalled ? "member" : "field")
+                                      + " called \"" + memberName + "\"";
+
+        final Optional<SSMember> closestMember = closestMember(memberName, ss);
+        if (closestMember.isEmpty()) {
+            return dispatcher.getSSCLanguageException(
+                    hasNoMemberMsg,
+                    ctx
+            );
+        }
+
+        // is true for arrays
+        if (closestMember.get().ctx == null) {
+            return dispatcher.getSSCLanguageException(
+                    hasNoMemberMsg + "; did you mean \"" + closestMember.get().name + "\"?",
+                    ctx
+            );
+        }
+
+        return dispatcher.getSSCCallbackException(
+                hasNoMemberMsg + "; did you mean \"" + closestMember.get().name + "\"?",
+                ctx,
+                closestMember.get().ctx
+        );
+    }
+
+    private static class SSMember {
+        final String name;
+        final ParseTree ctx;
+
+        SSMember(final String name, final ParseTree ctx) {
+            this.name = name;
+            this.ctx = ctx;
+        }
+    }
+
+    private Optional<SSMember> closestMember(
+            final String usedMemberName,
+            final SuperStruct ss
+    ) {
+        for (final SuperstructMethod method : ss.methods()) {
+            if (Util.isCloseEnough(usedMemberName, method.name())) {
+                if (!(method.context() instanceof SSCParser.FunctionDefinitionContext fnDefCtx))
+                    throw new AssertionError();
+
+                return Optional.of(
+                        new SSMember(
+                                method.name(),
+                                SSCCUtil.deepestDeclarator(fnDefCtx.simpleDeclaration().declarator()).directDeclarator().Identifier()
+                        )
+                );
+            }
+        }
+        for (final Template tmpl : ss.templates()) {
+            if (Util.isCloseEnough(usedMemberName, tmpl.name())) {
+                return Optional.of(
+                        new SSMember(
+                                tmpl.name(),
+                                TemplateDispatchConvertor.templateContextToIdentifier(tmpl.contexts().getFirst())
+                        )
+                );
+            }
+        }
+        for (final Field field : ss.fields()) {
+            if (Util.isCloseEnough(usedMemberName, field.getName())) {
+                return Optional.of(
+                        new SSMember(field.getName(), field.getContext())
+                );
+            }
+        }
+
+        return Optional.empty();
     }
 }

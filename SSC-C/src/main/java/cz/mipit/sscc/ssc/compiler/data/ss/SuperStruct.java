@@ -188,11 +188,15 @@ public class SuperStruct {
     }
 
     public List<SuperstructMethod> methods() {
-        return methods;
+        return List.copyOf(methods);
     }
 
     public List<Field> fields() {
-        return fields;
+        return List.copyOf(fields);
+    }
+
+    public List<Template> templates() {
+        return List.copyOf(templates);
     }
 
     public void declareMethod(SuperstructMethod fn) {

@@ -120,7 +120,8 @@ public class SuperstructMemberConvertor extends Convertor<SSCParser.SuperStructM
                             declarationSpecifiers,
                             declarator,
                             ident,
-                            ssVar
+                            ssVar,
+                            declaratorCtx
                     )
             );
         }

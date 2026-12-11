@@ -68,4 +68,89 @@ public class TestText {
             );
         }
     }
+
+    @Test
+    void testStringSimilarity() {
+        Assertions.assertTrue(Util.isCloseEnough("_", "_"));
+        Assertions.assertTrue(Util.isCloseEnough("Hello", "Helo"));
+        Assertions.assertTrue(Util.isCloseEnough("Apend", "Append"));
+        Assertions.assertTrue(Util.isCloseEnough("apend", "Append"));
+
+        Assertions.assertFalse(Util.isCloseEnough("Hello", "World"));
+        Assertions.assertFalse(Util.isCloseEnough("Hello", "_"));
+        Assertions.assertFalse(Util.isCloseEnough("_", "Hello"));
+        Assertions.assertFalse(Util.isCloseEnough("Foo", "bar"));
+
+        Assertions.assertFalse(Util.isCloseEnough("foo", "Akafooka"));
+        Assertions.assertFalse(Util.isCloseEnough("___function", "function"));
+        Assertions.assertTrue(Util.isCloseEnough("_function", "function"));
+
+        Assertions.assertTrue(Util.isCloseEnough("APPEND", "append"));
+        Assertions.assertTrue(Util.isCloseEnough("_APPEND", "append"));
+        Assertions.assertTrue(Util.isCloseEnough("ApeND_", "append"));
+
+        Assertions.assertTrue(Util.isCloseEnough("estt", "test"));
+
+        Assertions.assertTrue(Util.isCloseEnough(
+                "this si a prety loong string with som ptyos",
+                "this is a pretty long string with some typos"
+        ));
+    }
+
+
+    private static final double SIMILARITY_THRESHOLD = 0.80;
+
+    public static boolean isCloseEnough(String got, String tested) {
+        if (got == null || tested == null) {
+            return false;
+        }
+        if (got.equals(tested)) {
+            return true;
+        }
+
+        String a = got.trim().toLowerCase();
+        String b = tested.trim().toLowerCase();
+
+        final int maxLen = Math.max(a.length(), b.length());
+        if (maxLen == 0) {
+            return true;
+        }
+
+        final int distance = levenshteinDistance(a, b);
+        final double similarity = (double) (maxLen - distance) / maxLen;
+        return similarity >= SIMILARITY_THRESHOLD;
+    }
+
+    private static int levenshteinDistance(String a, String b) {
+        // Keep the shorter string in b to minimize memory usage: O(min(m, n))
+        if (a.length() < b.length()) {
+            String tmp = a;
+            a = b;
+            b = tmp;
+        }
+
+        int[] prev = new int[b.length() + 1];
+        int[] curr = new int[b.length() + 1];
+
+        for (int j = 0; j <= b.length(); j++) {
+            prev[j] = j;
+        }
+
+        for (int i = 1; i <= a.length(); i++) {
+            curr[0] = i;
+            char ca = a.charAt(i - 1);
+            for (int j = 1; j <= b.length(); j++) {
+                int cost = (ca == b.charAt(j - 1)) ? 0 : 1;
+                curr[j] = Math.min(
+                        Math.min(curr[j - 1] + 1, prev[j] + 1),
+                        prev[j - 1] + cost
+                );
+            }
+            int[] swap = prev;
+            prev = curr;
+            curr = swap;
+        }
+
+        return prev[b.length()];
+    }
 }

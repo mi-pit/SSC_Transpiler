@@ -1,11 +1,15 @@
 package cz.mipit.sscc.util;
 
+import cz.mipit.sscc.Main;
+
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.OptionalInt;
+import java.util.SequencedSet;
 import java.util.Set;
+import java.util.TreeSet;
 
 public final class Util {
     public record Pair<A, B>(A a, B b) {
@@ -77,6 +81,94 @@ public final class Util {
                (indexWithinIdentifier > 0 && (c >= '0' && c <= '9')) ||
                (c == '_');
     }
+
+    public static boolean isCloseEnough(String a, String b) {
+        return isCloseEnough(a, b, 0.6);
+    }
+
+    public static boolean isCloseEnough(String _got, String _tested, double similarityThreshold) {
+        Main.logger.printDebug("got = " + _got + ", tested = " + _tested + ", similarityThreshold = " + similarityThreshold);
+
+        final String got = _got.toLowerCase();
+        final String tested = _tested.toLowerCase();
+
+        final SequencedSet<Integer> got_codePoints = new TreeSet<>();
+        for (final int codePoint : got.codePoints().toArray()) {
+            got_codePoints.add(codePoint);
+        }
+
+        final SequencedSet<Integer> tested_codePoints = new TreeSet<>();
+        for (final int codePoint : tested.codePoints().toArray()) {
+            tested_codePoints.add(codePoint);
+        }
+
+        final double setSizeSimilarity = ratio(got_codePoints.size(), tested_codePoints.size());
+        Main.logger.printDebug("Set size similarity: " + setSizeSimilarity * 100 + "%");
+
+        if (setSizeSimilarity < similarityThreshold) {
+            return false;
+        }
+
+        int nNotMatching = 0;
+        {
+            final int[] gotCharArr = got.codePoints().toArray();
+            final int[] testedCharArr = tested.codePoints().toArray();
+
+            outer:
+            for (int i = 0; i < gotCharArr.length; ++i) {
+                final int gotCodePoint = gotCharArr[i];
+
+                // test letter between <index-1, index+1>
+
+                for (int offsetFromIdx = -1; offsetFromIdx <= 1; ++offsetFromIdx) {
+                    final int offsetIdx = i + offsetFromIdx;
+                    if (offsetIdx >= 0 && offsetIdx < testedCharArr.length) {
+                        if (gotCodePoint == testedCharArr[offsetIdx]) {
+                            testedCharArr[offsetIdx] = 0;
+                            continue outer;
+                        }
+                    }
+                }
+
+                ++nNotMatching;
+            }
+        }
+
+        final double nonMatchingRatio = ratio(nNotMatching, got.length());
+        final double matchingRatio = roundabout(1 - nonMatchingRatio);
+        Main.logger.printDebug("Matching similarity: " + matchingRatio * 100 + "%");
+        if (matchingRatio < similarityThreshold) {
+            return false;
+        }
+
+        Main.logger.printDebug("Is enough");
+        return true;
+    }
+
+    private static double roundabout(double d) {
+        return Math.round(d * 100) / 100.;
+    }
+
+    private static boolean testedHasAtIndex(
+            final int i,
+            final int[] tested,
+            final int codePoint
+    ) {
+        if (i < tested.length && i >= 0) {
+            if (codePoint == tested[i]) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static double ratio(double a, double b) {
+        final double numerator = Math.min(a, b);
+        final double denominator = Math.max(a, b);
+        final double ratio = numerator / Math.max(Double.MIN_VALUE, denominator);
+        return ratio;
+    }
+
 
     public static int getLineNumberLength(final int min, final int max) {
         return Math.max(1, Math.max(digitsOf(min), digitsOf(max)));

@@ -13,18 +13,17 @@ import java.util.function.Supplier;
 import static cz.mipit.sscc.util.color.ConsoleColorFactory.COLOR_DEFAULT;
 
 public final class Logger {
-    private SSCCOptions options;
-
-    public Logger(SSCCOptions opts) {
-        options = opts;
-    }
+    private boolean verbose;
+    private boolean debug;
 
     public Logger() {
-        this(SSCCOptions.newWithDefaults());
+        verbose = false;
+        debug = false;
     }
 
     public void setOptions(final SSCCOptions options) {
-        this.options = options;
+        verbose = options.verbose();
+        debug = options.debug();
     }
 
 
@@ -79,14 +78,14 @@ public final class Logger {
     }
 
     public void printDebug(Supplier<String> supplier) {
-        if (!options.debug())
+        if (!debug)
             return;
 
         printDebug(supplier.get());
     }
 
     public void printDebug(String fmt, Object... objects) {
-        if (!options.debug())
+        if (!debug)
             return;
 
         synchronized (this) {
@@ -97,7 +96,7 @@ public final class Logger {
     }
 
     public void printVerbose(String fmt, Object... objects) {
-        if (!options.verbose())
+        if (!verbose)
             return;
 
         synchronized (this) {
@@ -121,14 +120,14 @@ public final class Logger {
             System.err.print("Unexpected exception caught: ");
         }
 
-        if (isUnexpected || options.debug()) {
+        if (isUnexpected || debug) {
             e.printStackTrace(System.err);
             return;
         }
 
         System.err.print(e.getMessage());
 
-        if (options.verbose()) {
+        if (verbose) {
             Colors.COLOR_ERROR.print(System.err, "\n    (for stack trace, run with debug option)");
         }
 

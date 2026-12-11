@@ -138,7 +138,8 @@ public class SuperstructInterfaceConvertor extends Convertor<SSCParser.SuperStru
                             declSpecsStr,
                             declarator,
                             identifier,
-                            ssVar
+                            ssVar,
+                            declaratorCtx
                     )
             );
         }

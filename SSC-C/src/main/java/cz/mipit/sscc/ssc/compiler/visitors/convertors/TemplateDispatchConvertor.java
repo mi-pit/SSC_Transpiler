@@ -258,7 +258,7 @@ public class TemplateDispatchConvertor extends Convertor<SSCParser.TemplateDispa
         }
     }
 
-    private TerminalNode templateContextToIdentifier(SSCParser.TemplateDefinitionContext tmplContext) {
+    public static TerminalNode templateContextToIdentifier(SSCParser.TemplateDefinitionContext tmplContext) {
         if (tmplContext.functionDefinition() != null) {
             return SSCCUtil.getIdentifierFromDeclarator(tmplContext.functionDefinition().simpleDeclaration().declarator());
         } else if (tmplContext.superStructInterface() != null) {
