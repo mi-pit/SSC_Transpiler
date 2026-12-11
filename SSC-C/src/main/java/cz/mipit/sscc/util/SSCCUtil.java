@@ -17,7 +17,6 @@ import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -113,7 +112,7 @@ public final class SSCCUtil {
     ) {
         Objects.requireNonNull(prefix);
 
-        Util.Text.verifyStringCanBeIdentifier(prefix).ifPresent(i -> {
+        Util.verifyStringCanBeIdentifier(prefix).ifPresent(i -> {
             throw new IllegalArgumentException(
                     String.format("Invalid character '%c' (idx %d)", prefix.charAt(i), i)
             );
@@ -232,7 +231,7 @@ public final class SSCCUtil {
         final char[] charArray = type.toCharArray();
         for (int i = 0; i < charArray.length; i++) {
             final char ch = charArray[i];
-            if (Util.Text.charMayBePartOfCIdentifier(i, ch)) {
+            if (Util.charMayBePartOfCIdentifier(i, ch)) {
                 builder.append(ch);
             } else if (ch == '*') {
                 builder.append('p');
@@ -246,7 +245,7 @@ public final class SSCCUtil {
         for (int i = 0; i < builder.length(); i++) {
             final char c = builder.charAt(i);
 
-            if (Util.Text.charMayBePartOfCIdentifier(i, c))
+            if (Util.charMayBePartOfCIdentifier(i, c))
                 continue;
 
             throw new IllegalStateException(

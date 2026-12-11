@@ -37,21 +37,21 @@ public class TestText {
     @SuppressWarnings("OptionalGetWithoutIsPresent")
     @Test
     void testIdentifierVerification() {
-        Assertions.assertTrue(Util.Text.verifyStringCanBeIdentifier("num").isEmpty());
-        Assertions.assertTrue(Util.Text.verifyStringCanBeIdentifier("i").isEmpty());
-        Assertions.assertTrue(Util.Text.verifyStringCanBeIdentifier("_starts_with_underscore").isEmpty());
-        Assertions.assertTrue(Util.Text.verifyStringCanBeIdentifier(
+        Assertions.assertTrue(Util.verifyStringCanBeIdentifier("num").isEmpty());
+        Assertions.assertTrue(Util.verifyStringCanBeIdentifier("i").isEmpty());
+        Assertions.assertTrue(Util.verifyStringCanBeIdentifier("_starts_with_underscore").isEmpty());
+        Assertions.assertTrue(Util.verifyStringCanBeIdentifier(
                 "really_long_identifier_with_some_underscores_as_well_but_no_spaces").isEmpty());
 
-        Assertions.assertTrue(Util.Text.verifyStringCanBeIdentifier(
+        Assertions.assertTrue(Util.verifyStringCanBeIdentifier(
                 "really_long_identifier_with_some_underscores_as_well with_a_space").isPresent());
-        Assertions.assertTrue(Util.Text.verifyStringCanBeIdentifier("1starts_with_number").isPresent());
-        Assertions.assertTrue(Util.Text.verifyStringCanBeIdentifier("").isPresent());
-        Assertions.assertTrue(Util.Text.verifyStringCanBeIdentifier("1").isPresent());
-        Assertions.assertTrue(Util.Text.verifyStringCanBeIdentifier("char*").isPresent());
+        Assertions.assertTrue(Util.verifyStringCanBeIdentifier("1starts_with_number").isPresent());
+        Assertions.assertTrue(Util.verifyStringCanBeIdentifier("").isPresent());
+        Assertions.assertTrue(Util.verifyStringCanBeIdentifier("1").isPresent());
+        Assertions.assertTrue(Util.verifyStringCanBeIdentifier("char*").isPresent());
 
         Assertions.assertTrue(
-                Util.Text.verifyStringCanBeIdentifier(
+                Util.verifyStringCanBeIdentifier(
                         SSCCUtil.convertTypeToIdentifierPart("char *")
                 ).isEmpty()
         );
@@ -61,7 +61,7 @@ public class TestText {
             System.out.println("Original String:  " + randomString);
             System.out.println("Converted String: " + converted);
 
-            final OptionalInt optInt = Util.Text.verifyStringCanBeIdentifier(converted);
+            final OptionalInt optInt = Util.verifyStringCanBeIdentifier(converted);
             Assertions.assertTrue(
                     optInt.isEmpty(),
                     () -> "String='" + converted + "'; the offending char='" + converted.charAt(optInt.getAsInt()) + "'"

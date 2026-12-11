@@ -1,11 +1,11 @@
 package cz.mipit.sscc.ssc.exceptions.data;
 
 import cz.mipit.sscc.ssc.exceptions.SSCTranspilerException;
+import cz.mipit.sscc.util.Util;
 import cz.mipit.sscc.util.color.ConsoleColor;
 
 import java.util.List;
 
-import static cz.mipit.sscc.util.Util.Text.getLineNumberLength;
 import static cz.mipit.sscc.util.color.ConsoleColorFactory.COLOR_DEFAULT;
 import static java.lang.System.lineSeparator;
 
@@ -22,7 +22,7 @@ public record EnumeratedLine(int lineNumber, String line) {
         if ((fst < 0) != (last < 0))
             throw new AssertionError();
 
-        final String fmtstr = "%" + getLineNumberLength(fst, last) + "d";
+        final String fmtstr = "%" + Util.getLineNumberLength(fst, last) + "d";
 
         for (int i = 0; i < lines.size(); i++) {
             final EnumeratedLine line = lines.get(i);

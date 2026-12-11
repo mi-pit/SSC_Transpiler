@@ -99,7 +99,7 @@ public final class CompilerState {
         }
 
         private String start(int depth) {
-            final String deep = Util.Text.INDENT.repeat(depth);
+            final String deep = Util.INDENT.repeat(depth);
             return String.format(
                     """
                             %s%s
@@ -112,8 +112,8 @@ public final class CompilerState {
         }
 
         private String end(int depth) {
-            final String deep = Util.Text.INDENT.repeat(depth);
-            final String deeper = Util.Text.INDENT.repeat(depth + 1);
+            final String deep = Util.INDENT.repeat(depth);
+            final String deeper = Util.INDENT.repeat(depth + 1);
 
             final String superstructs_ = mapToString(superstructs.entrySet());
             final String typedefs = mapToString(superstructTypedefs.entrySet());

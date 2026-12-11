@@ -47,41 +47,39 @@ public final class Util {
         return string;
     }
 
-    public static class Text {
-        public static final String INDENT = "    ";
+    public static final String INDENT = "    ";
 
-        /// @return index where the first invalid character is
-        public static OptionalInt verifyStringCanBeIdentifier(String s) {
-            if (s.isEmpty()) {
-                return OptionalInt.of(0);
-            }
-
-            for (int c, i = 0; i < s.length(); i++) {
-                c = s.codePointAt(i);
-                if (!charMayBePartOfCIdentifier(i, c))
-                    return OptionalInt.of(i);
-            }
-            return OptionalInt.empty();
+    /// @return index where the first invalid character is
+    public static OptionalInt verifyStringCanBeIdentifier(String s) {
+        if (s.isEmpty()) {
+            return OptionalInt.of(0);
         }
 
-        public static boolean charMayBePartOfCIdentifier(int index, int c) {
-            if (c > 0b0111_1111) {
-                return false;
-            }
-            assert ((char) c) == c;
-            return charMayBePartOfCIdentifier(index, (char) c);
+        for (int c, i = 0; i < s.length(); i++) {
+            c = s.codePointAt(i);
+            if (!charMayBePartOfCIdentifier(i, c))
+                return OptionalInt.of(i);
         }
+        return OptionalInt.empty();
+    }
 
-        public static boolean charMayBePartOfCIdentifier(int indexWithinIdentifier, char c) {
-            return (c >= 'a' && c <= 'z') ||
-                   (c >= 'A' && c <= 'Z') ||
-                   (indexWithinIdentifier > 0 && (c >= '0' && c <= '9')) ||
-                   (c == '_');
+    public static boolean charMayBePartOfCIdentifier(int index, int c) {
+        if (c > 0b0111_1111) {
+            return false;
         }
+        assert ((char) c) == c;
+        return charMayBePartOfCIdentifier(index, (char) c);
+    }
 
-        public static int getLineNumberLength(final int min, final int max) {
-            return Math.max(1, Math.max(digitsOf(min), digitsOf(max)));
-        }
+    public static boolean charMayBePartOfCIdentifier(int indexWithinIdentifier, char c) {
+        return (c >= 'a' && c <= 'z') ||
+               (c >= 'A' && c <= 'Z') ||
+               (indexWithinIdentifier > 0 && (c >= '0' && c <= '9')) ||
+               (c == '_');
+    }
+
+    public static int getLineNumberLength(final int min, final int max) {
+        return Math.max(1, Math.max(digitsOf(min), digitsOf(max)));
     }
 
     /// @return the number of digits a number has (0 for zero)

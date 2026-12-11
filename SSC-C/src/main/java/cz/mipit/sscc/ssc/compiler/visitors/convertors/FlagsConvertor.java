@@ -80,7 +80,7 @@ public class FlagsConvertor extends Convertor<SSCParser.FlagsSpecifierContext> {
         final StringBuilder valuesString = new StringBuilder();
         for (final Map.Entry<String, Long> entry : valuesMap.entrySet()) {
             valuesString
-                    .append(Util.Text.INDENT)
+                    .append(Util.INDENT)
                     .append(entry.getKey())
                     .append(" = 0x")
                     .append(Long.toHexString(entry.getValue()))

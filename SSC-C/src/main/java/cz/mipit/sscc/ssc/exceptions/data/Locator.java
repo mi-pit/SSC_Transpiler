@@ -111,7 +111,7 @@ public class Locator {
             return Main.SSCC_NAME.length() + 1;
         }
 
-        return Util.Text.getLineNumberLength(
+        return Util.getLineNumberLength(
                 lineNumber,
                 lineNumber - (SSCTranspilerException.LINES_BEFORE + SSCTranspilerException.LINES_AFTER)
         ) + LINENO_SEPARATOR.length();

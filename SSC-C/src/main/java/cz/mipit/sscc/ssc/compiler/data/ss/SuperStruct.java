@@ -140,7 +140,7 @@ public class SuperStruct {
         for (Field field : fields()) {
             resultBuilder
                     /* do a little bit of formatting for mid-compilation error messages */
-                    .append(Util.Text.INDENT)
+                    .append(Util.INDENT)
                     .append(field.getWhole())
                     .append(";")
                     .append(System.lineSeparator());

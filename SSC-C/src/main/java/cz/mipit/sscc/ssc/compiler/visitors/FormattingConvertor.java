@@ -42,7 +42,7 @@ public class FormattingConvertor extends BaseConvertorVisitor {
     }
 
     private String getIndent(int level) {
-        return Util.Text.INDENT.repeat(level);
+        return Util.INDENT.repeat(level);
     }
 
     private String getIndentedBlock(Supplier<String> s) {

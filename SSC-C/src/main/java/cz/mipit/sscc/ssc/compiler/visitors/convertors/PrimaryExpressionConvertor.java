@@ -169,7 +169,7 @@ public class PrimaryExpressionConvertor extends Convertor<SSCParser.PrimaryExpre
         final String identText = dispatcher.visit(ident).expression();
 
         Objects.requireNonNull(identText);
-        assert Util.Text.verifyStringCanBeIdentifier(identText).isEmpty();
+        assert Util.verifyStringCanBeIdentifier(identText).isEmpty();
 
         final String qualifiedName;
         final SuperstructMethod method;

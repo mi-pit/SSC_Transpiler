@@ -319,9 +319,9 @@ public class VisitorDispatcher extends TypingConvertor {
         final TypedExpression s = super.visitBlockItem(ctx);
 
         final StringJoiner joiner = new StringJoiner(System.lineSeparator());
-        blockItems.before().dumpTo(joiner, Util.Text.INDENT);
+        blockItems.before().dumpTo(joiner, Util.INDENT);
         joiner.add(s.expression());
-        blockItems.after().dumpTo(joiner, Util.Text.INDENT);
+        blockItems.after().dumpTo(joiner, Util.INDENT);
 
         return TypedExpression.nonSuperstruct(joiner.toString());
     }
