@@ -204,6 +204,6 @@ int main(void)
     (*arr)[2](3);
     (*arr)[3](4);
 
-    auto fn = wrapper<const char *, int>( puts );
+    void (*fn)( const char * ) = wrapper<const char *, int>( puts );
     fn( "Hello, world!" );
 }
