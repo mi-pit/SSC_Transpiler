@@ -4,6 +4,7 @@ import antlr.ssc.SSCParser;
 import cz.mipit.sscc.ssc.compiler.visitors.TypedExpression;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
 import cz.mipit.sscc.ssc.exceptions.SSCTranspilerException;
+import cz.mipit.sscc.util.SSCCUtil;
 
 import java.util.function.Supplier;
 
@@ -55,10 +56,17 @@ public class TernaryOperatorConvertor extends Convertor<SSCParser.ConditionalExp
         final TypedExpression middlePart;
         final TypedExpression lastPart;
 
-        //     | logicalOrExpression 'else' conditionalExpression // SSC
         if (ctx.If() == null) {
-            fstPart = logicalOrVisited;
-            middlePart = logicalOrVisited;
+            //     | logicalOrExpression 'else' conditionalExpression // SSC
+            final String ident = SSCCUtil.createUniqueName(
+                    "__ssc_imm_val",
+                    dispatcher.getCurrentFunctionName()
+            );
+            dispatcher.blockItems.before().add("const auto " + ident + " = (" + logicalOrVisited.expression() + ");");
+            fstPart = middlePart = TypedExpression.maybeSuperstruct(
+                    ident,
+                    logicalOrVisited.superstructVariable()
+            );
         } else {
             // if then else
             fstPart = logicalOrVisited;
