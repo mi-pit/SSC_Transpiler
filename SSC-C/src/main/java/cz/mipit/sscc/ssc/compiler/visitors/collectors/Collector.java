@@ -35,7 +35,7 @@ public abstract class Collector<T extends ParserRuleContext> extends Visitor<T> 
         }
 
         final List<SSCParser.DeclarationSpecifierContext> declSpecs = declSpecsCtx.declarationSpecifier();
-        collectLiteralVariable(dispatcher, declarators, declSpecs);
+        collectLiteralVariable(declarators, declSpecs);
 
         final Optional<Either<String, Typedef<SuperStruct>>> maybeEither =
                 dispatcher.worker.findSuperstructNameInDeclarationSpecifiers(declSpecs);
@@ -46,7 +46,7 @@ public abstract class Collector<T extends ParserRuleContext> extends Visitor<T> 
         final Either<String, Typedef<SuperStruct>> ssNameOrTypedef = maybeEither.get();
 
         for (final SSCParser.DeclaratorContext declarator : declarators) {
-            if (!declarator.directDeclarator().parameterTypeList().isEmpty()) {
+            if (SSCCUtil.declaratorIsFunction(declarator)) {
                 // Function declaration
                 continue; // TODO: collect as a free-function ss-var and search when calling (postfix)
             }
@@ -116,8 +116,7 @@ public abstract class Collector<T extends ParserRuleContext> extends Visitor<T> 
         return Optional.of(ssVar);
     }
 
-    protected static void collectLiteralVariable(
-            final VisitorDispatcher dispatcher,
+    protected void collectLiteralVariable(
             List<SSCParser.DeclaratorContext> declarators,
             List<SSCParser.DeclarationSpecifierContext> declSpecs
     ) {
@@ -139,8 +138,7 @@ public abstract class Collector<T extends ParserRuleContext> extends Visitor<T> 
         }
 
         for (SSCParser.DeclaratorContext declarator : declarators) {
-            final SSCParser.DirectDeclaratorContext directDeclarator = declarator.directDeclarator();
-            if (!directDeclarator.parameterTypeList().isEmpty()) {
+            if (SSCCUtil.declaratorIsFunction(declarator)) {
                 // function
                 continue;
             }

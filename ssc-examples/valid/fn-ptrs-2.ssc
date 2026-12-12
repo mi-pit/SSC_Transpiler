@@ -1,6 +1,15 @@
 #include <printf.h>
 #include <assert.h>
 
+int puts( const char * );
+
+tmpl<T, R>
+void ( *wrapper( R (*fn)(T) ) )( T )
+{
+    return | [ T t ], fn | -> void {
+        fn( t );
+    };
+}
 
 object FnPtrReturnTest
 {
@@ -195,5 +204,6 @@ int main(void)
     (*arr)[2](3);
     (*arr)[3](4);
 
-    return 0;
+    auto fn = wrapper<const char *, int>( puts );
+    fn( "Hello, world!" );
 }

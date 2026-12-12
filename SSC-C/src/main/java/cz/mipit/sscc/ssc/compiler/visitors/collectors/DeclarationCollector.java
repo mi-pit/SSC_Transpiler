@@ -69,7 +69,7 @@ public class DeclarationCollector extends Collector<SSCParser.DeclarationContext
                 .map(Optional::get)
                 .toList();
 
-        collectLiteralVariable(dispatcher, declaratorsList, declSpecsLs);
+        collectLiteralVariable(declaratorsList, declSpecsLs);
         if (ssSpecs.isEmpty()) {
             return;
         }

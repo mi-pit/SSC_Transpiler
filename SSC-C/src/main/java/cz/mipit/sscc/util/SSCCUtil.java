@@ -47,7 +47,10 @@ public final class SSCCUtil {
     }
 
     public static boolean declaratorIsFunction(SSCParser.DeclaratorContext declarator) {
-        return !deepestDeclarator(declarator).directDeclarator().parameterTypeList().isEmpty();
+        return !deepestDeclarator(declarator)
+                .directDeclarator()
+                .parameterTypeList()
+                .isEmpty();
     }
 
 
