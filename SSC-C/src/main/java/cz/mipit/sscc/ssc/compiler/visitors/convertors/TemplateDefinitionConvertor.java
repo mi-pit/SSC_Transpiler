@@ -5,6 +5,7 @@ import cz.mipit.sscc.Main;
 import cz.mipit.sscc.ssc.compiler.data.tmpl.Template;
 import cz.mipit.sscc.ssc.compiler.visitors.TypedExpression;
 import cz.mipit.sscc.ssc.compiler.visitors.VisitorDispatcher;
+import cz.mipit.sscc.util.SSCCUtil;
 import org.antlr.v4.runtime.RuleContext;
 
 import java.util.stream.Collectors;
@@ -78,11 +79,12 @@ public class TemplateDefinitionConvertor extends Convertor<SSCParser.TemplateDef
             SSCParser.TemplateDefinitionContext templateDefinitionContext
     ) {
         if (templateDefinitionContext.functionDefinition() != null) {
+            final SSCParser.DeclaratorContext shallowDeclarator = templateDefinitionContext
+                    .functionDefinition()
+                    .simpleDeclaration()
+                    .declarator();
             return dispatcher.getLiteral(
-                    templateDefinitionContext
-                            .functionDefinition()
-                            .simpleDeclaration()
-                            .declarator()
+                    SSCCUtil.deepestDeclarator(shallowDeclarator)
                             .directDeclarator()
                             .Identifier()
             );
